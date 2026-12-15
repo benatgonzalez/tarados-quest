@@ -1,7 +1,7 @@
 class_name NatHero
 extends FighterBase
 
-## Playable Hero: Ñat (White Mage) — 80 px Hi-Bit sprite, Lv.0-Lv.3 armor swaps,
+## Playable Hero: Ñat (White Mage) — ~136 px Hi-Bit CPS-1 sprite, Lv.0-Lv.3 armor swaps,
 ## 0-Mana physical fallbacks, Coffee craving (+15% MP), 3s personality loops,
 ## and Fashionably Late (Time-Stop + 50% Party Heal) Ultimate.
 
@@ -28,10 +28,10 @@ enum State {
 }
 
 const ARMOR_SHEETS: Array[Texture2D] = [
-	preload("res://assets/sprites/nat/nat_lv0_sheet.png"),
-	preload("res://assets/sprites/nat/nat_lv1_sheet.png"),
-	preload("res://assets/sprites/nat/nat_lv2_sheet.png"),
-	preload("res://assets/sprites/nat/nat_lv3_sheet.png"),
+	preload("res://assets/sprites/heroes/nat/nat_lv0_sheet.png"),
+	preload("res://assets/sprites/heroes/nat/nat_lv1_sheet.png"),
+	preload("res://assets/sprites/heroes/nat/nat_lv2_sheet.png"),
+	preload("res://assets/sprites/heroes/nat/nat_lv3_sheet.png"),
 ]
 
 const IDLE_PERSONALITY_DELAY: float = 3.0
@@ -53,7 +53,7 @@ const ULTIMATE_MANA_COST: float = 100.0
 @export var player_index: int = 0
 @export var hero_id: StringName = &"nat"
 @export var stats: HeroStats = preload("res://data/heroes/nat_stats.tres")
-@export var portrait_texture: Texture2D = preload("res://assets/sprites/nat/nat_portrait.png")
+@export var portrait_texture: Texture2D = preload("res://assets/sprites/heroes/nat/portrait.png")
 @export var play_intro_on_ready: bool = true
 @export var overcharge_duration: float = 22.0
 
@@ -163,7 +163,7 @@ func _make_attack(
 	guard_break: bool,
 	knockdown: bool,
 	z_min: float = 0.0,
-	z_max: float = 68.0
+	z_max: float = 120.0
 ) -> AttackData:
 	var data: AttackData = AttackData.new()
 	data.attack_name = atk_name
@@ -763,7 +763,7 @@ func _show_craving_emote() -> void:
 	_craving_timer = 1.4
 	if craving_emote != null:
 		craving_emote.visible = true
-		craving_emote.position.y = -88.0
+		craving_emote.position.y = -148.0
 
 
 func _tick_craving_emote(delta: float) -> void:
@@ -771,7 +771,7 @@ func _tick_craving_emote(delta: float) -> void:
 		return
 	_craving_timer = maxf(0.0, _craving_timer - delta)
 	if craving_emote != null:
-		craving_emote.position.y = -88.0 - (1.4 - _craving_timer) * 6.0
+		craving_emote.position.y = -148.0 - (1.4 - _craving_timer) * 6.0
 		if _craving_timer <= 0.0:
 			craving_emote.visible = false
 

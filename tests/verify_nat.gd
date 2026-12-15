@@ -112,10 +112,10 @@ func _run_suite() -> void:
 		"ult": [110, 118, 126, 142],
 	}
 	var expected_sheets := [
-		"res://assets/sprites/nat/nat_lv0_sheet.png",
-		"res://assets/sprites/nat/nat_lv1_sheet.png",
-		"res://assets/sprites/nat/nat_lv2_sheet.png",
-		"res://assets/sprites/nat/nat_lv3_sheet.png",
+		"res://assets/sprites/heroes/nat/nat_lv0_sheet.png",
+		"res://assets/sprites/heroes/nat/nat_lv1_sheet.png",
+		"res://assets/sprites/heroes/nat/nat_lv2_sheet.png",
+		"res://assets/sprites/heroes/nat/nat_lv3_sheet.png",
 	]
 
 	for lvl in range(4):

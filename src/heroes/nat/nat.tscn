@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://src/core/mana_component.gd" id="3_mana"]
 [ext_resource type="Script" path="res://src/core/hurtbox.gd" id="4_hurt"]
 [ext_resource type="Script" path="res://src/core/hitbox.gd" id="5_hit"]
-[ext_resource type="Texture2D" path="res://assets/sprites/nat/nat_lv0_sheet.png" id="6_lv0"]
+[ext_resource type="Texture2D" path="res://assets/sprites/heroes/nat/nat_lv0_sheet.png" id="6_lv0"]
 [ext_resource type="Resource" path="res://data/heroes/nat_stats.tres" id="7_stats"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
@@ -503,7 +503,7 @@ stats = ExtResource("7_stats")
 
 [node name="GroundShadow" type="Polygon2D" parent="."]
 color = Color(0.0705882, 0.054902, 0.109804, 0.45)
-polygon = PackedVector2Array(-14, -3, 14, -3, 17, 0, 14, 3, -14, 3, -17, 0)
+polygon = PackedVector2Array(-22, -4, 22, -4, 26, 0, 22, 4, -22, 4, -26, 0)
 
 [node name="VisualPivot" type="Node2D" parent="."]
 
@@ -511,45 +511,45 @@ polygon = PackedVector2Array(-14, -3, 14, -3, 17, 0, 14, 3, -14, 3, -17, 0)
 visible = false
 
 [node name="HaloPoly" type="Polygon2D" parent="VisualPivot/OverchargeAura"]
-position = Vector2(0, -64)
+position = Vector2(0, -110)
 color = Color(1, 0.92, 0.35, 0.25)
-polygon = PackedVector2Array(-20, -8, 0, -24, 20, -8, 12, 8, -12, 8)
+polygon = PackedVector2Array(-28, -10, 0, -34, 28, -10, 18, 12, -18, 12)
 
 [node name="DuoRuneCircle" type="Node2D" parent="VisualPivot"]
 visible = false
 
 [node name="RuneRing" type="Polygon2D" parent="VisualPivot/DuoRuneCircle"]
 color = Color(1, 0.88, 0.25, 0.35)
-polygon = PackedVector2Array(-34, -8, 0, -16, 34, -8, 40, 0, 34, 8, 0, 16, -34, 8, -40, 0)
+polygon = PackedVector2Array(-44, -10, 0, -20, 44, -10, 52, 0, 44, 10, 0, 20, -44, 10, -52, 0)
 
 [node name="Sprite2D" type="Sprite2D" parent="VisualPivot"]
 texture_filter = 1
 texture = ExtResource("6_lv0")
 centered = false
-offset = Vector2(-80, -128)
+offset = Vector2(-128, -192)
 hframes = 8
 vframes = 7
 
 [node name="BeamVisual" type="ColorRect" parent="VisualPivot"]
 visible = false
-offset_left = 44.0
-offset_top = -54.0
-offset_right = 304.0
-offset_bottom = -42.0
+offset_left = 56.0
+offset_top = -86.0
+offset_right = 336.0
+offset_bottom = -70.0
 color = Color(1, 0.94, 0.48, 0.88)
 
 [node name="NovaRing" type="Polygon2D" parent="VisualPivot"]
 visible = false
-position = Vector2(0, -26)
+position = Vector2(0, -42)
 color = Color(1, 0.89, 0.35, 0.45)
-polygon = PackedVector2Array(-54, -18, 0, -34, 54, -18, 60, 0, 54, 18, 0, 34, -54, 18, -60, 0)
+polygon = PackedVector2Array(-68, -22, 0, -40, 68, -22, 76, 0, 68, 22, 0, 40, -68, 22, -76, 0)
 
 [node name="CravingEmote" type="Label" parent="."]
 visible = false
-offset_left = -28.0
-offset_top = -92.0
-offset_right = 28.0
-offset_bottom = -76.0
+offset_left = -36.0
+offset_top = -154.0
+offset_right = 36.0
+offset_bottom = -138.0
 theme_override_colors/font_color = Color(1, 0.92, 0.35, 1)
 theme_override_font_sizes/font_size = 10
 text = "COFFEE! +15%"
@@ -611,7 +611,7 @@ collision_layer = 16
 collision_mask = 0
 script = ExtResource("4_hurt")
 team = &"player"
-body_height = 80.0
+body_height = 136.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 shape = SubResource("RectangleShape2D_hurt")
