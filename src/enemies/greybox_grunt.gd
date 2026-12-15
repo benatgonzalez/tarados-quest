@@ -216,6 +216,7 @@ func _handle_dead_state(delta: float) -> void:
 
 
 func on_landed() -> void:
+	super.on_landed()
 	if state == State.KNOCKDOWN and knockback_velocity.length() > 35.0:
 		z_velocity = 75.0
 		knockback_velocity *= 0.45
@@ -233,7 +234,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 
 	if health != null:
 		health.take_damage(data.damage)
-	trigger_hit_flash(0.1)
+	trigger_hit_flash()
 
 	var dir_x: float = 1.0
 	if attacker_hitbox != null and attacker_hitbox.owner_fighter != null:

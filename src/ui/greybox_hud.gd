@@ -1,49 +1,123 @@
 class_name GreyboxHUD
 extends CanvasLayer
 
-## Minimal 480x270 arcade HUD showing P1 HP, Mana (35% tick / 100% Ultimate), Armor Lv.0-3, Overcharge, and Pads.
+## 640x360 Capcom CPS-1 style 4-player arcade HUD with 64x64 portrait frames, HP, Mana, Armor Lv.0-3, and Overcharge.
 
-const BAR_WIDTH: float = 110.0
+const MAX_SLOTS: int = 4
+const BAR_WIDTH: float = 80.0
+const OC_BAR_WIDTH: float = 52.0
 
-var _hero: Node = null
+var _slots: Array[Dictionary] = []
+var _heroes: Array[Node] = [null, null, null, null]
 var _popup_timer: float = 0.0
 
-@onready var hp_fill: ColorRect = $Root/TopLeftPanel/HpBg/HpFill
-@onready var hp_label: Label = $Root/TopLeftPanel/HpLabel
-@onready var mana_fill: ColorRect = $Root/TopLeftPanel/ManaBg/ManaFill
-@onready var mana_label: Label = $Root/TopLeftPanel/ManaLabel
-@onready var armor_label: Label = $Root/TopLeftPanel/ArmorLabel
-@onready var overcharge_bg: ColorRect = $Root/TopLeftPanel/OverchargeBg
-@onready var overcharge_fill: ColorRect = $Root/TopLeftPanel/OverchargeBg/OverchargeFill
-@onready var overcharge_label: Label = $Root/TopLeftPanel/OverchargeLabel
-@onready var pads_label: Label = $Root/TopRightPanel/PadsLabel
+@onready var player_bar: HBoxContainer = $Root/PlayerBar
+@onready var template_slot: ColorRect = $Root/PlayerBar/P1Slot
+@onready var pads_label: Label = $Root/LegendBar/PadsLabel
 @onready var status_label: Label = $Root/StatusLabel
 
 
 func _ready() -> void:
+	_build_player_slots()
 	InputRouter.pad_assignments_changed.connect(_on_pad_assignments_changed)
 	_on_pad_assignments_changed(InputRouter.connected_pads)
 
 
-func bind_hero(hero: Node) -> void:
-	_hero = hero
-	if _hero == null:
+func _build_player_slots() -> void:
+	_slots.clear()
+	if player_bar == null or template_slot == null:
 		return
-	var hero_health: HealthComponent = _hero.get("health") as HealthComponent
+	for i in range(MAX_SLOTS):
+		var slot_root: ColorRect = template_slot
+		if i > 0:
+			slot_root = template_slot.duplicate() as ColorRect
+			slot_root.name = "P%dSlot" % (i + 1)
+			player_bar.add_child(slot_root)
+		var slot_refs := {
+			"root": slot_root,
+			"frame": slot_root.get_node("PortraitFrame") as ColorRect,
+			"portrait": slot_root.get_node("PortraitFrame/PortraitTexture") as TextureRect,
+			"tag": slot_root.get_node("PortraitFrame/BadgeBg/PlayerTag") as Label,
+			"name": slot_root.get_node("NameLabel") as Label,
+			"armor": slot_root.get_node("ArmorLabel") as Label,
+			"hp_fill": slot_root.get_node("HpBg/HpFill") as ColorRect,
+			"hp_label": slot_root.get_node("HpLabel") as Label,
+			"mana_fill": slot_root.get_node("ManaBg/ManaFill") as ColorRect,
+			"mana_label": slot_root.get_node("ManaLabel") as Label,
+			"oc_bg": slot_root.get_node("OverchargeBg") as ColorRect,
+			"oc_fill": slot_root.get_node("OverchargeBg/OverchargeFill") as ColorRect,
+			"oc_label": slot_root.get_node("OverchargeLabel") as Label,
+		}
+		(slot_refs["tag"] as Label).text = "P%d" % (i + 1)
+		_slots.append(slot_refs)
+		_set_slot_unbound(i)
+
+
+func _set_slot_unbound(slot_index: int) -> void:
+	if slot_index < 0 or slot_index >= _slots.size():
+		return
+	var s: Dictionary = _slots[slot_index]
+	(s["root"] as ColorRect).modulate = Color(1.0, 1.0, 1.0, 0.55)
+	(s["frame"] as ColorRect).color = Color(0.28, 0.3, 0.38, 0.9)
+	(s["portrait"] as TextureRect).texture = null
+	(s["name"] as Label).text = "PRESS START"
+	(s["armor"] as Label).text = "LV.-"
+	(s["armor"] as Label).modulate = Color(0.7, 0.72, 0.78, 1.0)
+	(s["hp_fill"] as ColorRect).size.x = 0.0
+	(s["hp_label"] as Label).text = "HP ---"
+	(s["mana_fill"] as ColorRect).size.x = 0.0
+	(s["mana_label"] as Label).text = "MP ---"
+	(s["oc_bg"] as ColorRect).visible = false
+	(s["oc_label"] as Label).visible = false
+
+
+func bind_hero(hero: Node, slot_index: int = 0) -> void:
+	var idx: int = clampi(slot_index, 0, MAX_SLOTS - 1)
+	if idx >= _slots.size():
+		return
+	_heroes[idx] = hero
+	if hero == null:
+		_set_slot_unbound(idx)
+		return
+
+	var s: Dictionary = _slots[idx]
+	(s["root"] as ColorRect).modulate = Color.WHITE
+	(s["frame"] as ColorRect).color = Color(0.86, 0.68, 0.24, 1.0)
+
+	var portrait_tex: Texture2D = hero.get("portrait_texture") as Texture2D
+	(s["portrait"] as TextureRect).texture = portrait_tex
+
+	var display_name: String = "HERO"
+	var stats_res: Variant = hero.get("stats")
+	if stats_res is HeroStats and not (stats_res as HeroStats).display_name.is_empty():
+		display_name = (stats_res as HeroStats).display_name.to_upper()
+	elif hero.get("hero_id") != null:
+		display_name = String(hero.get("hero_id")).to_upper()
+	(s["name"] as Label).text = display_name
+
+	var hero_health: HealthComponent = hero.get("health") as HealthComponent
 	if hero_health != null:
-		hero_health.health_changed.connect(_on_health_changed)
-		_on_health_changed(hero_health.current_hp, hero_health.max_hp)
-	var hero_mana: ManaComponent = _hero.get("mana") as ManaComponent
+		if not hero_health.health_changed.is_connected(_on_health_changed.bind(idx)):
+			hero_health.health_changed.connect(_on_health_changed.bind(idx))
+		_on_health_changed(hero_health.current_hp, hero_health.max_hp, idx)
+
+	var hero_mana: ManaComponent = hero.get("mana") as ManaComponent
 	if hero_mana != null:
-		hero_mana.mana_changed.connect(_on_mana_changed)
-		_on_mana_changed(hero_mana.current_mana, hero_mana.max_mana)
-	if _hero.has_signal("armor_level_changed"):
-		_hero.connect("armor_level_changed", _on_armor_level_changed)
-	if _hero.has_signal("status_popup"):
-		_hero.connect("status_popup", _on_status_popup)
-	var lvl_val: Variant = _hero.get("armor_level")
-	var oc_val: Variant = _hero.get("overcharge_timer")
-	_on_armor_level_changed(int(lvl_val) if lvl_val != null else 0, float(oc_val) if oc_val != null else 0.0)
+		if not hero_mana.mana_changed.is_connected(_on_mana_changed.bind(idx)):
+			hero_mana.mana_changed.connect(_on_mana_changed.bind(idx))
+		_on_mana_changed(hero_mana.current_mana, hero_mana.max_mana, idx)
+
+	if hero.has_signal("armor_level_changed"):
+		var armor_cb: Callable = _on_armor_level_changed.bind(idx)
+		if not hero.is_connected("armor_level_changed", armor_cb):
+			hero.connect("armor_level_changed", armor_cb)
+	if hero.has_signal("status_popup"):
+		if not hero.is_connected("status_popup", _on_status_popup):
+			hero.connect("status_popup", _on_status_popup)
+
+	var lvl_val: Variant = hero.get("armor_level")
+	var oc_val: Variant = hero.get("overcharge_timer")
+	_on_armor_level_changed(int(lvl_val) if lvl_val != null else 0, float(oc_val) if oc_val != null else 0.0, idx)
 
 
 func _process(delta: float) -> void:
@@ -51,20 +125,35 @@ func _process(delta: float) -> void:
 		_popup_timer = maxf(0.0, _popup_timer - delta)
 		if _popup_timer <= 0.0 and status_label != null:
 			status_label.text = ""
-	var hero_mana: ManaComponent = _hero.get("mana") as ManaComponent if _hero != null else null
-	if hero_mana != null and hero_mana.is_full() and mana_fill != null:
-		var pulse: bool = int(Time.get_ticks_msec() / 120) % 2 == 0
-		mana_fill.color = Color(1.0, 0.9, 0.25, 1.0) if pulse else Color(0.95, 0.72, 0.15, 1.0)
+	for i in range(mini(_heroes.size(), _slots.size())):
+		var hero: Node = _heroes[i]
+		if hero == null or not is_instance_valid(hero):
+			continue
+		var hero_mana: ManaComponent = hero.get("mana") as ManaComponent
+		var mana_fill: ColorRect = _slots[i]["mana_fill"] as ColorRect
+		if hero_mana != null and hero_mana.is_full() and mana_fill != null:
+			var pulse: bool = int(Time.get_ticks_msec() / 120) % 2 == 0
+			mana_fill.color = Color(1.0, 0.9, 0.25, 1.0) if pulse else Color(0.95, 0.72, 0.15, 1.0)
 
 
-func _on_health_changed(current: int, maximum: int) -> void:
+func _on_health_changed(current: int, maximum: int, slot_index: int = 0) -> void:
+	if slot_index < 0 or slot_index >= _slots.size():
+		return
+	var s: Dictionary = _slots[slot_index]
+	var hp_fill: ColorRect = s["hp_fill"] as ColorRect
+	var hp_label: Label = s["hp_label"] as Label
 	if hp_fill != null and maximum > 0:
 		hp_fill.size.x = roundf(BAR_WIDTH * clampf(float(current) / float(maximum), 0.0, 1.0))
 	if hp_label != null:
 		hp_label.text = "HP %d/%d" % [current, maximum]
 
 
-func _on_mana_changed(current: float, maximum: float) -> void:
+func _on_mana_changed(current: float, maximum: float, slot_index: int = 0) -> void:
+	if slot_index < 0 or slot_index >= _slots.size():
+		return
+	var s: Dictionary = _slots[slot_index]
+	var mana_fill: ColorRect = s["mana_fill"] as ColorRect
+	var mana_label: Label = s["mana_label"] as Label
 	if mana_fill != null and maximum > 0.0:
 		var ratio: float = clampf(current / maximum, 0.0, 1.0)
 		mana_fill.size.x = roundf(BAR_WIDTH * ratio)
@@ -74,7 +163,11 @@ func _on_mana_changed(current: float, maximum: float) -> void:
 		mana_label.text = "MP %d%%" % roundi(current)
 
 
-func _on_armor_level_changed(level: int, overcharge_remaining: float) -> void:
+func _on_armor_level_changed(level: int, overcharge_remaining: float, slot_index: int = 0) -> void:
+	if slot_index < 0 or slot_index >= _slots.size():
+		return
+	var s: Dictionary = _slots[slot_index]
+	var armor_label: Label = s["armor"] as Label
 	if armor_label != null:
 		armor_label.text = "LV.%d" % level
 		match level:
@@ -87,17 +180,21 @@ func _on_armor_level_changed(level: int, overcharge_remaining: float) -> void:
 			3:
 				armor_label.modulate = Color(1.0, 0.96, 0.45, 1.0)
 
-	var oc_duration: float = float(_hero.get("overcharge_duration")) if (_hero != null and _hero.get("overcharge_duration") != null) else 0.0
+	var hero: Node = _heroes[slot_index] if slot_index < _heroes.size() else null
+	var oc_duration: float = float(hero.get("overcharge_duration")) if (hero != null and hero.get("overcharge_duration") != null) else 0.0
 	var is_overcharge: bool = level == 3 and oc_duration > 0.0
-	if overcharge_bg != null:
-		overcharge_bg.visible = is_overcharge
-	if overcharge_label != null:
-		overcharge_label.visible = is_overcharge
+	var oc_bg: ColorRect = s["oc_bg"] as ColorRect
+	var oc_fill: ColorRect = s["oc_fill"] as ColorRect
+	var oc_label: Label = s["oc_label"] as Label
+	if oc_bg != null:
+		oc_bg.visible = is_overcharge
+	if oc_label != null:
+		oc_label.visible = is_overcharge
 		if is_overcharge:
-			overcharge_label.text = "OC %.1fs" % overcharge_remaining
-	if overcharge_fill != null and is_overcharge:
+			oc_label.text = "OC %.1fs" % overcharge_remaining
+	if oc_fill != null and is_overcharge:
 		var ratio: float = clampf(overcharge_remaining / oc_duration, 0.0, 1.0)
-		overcharge_fill.size.x = roundf(BAR_WIDTH * ratio)
+		oc_fill.size.x = roundf(OC_BAR_WIDTH * ratio)
 
 
 func _on_pad_assignments_changed(connected_pads: Array[int]) -> void:

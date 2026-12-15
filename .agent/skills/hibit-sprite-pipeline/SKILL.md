@@ -1,24 +1,28 @@
 ---
 name: hibit-sprite-pipeline
-description: Convert reference photos or concept sheets into consistent 480x270 Hi-Bit pixel art spritesheets, palettes, and Godot AnimationPlayer/SpriteFrames setups. Use when creating, slicing, importing, or auditing pixel art assets.
+description: Convert free arcade/fantasy sprite packs or hand-authored pixel-grid PNGs into consistent 640x360 Hi-Bit pixel art spritesheets (1991 Capcom CPS-1 / TMNT Shredder's Revenge density), palettes, and Godot AnimationPlayer/SpriteFrames setups via PhotoCraft MCP. Use when creating, slicing, importing, or auditing pixel art assets.
 ---
 
 # Hi-Bit Sprite Pipeline Skill
 
 ## Strict Visual Standards
-* **Target Canvas:** `480 × 270` native resolution. Never mix pixel densities ("mixels").
-* **Proportional Hero Heights (Standing Neutral):**
-  * **George:** `84–86 px` (193 cm)
-  * **Ñat:** `~80 px` (185 cm)
-  * **Osko:** `73–74 px` (170 cm)
-  * **Ari:** `69–70 px` (162 cm)
-  * **JJ:** `~68 px` (160 cm)
-* **Pick-Ups:** `16 × 16 px` to `24 × 24 px` crisp icons (`docs/ITEMS.md`).
-* **Outlines & Shading:** Dark tinted outlines (seldom pure `#000000`), 3–4 value ramps per color group, crisp 1 px readable silhouettes against busy tavern/citadel backgrounds.
+* **Target Canvas:** `640 × 360` native resolution (TMNT: Shredder's Revenge pixel density with 1991 Capcom CPS-1 / *Knights of the Round* art direction; exact `3×` integer scale to `1920×1080`). Never mix pixel densities ("mixels").
+* **Proportional Hero Heights (Standing Neutral, ~36–40% of screen height):**
+  * **George:** `~144 px` (193 cm)
+  * **Ñat:** `~136 px` (185 cm)
+  * **Osko:** `~126 px` (170 cm)
+  * **Ari:** `~120 px` (162 cm)
+  * **JJ:** `~118 px` (160 cm)
+* **Pick-Ups:** `24 × 24 px` to `32 × 32 px` crisp icons (`docs/ITEMS.md`).
+* **Outlines & Shading:** 4–5 tone shading ramps per color group and crisp 1 px dark tinted outlines (seldom pure `#000000`) for readable silhouettes against busy tavern/citadel backgrounds.
+
+## Strict Rule: No Procedural Python-Drawn Sprites
+* **NEVER draw final sprites using procedural Python shapes** (Pillow/PIL ellipses, rectangles, lines, or polygons).
+* **All sprites MUST be sourced from free arcade/fantasy sprite packs (or hand-authored pixel-grid PNGs)**, cleaned and color-graded via **PhotoCraft MCP**, and quantized/packed with **4–5 tone shading ramps** and **crisp 1 px dark tinted outlines**.
 
 ## Sprite Sheet & Pivot Conventions
-* **Uniform Cell Size:** Pack hero animations into fixed-size grids (`128 × 128 px` per cell, or `160 × 128 px` for wide weapons like Ñat's staff, JJ's axe, and George's Lv. 3 Warhorse).
-* **Foot Anchor:** Align every frame's ground-contact feet to the exact **bottom-center** of the cell (`offset.y = -cell_height / 2` in `Sprite2D`, or explicit bottom-center anchor) so swapping armor tiers (`Lv. 0 → Lv. 3`) never shifts the character on the Z-lane.
+* **Uniform Cell Size:** Pack hero animations into fixed-size `256 × 192 px` uniform cells (`offset = Vector2(-128, -192)` in `Sprite2D` with `centered = false`, or explicit bottom-center foot anchor).
+* **Foot Anchor:** Align every frame's ground-contact feet to the exact **bottom-center** of the `256 × 192 px` cell so swapping armor tiers (`Lv. 0 → Lv. 3`) never shifts the character on the Z-lane.
 * **Ground Shadow:** Separate `Ellipse` sprite beneath `VisualPivot` (semi-transparent dark indigo `#120e1c` at `45%` alpha) that shrinks slightly as `z_height` increases.
 
 ## Required Animation States per Hero

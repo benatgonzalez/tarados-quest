@@ -1,13 +1,15 @@
 class_name GreyboxStage
 extends Node2D
 
-## Phase 1 Greybox playground verifying 2.5D movement, y_sort, combat, barrel/lays drop, and Relic Overcharge.
+## Phase 1 Greybox playground verifying 2.5D movement, y_sort, combat, barrel/coffee drops, and Ñat playtest controls.
 
-const RELIC_SCENE: PackedScene = preload("res://src/items/relic_pickup.tscn")
+const GRUNT_SCENE: PackedScene = preload("res://src/enemies/greybox_grunt.tscn")
+const PICKUP_SCENE: PackedScene = preload("res://src/items/item_pickup.tscn")
+const COFFEE_ITEM: ItemData = preload("res://data/items/coffee.tres")
 
 @onready var camera: Camera2D = $Camera2D
 @onready var actors: Node2D = $Actors
-@onready var hero: GreyboxHero = $Actors/GreyboxHero
+@onready var hero: NatHero = $Actors/NatHero
 @onready var hud: GreyboxHUD = $GreyboxHUD
 
 
@@ -26,24 +28,56 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if key_ev.physical_keycode == KEY_F1:
-		get_tree().reload_current_scene()
+		_cycle_armor_level()
 	elif key_ev.physical_keycode == KEY_F2:
-		_spawn_debug_relic()
+		_set_full_mana()
 	elif key_ev.physical_keycode == KEY_F3:
-		_add_debug_mana()
+		_set_zero_mana()
+	elif key_ev.physical_keycode == KEY_F4:
+		_spawn_grunt_and_coffee()
 
 
-func _spawn_debug_relic() -> void:
+func _cycle_armor_level() -> void:
+	if hero == null:
+		return
+	var next_lvl: int = (hero.armor_level + 1) % 4
+	if next_lvl == 3:
+		hero.overcharge_timer = hero.overcharge_duration
+		hero.apply_armor_level(3)
+		hero.status_popup.emit("LV.3 OVERCHARGE (DEBUG)", Color(1.0, 0.92, 0.25))
+	else:
+		hero.overcharge_timer = 0.0
+		hero.apply_armor_level(next_lvl)
+		hero.status_popup.emit("ARMOR LV.%d (DEBUG)" % next_lvl, Color(1.0, 0.85, 0.35))
+
+
+func _set_full_mana() -> void:
+	if hero != null and hero.mana != null:
+		hero.mana.add_mana_percent(1.0)
+		hero.status_popup.emit("MP 100% (DEBUG)", Color(0.45, 0.85, 1.0))
+
+
+func _set_zero_mana() -> void:
+	if hero != null and hero.mana != null:
+		hero.mana.reset()
+		hero.status_popup.emit("MP 0% (DEBUG)", Color(0.95, 0.78, 0.45))
+
+
+func _spawn_grunt_and_coffee() -> void:
 	if actors == null or hero == null:
 		return
-	var relic: RelicPickup = RELIC_SCENE.instantiate() as RelicPickup
-	if relic != null:
-		var offset_x: float = 48.0 if hero.position.x < 400.0 else -48.0
-		relic.position = Vector2(clampf(hero.position.x + offset_x, 24.0, 456.0), hero.position.y)
-		actors.add_child(relic)
+	var grunt: GreyboxGrunt = GRUNT_SCENE.instantiate() as GreyboxGrunt
+	if grunt != null:
+		var grunt_dx: float = 96.0 if hero.position.x < 480.0 else -96.0
+		grunt.position = Vector2(clampf(hero.position.x + grunt_dx, 32.0, 608.0), hero.position.y)
+		actors.add_child(grunt)
 
+	var coffee: ItemPickup = PICKUP_SCENE.instantiate() as ItemPickup
+	if coffee != null:
+		coffee.item_data = COFFEE_ITEM
+		coffee.enable_despawn = false
+		var item_dx: float = 42.0 if hero.position.x < 520.0 else -42.0
+		coffee.position = Vector2(clampf(hero.position.x + item_dx, 24.0, 616.0), hero.position.y)
+		actors.add_child(coffee)
 
-func _add_debug_mana() -> void:
-	if hero != null and hero.mana != null:
-		hero.mana.add_mana(35.0, false)
-		hero.status_popup.emit("+35% MP (DEBUG)", Color(0.45, 0.85, 1.0))
+	hero.status_popup.emit("SPAWNED GRUNT + COFFEE", Color(0.6, 1.0, 0.6))

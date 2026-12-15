@@ -42,8 +42,8 @@ func _spawn_debug_relic() -> void:
 		return
 	var relic: RelicPickup = RELIC_SCENE.instantiate() as RelicPickup
 	if relic != null:
-		var offset_x: float = 48.0 if hero.position.x < 400.0 else -48.0
-		relic.position = Vector2(clampf(hero.position.x + offset_x, 24.0, 456.0), hero.position.y)
+		var offset_x: float = 48.0 if hero.position.x < 520.0 else -48.0
+		relic.position = Vector2(clampf(hero.position.x + offset_x, 24.0, 616.0), hero.position.y)
 		actors.add_child(relic)
 
 
@@ -59,6 +59,6 @@ func _spawn_debug_coffee() -> void:
 	var pickup: ItemPickup = PICKUP_SCENE.instantiate() as ItemPickup
 	if pickup != null:
 		pickup.item_data = COFFEE_ITEM
-		var offset_x: float = 48.0 if hero.position.x < 400.0 else -48.0
-		pickup.position = Vector2(clampf(hero.position.x + offset_x, 24.0, 456.0), hero.position.y)
+		var offset_x: float = 48.0 if hero.position.x < 520.0 else -48.0
+		pickup.position = Vector2(clampf(hero.position.x + offset_x, 24.0, 616.0), hero.position.y)
 		actors.add_child(pickup)

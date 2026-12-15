@@ -4,9 +4,9 @@ These rules are always active across all tasks in this repository. Never contrad
 
 ## 1. Engine & Rendering Constraints
 * **Engine:** Godot 4.x using the **`Compatibility` (OpenGL 3)** renderer exclusively (required for Batocera Linux x86_64 arcade cabinet compatibility). Never enable Forward+ or Vulkan-only shaders/features.
-* **Native Viewport:** `480 × 270` (16:9).
+* **Native Viewport:** `640 × 360` (16:9, TMNT: Shredder's Revenge pixel density with 1991 Capcom CPS-1 art direction).
   * Stretch Mode: `viewport` (or `canvas_items` with integer scaling locked).
-  * Stretch Aspect: `keep` (integer scale enabled for crisp 2×/3×/4× output up to 1080p).
+  * Stretch Aspect: `keep` (integer scale enabled for crisp `2×` at `1280×720` and exact `3×` at `1920×1080`).
   * Default Texture Filter: `Nearest` (`CanvasItem.TEXTURE_FILTER_NEAREST`). Mipmaps **OFF**.
 * **Framerate:** Fixed `60 FPS` physics tick (`physics/common/physics_ticks_per_second = 60`).
 * **Pixel Snapping:** Enable `rendering/2d/snap/snap_2d_transforms_to_pixel` and `snap_2d_vertices_to_pixel`. Never use sub-pixel sprite scaling or mixels (mixed pixel sizes).

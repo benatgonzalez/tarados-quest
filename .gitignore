@@ -21,3 +21,6 @@ override.cfg
 # Raw reference photos & concept art (keep local-only for privacy/size)
 assets/references/
 
+# Raw downloaded sprite packs
+assets/raw_packs/
+

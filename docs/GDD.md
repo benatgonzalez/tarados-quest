@@ -5,8 +5,8 @@
 
 ## 2. Technical & Visual Targets
 * **Engine:** Godot 4.x (`Compatibility` / OpenGL 3 renderer) for rock-solid native Linux x86_64 exports on Batocera hardware.
-* **Native Resolution:** `480 × 270` (16:9 Hi-Bit pixel art). Integer-scales cleanly to `960×540` (2×), `1440×810` (3×), and `1920×1080` (4×).
-* **Sprite Scale:** Heroes range from `68 px` to `86 px` tall, proportional to their real-life heights.
+* **Native Resolution:** `640 × 360` (16:9 TMNT: Shredder's Revenge pixel density with 1991 Capcom CPS-1 / *Knights of the Round* art direction). Integer-scales cleanly to `1280×720` (2×) and `1920×1080` (exact 3×).
+* **Sprite Scale:** Standing hero heights are ~36–40% of screen height (`118 px` to `144 px`), proportional to their real-life heights, packed into `256 × 192 px` uniform cells (bottom-center foot anchor).
 * **Perspective:** Classic 2.5D arcade belt-scroller with X (horizontal), Y (vertical jump height), and Z (lane depth sorting via `y_sort_enabled`).
 * **Framerate:** Locked `60 FPS` gameplay logic with crisp pixel snapping and hitstop frames on heavy impacts.
 
@@ -42,11 +42,11 @@ All heroes follow a strict **10 → 12 → 14 → 18** total stat-point curve:
 
 | Hero | Role | Height | Might | Agility | Arcana | Vigor |
 |---|---|---|---|---|---|---|
-| **Ñat** | White Mage | ~80 px | `2→3→3→4` | `2→2→3→3` | `4→5→6→8` | `2→2→2→3` |
-| **JJ** | Barbarian | ~68 px | `5→6→7→9` | `1→1→2→2` | `1→1→1→2` | `3→4→4→5` |
-| **Ari** | Rogue | ~69 px | `2→3→3→4` | `5→6→7→9` | `2→2→2→3` | `1→1→2→2` |
-| **Osko** | Black Mage | ~73 px | `1→1→2→2` | `3→4→4→5` | `5→6→7→9` | `1→1→1→2` |
-| **George** | Knight | ~85 px | `3→4→4→5` | `2→2→2→3` | `1→1→2→2` | `4→5→6→8` |
+| **Ñat** | White Mage | ~136 px | `2→3→3→4` | `2→2→3→3` | `4→5→6→8` | `2→2→2→3` |
+| **JJ** | Barbarian | ~118 px | `5→6→7→9` | `1→1→2→2` | `1→1→1→2` | `3→4→4→5` |
+| **Ari** | Rogue | ~120 px | `2→3→3→4` | `5→6→7→9` | `2→2→2→3` | `1→1→2→2` |
+| **Osko** | Black Mage | ~126 px | `1→1→2→2` | `3→4→4→5` | `5→6→7→9` | `1→1→1→2` |
+| **George** | Knight | ~144 px | `3→4→4→5` | `2→2→2→3` | `1→1→2→2` | `4→5→6→8` |
 
 ## 5. Combat Baseline & Mana Economy
 * **Grunt HP Baseline:** Standard Stage 1 grunt = **100 HP**.

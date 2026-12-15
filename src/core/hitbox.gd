@@ -5,6 +5,8 @@ extends Area2D
 
 signal hit_landed(target_node: Node2D, attack_data: AttackData)
 
+const HIT_SPARK_SCRIPT: GDScript = preload("res://src/core/hit_spark.gd")
+
 @export var team: StringName = &"player"
 
 var owner_fighter: Node2D = null
@@ -36,6 +38,8 @@ func activate(data: AttackData) -> void:
 	active = true
 	monitoring = true
 	_set_shapes_disabled(false, false)
+	if owner_fighter is FighterBase:
+		(owner_fighter as FighterBase).trigger_weapon_smear(data)
 	_scan_overlaps()
 
 
@@ -104,4 +108,11 @@ func _try_hit_area(area: Area2D) -> void:
 
 	_hit_targets[target_id] = swing_id
 	hurtbox.receive_hit(self, attack_data)
+	if target_node.get_parent() != null and target_node.is_inside_tree():
+		var impact_x: float = target_node.global_position.x
+		if owner_fighter != null:
+			impact_x = lerpf(owner_fighter.global_position.x, target_node.global_position.x, 0.72)
+		var impact_y: float = target_node.global_position.y - hurtbox.get_z_height() - hurtbox.body_height * 0.55
+		var is_heavy: bool = attack_data.causes_knockdown or attack_data.is_guard_break
+		HIT_SPARK_SCRIPT.spawn(target_node.get_parent(), Vector2(impact_x, impact_y), is_heavy)
 	hit_landed.emit(target_node, attack_data)

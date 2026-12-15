@@ -481,7 +481,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 		health.take_damage(data.damage)
 	if mana != null:
 		mana.add_mana(6.0, false)
-	trigger_hit_flash(0.1)
+	trigger_hit_flash()
 
 	var dir_x: float = 1.0
 	if attacker_hitbox != null and attacker_hitbox.owner_fighter != null:

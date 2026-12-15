@@ -53,6 +53,7 @@ const ULTIMATE_MANA_COST: float = 100.0
 @export var player_index: int = 0
 @export var hero_id: StringName = &"nat"
 @export var stats: HeroStats = preload("res://data/heroes/nat_stats.tres")
+@export var portrait_texture: Texture2D = preload("res://assets/sprites/nat/nat_portrait.png")
 @export var play_intro_on_ready: bool = true
 @export var overcharge_duration: float = 22.0
 
@@ -845,7 +846,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 		health.take_damage(data.damage)
 	if mana != null:
 		mana.add_mana(6.0, false)
-	trigger_hit_flash(0.1)
+	trigger_hit_flash()
 
 	var dir_x: float = 1.0
 	if attacker_hitbox != null and attacker_hitbox.owner_fighter != null:
@@ -878,6 +879,7 @@ func _on_health_died() -> void:
 
 
 func on_landed() -> void:
+	super.on_landed()
 	if state in [State.IDLE, State.MOVE]:
 		_play_anim("land")
 
