@@ -5,19 +5,22 @@ Implements Step E of `.agent/skills/hibit-sprite-pipeline/SKILL.md`:
   - Removes residual #FF00FF magenta chroma-key pixels (preserving white/neutral robes)
   - Enforces hard binary alpha (alpha < 128 -> 0, >= 128 -> 255)
   - Auto-segments frames left-to-right via 8-connected component pixel masks (zero neighbor bleed)
+  - Supports multi-strip grid packing (--strips ... --cols 4 -> e.g. 8-frame 4x2 = 2560x960 px)
   - Scales frames uniformly with Image.NEAREST to the hero's target standing height
-  - Snaps the lowest opaque foot pixel to bottom-center (x=cell_w//2, y=cell_h-1) of 640x480 cells
-  - Packs horizontal strips (< 4096 px wide for OpenGL 3 Compatibility)
+  - Anchors horizontally by torso center-of-mass (y in 15%..60%) so heads stay steady,
+    and snaps the lowest opaque foot pixel to bottom (y = cell_h - 1) of 640x480 cells
+  - Keeps sheet width < 4096 px for OpenGL 3 Compatibility
   - Processes hero portraits into crisp 128x128 px Nearest-filtered HUD icons
 """
 
 from __future__ import annotations
 
 import argparse
+import math
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Sequence, Tuple
 
 import numpy as np
 from PIL import Image
@@ -32,6 +35,15 @@ class Component:
     y1: int
     area: int
     cx: float
+
+
+@dataclass
+class SegmentedFrame:
+    arr: np.ndarray
+    mask: np.ndarray
+    bbox: Tuple[int, int, int, int]
+    src_name: str
+    frame_idx: int
 
 
 def remove_magenta_chroma_key(arr: np.ndarray) -> np.ndarray:
@@ -132,7 +144,7 @@ def _split_widest_mask(masks: List[np.ndarray]) -> List[np.ndarray]:
         widths.append(int(xs.max() - xs.min() + 1) if len(xs) > 0 else 0)
     widest_idx = max(range(len(masks)), key=lambda i: widths[i])
     m = masks[widest_idx]
-    ys, xs = np.where(m)
+    _, xs = np.where(m)
     x0, x1 = int(xs.min()), int(xs.max()) + 1
     w = x1 - x0
     if w < 12:
@@ -163,12 +175,10 @@ def segment_frame_masks(opaque: np.ndarray, expected_frames: int) -> List[np.nda
         valid = raw_comps
 
     if len(valid) >= expected_frames:
-        # Take the expected_frames largest components as the N hero anchors, sorted left-to-right.
         anchors = sorted(sorted(valid, key=lambda c: c.area, reverse=True)[:expected_frames], key=lambda c: c.cx)
         anchor_masks = [label_map == a.label_id for a in anchors]
         anchor_ids = {a.label_id for a in anchors}
 
-        # Assign any smaller disconnected fragments (e.g., floating tassel/spark) to their nearest anchor by cx.
         for c in valid:
             if c.label_id in anchor_ids:
                 continue
@@ -176,7 +186,6 @@ def segment_frame_masks(opaque: np.ndarray, expected_frames: int) -> List[np.nda
             anchor_masks[nearest_idx] |= (label_map == c.label_id)
         return anchor_masks
 
-    # Fewer components than expected_frames (e.g., two frames touched): split widest mask(s).
     masks = [label_map == c.label_id for c in sorted(valid, key=lambda c: c.cx)]
     while len(masks) < expected_frames:
         prev_len = len(masks)
@@ -186,55 +195,80 @@ def segment_frame_masks(opaque: np.ndarray, expected_frames: int) -> List[np.nda
     return masks
 
 
-def process_strip(
-    strip_path: Path,
+def _compute_torso_center_x(opaque_frame: np.ndarray) -> int:
+    """Computes mean X of opaque pixels in upper-middle torso band (y in 15%..60% height)."""
+    ys, xs = np.where(opaque_frame)
+    if len(ys) == 0:
+        return opaque_frame.shape[1] // 2
+    y_min, y_max = int(ys.min()), int(ys.max())
+    h = max(1, y_max - y_min + 1)
+    band_top = y_min + int(round(h * 0.15))
+    band_bot = y_min + int(round(h * 0.60))
+    torso_mask = (ys >= band_top) & (ys <= band_bot)
+    if np.any(torso_mask):
+        return int(round(float(np.mean(xs[torso_mask]))))
+    return int(round((int(xs.min()) + int(xs.max())) * 0.5))
+
+
+def process_strips(
+    strip_paths: Sequence[Path],
     out_path: Path,
-    expected_frames: int,
+    frames_per_strip: Sequence[int],
+    cols: int,
     target_height: int,
     cell_w: int,
     cell_h: int,
     chroma_key: bool,
 ) -> None:
-    if expected_frames * cell_w >= 4096:
-        raise ValueError(
-            f"Output strip width {expected_frames * cell_w}px exceeds <4096px OpenGL 3 Compatibility limit."
-        )
+    if len(frames_per_strip) == 1 and len(strip_paths) > 1:
+        counts = [frames_per_strip[0]] * len(strip_paths)
+    elif len(frames_per_strip) == len(strip_paths):
+        counts = list(frames_per_strip)
+    else:
+        raise ValueError("--frames-per-strip must provide 1 count or 1 count per strip.")
 
-    im = Image.open(strip_path).convert("RGBA")
-    arr = np.array(im)
+    all_frames: List[SegmentedFrame] = []
+    for sp, expected_n in zip(strip_paths, counts):
+        im = Image.open(sp).convert("RGBA")
+        arr = np.array(im)
+        corner = arr[0, 0]
+        if chroma_key or (int(corner[3]) >= 128 and int(corner[0]) > 180 and int(corner[2]) > 180 and int(corner[1]) < 80):
+            arr = remove_magenta_chroma_key(arr)
+        arr = enforce_binary_alpha(arr)
+        opaque = arr[:, :, 3] >= 128
 
-    corner = arr[0, 0]
-    if chroma_key or (int(corner[3]) >= 128 and int(corner[0]) > 180 and int(corner[2]) > 180 and int(corner[1]) < 80):
-        arr = remove_magenta_chroma_key(arr)
+        masks = segment_frame_masks(opaque, expected_n)
+        if len(masks) != expected_n:
+            raise RuntimeError(f"Expected {expected_n} frames in {sp}, segmented {len(masks)}.")
 
-    arr = enforce_binary_alpha(arr)
-    opaque = arr[:, :, 3] >= 128
+        for idx, m in enumerate(masks):
+            ys, xs = np.where(m)
+            bbox = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+            all_frames.append(SegmentedFrame(arr=arr, mask=m, bbox=bbox, src_name=sp.name, frame_idx=idx))
 
-    masks = segment_frame_masks(opaque, expected_frames)
-    if len(masks) != expected_frames:
-        raise RuntimeError(f"Expected {expected_frames} frames in {strip_path}, segmented {len(masks)}.")
+    total_frames = len(all_frames)
+    max_cols_safe = max(1, 4095 // cell_w)
+    grid_cols = cols if cols > 0 else min(total_frames, max_cols_safe)
+    grid_rows = math.ceil(total_frames / grid_cols)
+    sheet_w = grid_cols * cell_w
+    sheet_h = grid_rows * cell_h
+    if sheet_w >= 4096:
+        raise ValueError(f"Output sheet width {sheet_w}px exceeds <4096px OpenGL 3 Compatibility limit.")
 
-    boxes: List[Tuple[int, int, int, int]] = []
-    for m in masks:
-        ys, xs = np.where(m)
-        boxes.append((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
-
-    heights = [b[3] - b[1] for b in boxes]
+    heights = [f.bbox[3] - f.bbox[1] for f in all_frames]
     ref_height = float(np.median(heights))
     scale = float(target_height) / ref_height
 
-    print(f"[strip] {strip_path.name} -> {out_path.name}")
-    print(f"  segmented {len(masks)} masked frames, median_h={ref_height:.1f}px, scale={scale:.4f} -> target={target_height}px")
+    print(f"[strips] {[p.name for p in strip_paths]} -> {out_path.name}")
+    print(f"  {total_frames} frames -> {grid_cols}x{grid_rows} ({sheet_w}x{sheet_h}), median_h={ref_height:.1f}px, scale={scale:.4f} -> target={target_height}px")
 
-    sheet_w = expected_frames * cell_w
-    sheet = Image.new("RGBA", (sheet_w, cell_h), (0, 0, 0, 0))
-
-    for idx, (m, (x0, y0, x1, y1)) in enumerate(zip(masks, boxes)):
+    sheet = Image.new("RGBA", (sheet_w, sheet_h), (0, 0, 0, 0))
+    for out_idx, sf in enumerate(all_frames):
+        x0, y0, x1, y1 = sf.bbox
         fw, fh = x1 - x0, y1 - y0
-        # Isolate ONLY this frame's pixels (zero neighbor bleed!)
         isolated = np.zeros((fh, fw, 4), dtype=np.uint8)
-        sub_mask = m[y0:y1, x0:x1]
-        isolated[sub_mask] = arr[y0:y1, x0:x1][sub_mask]
+        sub_mask = sf.mask[y0:y1, x0:x1]
+        isolated[sub_mask] = sf.arr[y0:y1, x0:x1][sub_mask]
 
         crop = Image.fromarray(isolated, mode="RGBA")
         nw = max(1, int(round(fw * scale)))
@@ -242,14 +276,15 @@ def process_strip(
         scaled = crop.resize((nw, nh), Image.NEAREST)
         sarr = enforce_binary_alpha(np.array(scaled))
 
-        ys, xs = np.where(sarr[:, :, 3] >= 128)
+        opaque_scaled = sarr[:, :, 3] >= 128
+        ys, xs = np.where(opaque_scaled)
         if len(ys) == 0:
             continue
 
-        # Snap lowest opaque foot pixel to exact bottom (y = cell_h - 1) and horizontal center to cell_w // 2
+        # Anchor horizontally by torso center-of-mass and snap feet to exact bottom (y = cell_h - 1)
         y_bot = int(ys.max())
-        cx_scaled = int(round((int(xs.min()) + int(xs.max())) * 0.5))
-        dx = (cell_w // 2) - cx_scaled
+        cx_torso = _compute_torso_center_x(opaque_scaled)
+        dx = (cell_w // 2) - cx_torso
         dy = (cell_h - 1) - y_bot
 
         cell = np.zeros((cell_h, cell_w, 4), dtype=np.uint8)
@@ -260,9 +295,10 @@ def process_strip(
         if src_y1 > src_y0 and src_x1 > src_x0:
             cell[src_y0 + dy : src_y1 + dy, src_x0 + dx : src_x1 + dx] = sarr[src_y0:src_y1, src_x0:src_x1]
 
-        cell_img = Image.fromarray(cell, mode="RGBA")
-        sheet.paste(cell_img, (idx * cell_w, 0))
-        print(f"    frame {idx}: src=({x0},{y0})-({x1},{y1}) [{fw}x{fh}] -> scaled=[{nw}x{nh}]")
+        gx = (out_idx % grid_cols) * cell_w
+        gy = (out_idx // grid_cols) * cell_h
+        sheet.paste(Image.fromarray(cell, mode="RGBA"), (gx, gy))
+        print(f"    [{out_idx}] {sf.src_name}#f{sf.frame_idx}: src=[{fw}x{fh}] -> scaled=[{nw}x{nh}], torso_cx={cx_torso}")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out_path)
@@ -290,9 +326,12 @@ def process_portrait(portrait_path: Path, out_path: Path, size: int = 128, color
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Tarados Quest Hi-Bit CPS-1 Sprite Processor (1920x1080)")
-    parser.add_argument("--strip", type=Path, help="Input raw/cleaned horizontal strip PNG")
-    parser.add_argument("--out", type=Path, help="Output Godot-ready strip PNG")
-    parser.add_argument("--expected-frames", type=int, default=4, help="Expected frame count in strip (max 6)")
+    parser.add_argument("--strip", type=Path, help="Single input raw/cleaned horizontal strip PNG")
+    parser.add_argument("--strips", nargs="+", type=Path, help="One or more input strips to pack left-to-right into grid")
+    parser.add_argument("--out", type=Path, help="Output Godot-ready sheet PNG")
+    parser.add_argument("--expected-frames", type=int, default=4, help="Expected frame count for --strip (back-compat)")
+    parser.add_argument("--frames-per-strip", nargs="+", type=int, help="Frame count(s) per input strip in --strips")
+    parser.add_argument("--cols", type=int, default=0, help="Grid columns (0 = auto <= 4095px width)")
     parser.add_argument("--target-height", type=int, default=415, help="Target standing height in 1080p px")
     parser.add_argument("--cell-w", type=int, default=640, help="Uniform cell width (default 640)")
     parser.add_argument("--cell-h", type=int, default=480, help="Uniform cell height (default 480)")
@@ -307,13 +346,21 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     ran = False
-    if args.strip:
+    strip_inputs: List[Path] = []
+    if args.strips:
+        strip_inputs = list(args.strips)
+    elif args.strip:
+        strip_inputs = [args.strip]
+
+    if strip_inputs:
         if not args.out:
-            raise ValueError("--out is required when --strip is provided.")
-        process_strip(
-            args.strip,
+            raise ValueError("--out is required when --strip or --strips is provided.")
+        fps_list = list(args.frames_per_strip) if args.frames_per_strip else [args.expected_frames]
+        process_strips(
+            strip_inputs,
             args.out,
-            expected_frames=args.expected_frames,
+            frames_per_strip=fps_list,
+            cols=args.cols,
             target_height=args.target_height,
             cell_w=args.cell_w,
             cell_h=args.cell_h,
@@ -331,7 +378,7 @@ def main() -> None:
         )
         ran = True
     if not ran:
-        raise SystemExit("Specify --strip/--out and/or --portrait/--portrait-out.")
+        raise SystemExit("Specify --strip/--strips + --out and/or --portrait/--portrait-out.")
 
 
 if __name__ == "__main__":

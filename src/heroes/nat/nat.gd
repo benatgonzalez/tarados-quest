@@ -901,8 +901,8 @@ func _apply_sprite_sheet_for_anim(anim_name: StringName) -> void:
 	elif armor_level == 0 and anim_name == &"walk":
 		if sprite.texture != WALK_STRIP_LV0:
 			sprite.texture = WALK_STRIP_LV0
-			sprite.hframes = 6
-			sprite.vframes = 1
+			sprite.hframes = 4
+			sprite.vframes = 2
 			sprite.offset = Vector2(-320, -480)
 			sprite.scale = Vector2.ONE
 			sprite.frame = 0

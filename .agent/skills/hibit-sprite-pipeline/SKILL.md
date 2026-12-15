@@ -36,8 +36,8 @@ Every strip generation prompt MUST include all three locks:
 * **Background lock:** `"Completely flat solid bright magenta (#FF00FF) chroma-key background, no floor shadow, no ground, no grid lines, no boxes, no text."`
 
 ### Step C — The 4-Strip Hero Set
-Keep every strip at **max 6 frames** so `6 × 640 = 3840 px < 4096 px` (safe OpenGL 3 Compatibility max texture width):
-1. **`strip_1_idle.png`** (`4f` breathing idle) & **`strip_1_walk.png`** (`6f` side-scrolling walk cycle)
+Keep every generated strip at **max 6 frames** (or pack an **8-frame walk cycle** as two 4-frame strips into a `4 × 2` = `2560 × 960 px` grid) so texture width stays `< 4096 px` (safe OpenGL 3 Compatibility limit):
+1. **`strip_1_idle.png`** (`4f` breathing idle) & **`strip_1_walk_a.png` + `strip_1_walk_b.png`** (`8f` side-scrolling walk cycle packed `4 × 2`)
 2. **`strip_2_combo.png`** (`6f`: `3f` `attack_1` + `3f` `attack_2`)
 3. **`strip_3_magic.png`** (`6f`: `2f` `attack_3` finisher + `2f` `attack_hold` + `2f` `special_35`)
 4. **`strip_4_utility.png`** (`6f`: `jump_rise`, `jump_fall`, `hurt`, `knockdown`, `getup`, `victory`)
