@@ -67,6 +67,7 @@ var _ultimate_attack: AttackData = null
 
 func _ready() -> void:
 	super._ready()
+	add_to_group("players")
 	_init_attacks()
 	if hurtbox != null:
 		hurtbox.hit_received.connect(_on_hurtbox_hit_received)

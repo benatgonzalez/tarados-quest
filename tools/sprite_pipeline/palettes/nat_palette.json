@@ -1,0 +1,38 @@
+{
+  "name": "nat_locked_palette",
+  "description": "Locked White/Gold/Espresso Hi-Bit pixel art palette for Ñat (White Mage), with warm olive skin and dark tinted outlines (no pure #000000).",
+  "transparent_threshold": 128,
+  "colors": [
+    "#1a1216",
+    "#2c1d1f",
+    "#ffffff",
+    "#f2efe9",
+    "#d4cfc7",
+    "#a69f98",
+    "#fff7b2",
+    "#ffd541",
+    "#e09f1f",
+    "#9e6211",
+    "#6b442a",
+    "#4a2c1a",
+    "#2e190e",
+    "#e6b38a",
+    "#c98f65",
+    "#9e6644",
+    "#734933",
+    "#241a18",
+    "#3a2a24",
+    "#fffce0",
+    "#ffeb7a",
+    "#d9c5b2"
+  ],
+  "groups": {
+    "outlines": ["#1a1216", "#2c1d1f"],
+    "white_robe": ["#ffffff", "#f2efe9", "#d4cfc7", "#a69f98"],
+    "radiant_gold": ["#fff7b2", "#ffd541", "#e09f1f", "#9e6211"],
+    "espresso_brown": ["#6b442a", "#4a2c1a", "#2e190e"],
+    "skin_stubble": ["#e6b38a", "#c98f65", "#9e6644", "#734933"],
+    "hair": ["#241a18", "#3a2a24"],
+    "magic_steam": ["#fffce0", "#ffeb7a", "#d9c5b2"]
+  }
+}

@@ -48,8 +48,8 @@ res://
 ```
 
 ## 6. Git & Commit Hygiene
-* **Automatic Local Commits:** At the end of every completed milestone or chat session, automatically stage and commit all local changes so project progress is cleanly versioned.
+* **Automatic Commits & Push:** At the end of every completed milestone or chat session, automatically stage, commit, and push changes to `origin` (`main`) so project progress is cleanly versioned and backed up on GitHub.
 * **Conventional Commits:** Write clear, concise Conventional Commit messages using standard prefixes (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`, `art:`) that describe what was accomplished.
-* **Clean Staging:** Always check `git status` before committing and never stage or force-add ignored build/cache files (`.godot/`, `build/`, `*.translation`, `.DS_Store`, `export_credentials.cfg`) or any secrets/credentials.
-* **Local Only by Default:** Keep commits local unless the user explicitly asks to push to a remote repository.
+* **Clean Staging:** Always check `git status` before committing and never stage or force-add ignored build/cache files (`.godot/`, `build/`, `*.translation`, `.DS_Store`, `export_credentials.cfg`), private raw reference photos (`assets/references/`), or any secrets/credentials.
+* **Push Safety:** Never force-push (`git push --force`). If a push is rejected (e.g., remote has newer commits or an auth issue), stop and alert the user instead of rewriting history.
 

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HeroStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/hero_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+hero_id = &"nat"
+display_name = "Ñat"
+role = "White Mage"
+sprite_height_px = 80
+craving_item_id = &"coffee"
+might = PackedInt32Array(2, 3, 3, 4)
+agility = PackedInt32Array(2, 2, 3, 3)
+arcana = PackedInt32Array(4, 5, 6, 8)
+vigor = PackedInt32Array(2, 2, 2, 3)
+overcharge_duration = 22.0
+duo_pairings = {
+&"ari": "Chariot of Anboto",
+&"george": "Cathedral of Europa",
+&"jj": "Right On Time!",
+&"osko": "Twilight Dividend"
+}

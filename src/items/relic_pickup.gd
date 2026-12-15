@@ -33,14 +33,14 @@ func _physics_process(delta: float) -> void:
 func try_collect_by(body: Node2D) -> bool:
 	if _collected:
 		return false
-	if not (body is GreyboxHero):
+	if not (body is FighterBase) or not body.has_method("collect_relic"):
 		return false
-	var hero: GreyboxHero = body as GreyboxHero
+	var hero: FighterBase = body as FighterBase
 	if absf(hero.global_position.y - global_position.y) > 16.0:
 		return false
 	if hero.z_height > 32.0:
 		return false
 	_collected = true
-	hero.collect_relic()
+	hero.call("collect_relic")
 	queue_free()
 	return true

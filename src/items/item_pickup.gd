@@ -31,8 +31,22 @@ func pop_up(initial_z_vel: float = 135.0) -> void:
 
 
 func _apply_item_visuals() -> void:
-	if bag_rect != null and item_data != null and item_data.id == &"lays":
+	if bag_rect == null or item_data == null:
+		return
+	if item_data.icon != null and visual_pivot != null:
+		bag_rect.visible = false
+		var icon_sprite: Sprite2D = visual_pivot.get_node_or_null("IconSprite") as Sprite2D
+		if icon_sprite == null:
+			icon_sprite = Sprite2D.new()
+			icon_sprite.name = "IconSprite"
+			icon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			icon_sprite.position = Vector2(0.0, -10.0)
+			visual_pivot.add_child(icon_sprite)
+		icon_sprite.texture = item_data.icon
+	elif item_data.id == &"lays":
 		bag_rect.color = Color(0.98, 0.85, 0.15, 1.0)
+	elif item_data.id == &"coffee":
+		bag_rect.color = Color(0.95, 0.92, 0.86, 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -66,14 +80,14 @@ func _physics_process(delta: float) -> void:
 func try_collect_by(body: Node2D) -> bool:
 	if _collected or item_data == null:
 		return false
-	if not (body is GreyboxHero):
+	if not (body is FighterBase) or not body.has_method("collect_item"):
 		return false
-	var hero: GreyboxHero = body as GreyboxHero
+	var hero: FighterBase = body as FighterBase
 	if absf(hero.global_position.y - global_position.y) > 16.0:
 		return false
 	if hero.z_height > 24.0:
 		return false
-	if hero.collect_item(item_data):
+	if hero.call("collect_item", item_data):
 		_collected = true
 		queue_free()
 		return true

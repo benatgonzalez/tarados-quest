@@ -5,7 +5,7 @@ extends CanvasLayer
 
 const BAR_WIDTH: float = 110.0
 
-var _hero: GreyboxHero = null
+var _hero: Node = null
 var _popup_timer: float = 0.0
 
 @onready var hp_fill: ColorRect = $Root/TopLeftPanel/HpBg/HpFill
@@ -25,19 +25,25 @@ func _ready() -> void:
 	_on_pad_assignments_changed(InputRouter.connected_pads)
 
 
-func bind_hero(hero: GreyboxHero) -> void:
+func bind_hero(hero: Node) -> void:
 	_hero = hero
 	if _hero == null:
 		return
-	if _hero.health != null:
-		_hero.health.health_changed.connect(_on_health_changed)
-		_on_health_changed(_hero.health.current_hp, _hero.health.max_hp)
-	if _hero.mana != null:
-		_hero.mana.mana_changed.connect(_on_mana_changed)
-		_on_mana_changed(_hero.mana.current_mana, _hero.mana.max_mana)
-	_hero.armor_level_changed.connect(_on_armor_level_changed)
-	_hero.status_popup.connect(_on_status_popup)
-	_on_armor_level_changed(_hero.armor_level, _hero.overcharge_timer)
+	var hero_health: HealthComponent = _hero.get("health") as HealthComponent
+	if hero_health != null:
+		hero_health.health_changed.connect(_on_health_changed)
+		_on_health_changed(hero_health.current_hp, hero_health.max_hp)
+	var hero_mana: ManaComponent = _hero.get("mana") as ManaComponent
+	if hero_mana != null:
+		hero_mana.mana_changed.connect(_on_mana_changed)
+		_on_mana_changed(hero_mana.current_mana, hero_mana.max_mana)
+	if _hero.has_signal("armor_level_changed"):
+		_hero.connect("armor_level_changed", _on_armor_level_changed)
+	if _hero.has_signal("status_popup"):
+		_hero.connect("status_popup", _on_status_popup)
+	var lvl_val: Variant = _hero.get("armor_level")
+	var oc_val: Variant = _hero.get("overcharge_timer")
+	_on_armor_level_changed(int(lvl_val) if lvl_val != null else 0, float(oc_val) if oc_val != null else 0.0)
 
 
 func _process(delta: float) -> void:
@@ -45,7 +51,8 @@ func _process(delta: float) -> void:
 		_popup_timer = maxf(0.0, _popup_timer - delta)
 		if _popup_timer <= 0.0 and status_label != null:
 			status_label.text = ""
-	if _hero != null and _hero.mana != null and _hero.mana.is_full() and mana_fill != null:
+	var hero_mana: ManaComponent = _hero.get("mana") as ManaComponent if _hero != null else null
+	if hero_mana != null and hero_mana.is_full() and mana_fill != null:
 		var pulse: bool = int(Time.get_ticks_msec() / 120) % 2 == 0
 		mana_fill.color = Color(1.0, 0.9, 0.25, 1.0) if pulse else Color(0.95, 0.72, 0.15, 1.0)
 
@@ -80,7 +87,8 @@ func _on_armor_level_changed(level: int, overcharge_remaining: float) -> void:
 			3:
 				armor_label.modulate = Color(1.0, 0.96, 0.45, 1.0)
 
-	var is_overcharge: bool = level == 3 and _hero != null and _hero.overcharge_duration > 0.0
+	var oc_duration: float = float(_hero.get("overcharge_duration")) if (_hero != null and _hero.get("overcharge_duration") != null) else 0.0
+	var is_overcharge: bool = level == 3 and oc_duration > 0.0
 	if overcharge_bg != null:
 		overcharge_bg.visible = is_overcharge
 	if overcharge_label != null:
@@ -88,7 +96,7 @@ func _on_armor_level_changed(level: int, overcharge_remaining: float) -> void:
 		if is_overcharge:
 			overcharge_label.text = "OC %.1fs" % overcharge_remaining
 	if overcharge_fill != null and is_overcharge:
-		var ratio: float = clampf(overcharge_remaining / _hero.overcharge_duration, 0.0, 1.0)
+		var ratio: float = clampf(overcharge_remaining / oc_duration, 0.0, 1.0)
 		overcharge_fill.size.x = roundf(BAR_WIDTH * ratio)
 
 

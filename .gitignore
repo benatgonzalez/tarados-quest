@@ -17,3 +17,7 @@ override.cfg
 
 # macOS
 .DS_Store
+
+# Raw reference photos & concept art (keep local-only for privacy/size)
+assets/references/
+

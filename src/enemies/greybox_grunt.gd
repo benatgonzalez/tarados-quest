@@ -17,6 +17,7 @@ enum State {
 
 var state: State = State.CHASE
 var _state_timer: float = 0.0
+var _time_stop_timer: float = 0.0
 var _target: FighterBase = null
 var _attack_data: AttackData = null
 
@@ -28,6 +29,7 @@ var _attack_data: AttackData = null
 
 func _ready() -> void:
 	super._ready()
+	add_to_group("enemies")
 	move_speed_x = 64.0
 	_attack_data = AttackData.new()
 	_attack_data.attack_name = &"grunt_punch"
@@ -45,7 +47,30 @@ func _ready() -> void:
 		_on_health_changed(health.current_hp, health.max_hp)
 
 
+func freeze_in_time(duration: float) -> void:
+	if state == State.DEAD or duration <= 0.0:
+		return
+	_time_stop_timer = maxf(_time_stop_timer, duration)
+	if melee_hitbox != null:
+		melee_hitbox.deactivate()
+	if attack_visual != null:
+		attack_visual.visible = false
+	if visual_pivot != null:
+		visual_pivot.modulate = Color(1.0, 0.88, 0.35, 1.0)
+
+
+func is_frozen_in_time() -> bool:
+	return _time_stop_timer > 0.0
+
+
 func _physics_process(delta: float) -> void:
+	if _time_stop_timer > 0.0:
+		_time_stop_timer = maxf(0.0, _time_stop_timer - delta)
+		velocity = Vector2.ZERO
+		if _time_stop_timer <= 0.0 and visual_pivot != null:
+			visual_pivot.modulate = Color.WHITE
+		return
+
 	if tick_common_timers(delta):
 		return
 
@@ -71,20 +96,30 @@ func _physics_process(delta: float) -> void:
 
 
 func _find_target() -> FighterBase:
-	if _target != null and is_instance_valid(_target) and not _target.health.is_dead():
+	if _target != null and is_instance_valid(_target) and _target.health != null and not _target.health.is_dead():
 		return _target
-	var parent_node: Node = get_parent()
-	if parent_node == null:
-		return null
 	var best: FighterBase = null
 	var best_dist: float = INF
-	for child: Node in parent_node.get_children():
-		if child is GreyboxHero:
-			var hero: GreyboxHero = child as GreyboxHero
-			var dist: float = global_position.distance_squared_to(hero.global_position)
-			if dist < best_dist:
-				best_dist = dist
-				best = hero
+	if get_tree() != null:
+		for node: Node in get_tree().get_nodes_in_group("players"):
+			if node is FighterBase and node != self:
+				var fighter: FighterBase = node as FighterBase
+				if fighter.health != null and fighter.health.is_dead():
+					continue
+				var dist: float = global_position.distance_squared_to(fighter.global_position)
+				if dist < best_dist:
+					best_dist = dist
+					best = fighter
+	if best == null:
+		var parent_node: Node = get_parent()
+		if parent_node != null:
+			for child: Node in parent_node.get_children():
+				if child is FighterBase and child != self and not (child is GreyboxGrunt):
+					var fighter: FighterBase = child as FighterBase
+					var dist: float = global_position.distance_squared_to(fighter.global_position)
+					if dist < best_dist:
+						best_dist = dist
+						best = fighter
 	_target = best
 	return _target
 
