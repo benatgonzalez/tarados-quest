@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3]
+[gd_scene load_steps=45 format=3]
 
 [ext_resource type="Script" path="res://src/heroes/nat/nat.gd" id="1_nat"]
 [ext_resource type="Script" path="res://src/core/health_component.gd" id="2_hp"]
@@ -9,6 +9,9 @@
 [ext_resource type="Resource" path="res://data/heroes/nat_stats.tres" id="7_stats"]
 [ext_resource type="Texture2D" path="res://assets/sprites/heroes/nat/nat_lv0_idle.png" id="8_idle_lv0"]
 [ext_resource type="Texture2D" path="res://assets/sprites/heroes/nat/nat_lv0_walk.png" id="9_walk_lv0"]
+[ext_resource type="Texture2D" path="res://assets/sprites/heroes/nat/nat_lv0_combo.png" id="10_combo_lv0"]
+[ext_resource type="Texture2D" path="res://assets/sprites/heroes/nat/nat_lv0_magic.png" id="11_magic_lv0"]
+[ext_resource type="Texture2D" path="res://assets/sprites/heroes/nat/nat_lv0_utility.png" id="12_utility_lv0"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(80, 40)
@@ -44,7 +47,7 @@ tracks/0/keys = {
 
 [sub_resource type="Animation" id="Animation_idle_personality"]
 resource_name = "idle_personality"
-length = 1.4
+length = 0.8
 loop_mode = 1
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -53,10 +56,10 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.35, 0.7, 1.05),
+"times": PackedFloat32Array(0.0, 0.2, 0.4, 0.6),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 1,
-"values": [4, 5, 6, 7]
+"values": [0, 1, 2, 3]
 }
 
 [sub_resource type="Animation" id="Animation_walk"]
@@ -90,7 +93,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0.0, 0.1),
 "transitions": PackedFloat32Array(1, 1),
 "update": 1,
-"values": [14, 15]
+"values": [3, 7]
 }
 
 [sub_resource type="Animation" id="Animation_jump_rise"]
@@ -104,10 +107,10 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.12),
-"transitions": PackedFloat32Array(1, 1),
+"times": PackedFloat32Array(0.0),
+"transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [16, 17]
+"values": [0]
 }
 
 [sub_resource type="Animation" id="Animation_jump_fall"]
@@ -121,10 +124,10 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.12),
-"transitions": PackedFloat32Array(1, 1),
+"times": PackedFloat32Array(0.0),
+"transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [18, 19]
+"values": [1]
 }
 
 [sub_resource type="Animation" id="Animation_land"]
@@ -141,12 +144,12 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0.0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [20]
+"values": [4]
 }
 
 [sub_resource type="Animation" id="Animation_attack_1"]
 resource_name = "attack_1"
-length = 0.18
+length = 0.2
 loop_mode = 0
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -155,15 +158,15 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.06, 0.12),
+"times": PackedFloat32Array(0.0, 0.025, 0.13),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
-"values": [21, 22, 23]
+"values": [0, 1, 2]
 }
 
 [sub_resource type="Animation" id="Animation_attack_2"]
 resource_name = "attack_2"
-length = 0.195
+length = 0.22
 loop_mode = 0
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -172,15 +175,15 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.065, 0.13),
+"times": PackedFloat32Array(0.0, 0.06, 0.15),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
-"values": [24, 25, 26]
+"values": [3, 4, 5]
 }
 
 [sub_resource type="Animation" id="Animation_attack_3"]
 resource_name = "attack_3"
-length = 0.27
+length = 0.28
 loop_mode = 0
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -189,15 +192,15 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.09, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
+"times": PackedFloat32Array(0.0, 0.08),
+"transitions": PackedFloat32Array(1, 1),
 "update": 1,
-"values": [27, 28, 29]
+"values": [0, 1]
 }
 
 [sub_resource type="Animation" id="Animation_attack_3_fallback"]
 resource_name = "attack_3_fallback"
-length = 0.255
+length = 0.26
 loop_mode = 0
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -206,10 +209,10 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.085, 0.17),
-"transitions": PackedFloat32Array(1, 1, 1),
+"times": PackedFloat32Array(0.0, 0.08),
+"transitions": PackedFloat32Array(1, 1),
 "update": 1,
-"values": [27, 28, 29]
+"values": [0, 1]
 }
 
 [sub_resource type="Animation" id="Animation_attack_hold_charge"]
@@ -223,15 +226,15 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.14),
-"transitions": PackedFloat32Array(1, 1),
+"times": PackedFloat32Array(0.0),
+"transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [30, 31]
+"values": [2]
 }
 
 [sub_resource type="Animation" id="Animation_attack_hold_release"]
 resource_name = "attack_hold_release"
-length = 0.33
+length = 0.34
 loop_mode = 0
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -240,15 +243,15 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.11, 0.22),
-"transitions": PackedFloat32Array(1, 1, 1),
+"times": PackedFloat32Array(0.0, 0.08),
+"transitions": PackedFloat32Array(1, 1),
 "update": 1,
-"values": [32, 33, 34]
+"values": [2, 3]
 }
 
 [sub_resource type="Animation" id="Animation_attack_hold_fallback"]
 resource_name = "attack_hold_fallback"
-length = 0.27
+length = 0.28
 loop_mode = 0
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -257,31 +260,14 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.09, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
+"times": PackedFloat32Array(0.0, 0.08),
+"transitions": PackedFloat32Array(1, 1),
 "update": 1,
-"values": [32, 33, 34]
+"values": [2, 3]
 }
 
 [sub_resource type="Animation" id="Animation_attack_dash"]
 resource_name = "attack_dash"
-length = 0.22
-loop_mode = 0
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.11),
-"transitions": PackedFloat32Array(1, 1),
-"update": 1,
-"values": [35, 36]
-}
-
-[sub_resource type="Animation" id="Animation_attack_air"]
-resource_name = "attack_air"
 length = 0.24
 loop_mode = 0
 tracks/0/type = "value"
@@ -291,15 +277,32 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.08, 0.16),
+"times": PackedFloat32Array(0.0, 0.04, 0.16),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
-"values": [37, 38, 39]
+"values": [0, 1, 2]
+}
+
+[sub_resource type="Animation" id="Animation_attack_air"]
+resource_name = "attack_air"
+length = 0.25
+loop_mode = 0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0.0, 0.06, 0.16),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 1,
+"values": [3, 4, 5]
 }
 
 [sub_resource type="Animation" id="Animation_attack_anti_air"]
 resource_name = "attack_anti_air"
-length = 0.27
+length = 0.28
 loop_mode = 0
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -308,15 +311,15 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.09, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
+"times": PackedFloat32Array(0.0, 0.06),
+"transitions": PackedFloat32Array(1, 1),
 "update": 1,
-"values": [40, 41, 42]
+"values": [0, 1]
 }
 
 [sub_resource type="Animation" id="Animation_attack_anti_air_fallback"]
 resource_name = "attack_anti_air_fallback"
-length = 0.27
+length = 0.28
 loop_mode = 0
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -325,15 +328,15 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.09, 0.18),
-"transitions": PackedFloat32Array(1, 1, 1),
+"times": PackedFloat32Array(0.0, 0.06),
+"transitions": PackedFloat32Array(1, 1),
 "update": 1,
-"values": [40, 41, 42]
+"values": [0, 1]
 }
 
 [sub_resource type="Animation" id="Animation_special_35"]
 resource_name = "special_35"
-length = 0.3
+length = 0.32
 loop_mode = 0
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -342,10 +345,10 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.1, 0.2),
-"transitions": PackedFloat32Array(1, 1, 1),
+"times": PackedFloat32Array(0.0, 0.08),
+"transitions": PackedFloat32Array(1, 1),
 "update": 1,
-"values": [43, 44, 45]
+"values": [4, 5]
 }
 
 [sub_resource type="Animation" id="Animation_duo_callout"]
@@ -359,10 +362,10 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.25),
-"transitions": PackedFloat32Array(1, 1),
+"times": PackedFloat32Array(0.0),
+"transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [46, 47]
+"values": [4]
 }
 
 [sub_resource type="Animation" id="Animation_ultimate_solo"]
@@ -376,10 +379,10 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.36, 0.72),
-"transitions": PackedFloat32Array(1, 1, 1),
+"times": PackedFloat32Array(0.0, 0.48),
+"transitions": PackedFloat32Array(1, 1),
 "update": 1,
-"values": [48, 49, 50]
+"values": [4, 5]
 }
 
 [sub_resource type="Animation" id="Animation_hurt"]
@@ -396,7 +399,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0.0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [51]
+"values": [2]
 }
 
 [sub_resource type="Animation" id="Animation_knockdown"]
@@ -413,7 +416,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0.0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [52]
+"values": [3]
 }
 
 [sub_resource type="Animation" id="Animation_getup"]
@@ -430,7 +433,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0.0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [53]
+"values": [4]
 }
 
 [sub_resource type="Animation" id="Animation_intro"]
@@ -447,7 +450,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0.0, 0.18, 0.36, 0.54),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 1,
-"values": [54, 4, 6, 0]
+"values": [0, 3, 4, 7]
 }
 
 [sub_resource type="Animation" id="Animation_victory"]
@@ -464,7 +467,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0.0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [55]
+"values": [5]
 }
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_nat"]

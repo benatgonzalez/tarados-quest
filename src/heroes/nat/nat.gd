@@ -29,6 +29,9 @@ enum State {
 
 const IDLE_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_idle.png")
 const WALK_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_walk.png")
+const COMBO_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_combo.png")
+const MAGIC_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_magic.png")
+const UTILITY_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_utility.png")
 
 const ARMOR_SHEETS: Array[Texture2D] = [
 	preload("res://assets/sprites/heroes/nat/nat_lv0_sheet.png"),
@@ -78,6 +81,12 @@ var _power_hold_time: float = 0.0
 var _jump_window_timer: float = 0.0
 var _hitbox_active_window: float = 0.0
 var _active_hitbox: Hitbox = null
+var _pending_hitbox: Hitbox = null
+var _pending_attack_data: AttackData = null
+var _pending_hitbox_window: float = 0.0
+var _pending_strike_timer: float = 0.0
+var _pending_show_beam: bool = false
+var _pending_show_nova: bool = false
 var _ult_shatter_pending: bool = false
 var _ult_shatter_timer: float = 0.0
 var _craving_timer: float = 0.0
@@ -197,6 +206,11 @@ func _physics_process(delta: float) -> void:
 		_combo_reset_timer = maxf(0.0, _combo_reset_timer - delta)
 		if _combo_reset_timer <= 0.0 and state != State.ATTACK:
 			_combo_step = 0
+
+	if _pending_hitbox != null:
+		_pending_strike_timer -= delta
+		if _pending_strike_timer <= 0.0:
+			_fire_pending_hitbox()
 
 	if _hitbox_active_window > 0.0:
 		_hitbox_active_window = maxf(0.0, _hitbox_active_window - delta)
@@ -489,25 +503,25 @@ func perform_combo_step(step: int) -> void:
 	match _combo_step:
 		0:
 			last_attack_used_fallback = false
-			_state_timer = 0.18 / spd
+			_state_timer = 0.20 / spd
 			_play_anim("attack_1")
-			_activate_hitbox_scaled(melee_hitbox, _atk_poke, false, 0.10, 0.12)
+			_activate_hitbox_scaled(melee_hitbox, _atk_poke, false, 0.10, 0.12, 0.025)
 		1:
 			last_attack_used_fallback = false
-			_state_timer = 0.20 / spd
+			_state_timer = 0.22 / spd
 			_play_anim("attack_2")
-			_activate_hitbox_scaled(melee_hitbox, _atk_sweep, false, 0.10, 0.13)
+			_activate_hitbox_scaled(melee_hitbox, _atk_sweep, false, 0.10, 0.13, 0.06)
 		2:
 			if mana != null and mana.spend(TRIFORCE_PULSE_COST):
 				last_attack_used_fallback = false
 				_state_timer = 0.28 / spd
 				_play_anim("attack_3")
-				_activate_hitbox_scaled(melee_hitbox, _atk_pulse, true, 0.10, 0.15)
+				_activate_hitbox_scaled(melee_hitbox, _atk_pulse, true, 0.10, 0.15, 0.08)
 			else:
 				last_attack_used_fallback = true
 				_state_timer = 0.26 / spd
 				_play_anim("attack_3_fallback")
-				_activate_hitbox_scaled(melee_hitbox, _atk_whack_fallback, false, 0.165, 0.14)
+				_activate_hitbox_scaled(melee_hitbox, _atk_whack_fallback, false, 0.165, 0.14, 0.08)
 				status_popup.emit("0 MP -> STAFF WHACK", Color(0.95, 0.85, 0.65))
 
 
@@ -523,14 +537,12 @@ func perform_hold_attack() -> void:
 		last_attack_used_fallback = false
 		_state_timer = 0.34
 		_play_anim("attack_hold_release")
-		_activate_hitbox_scaled(beam_hitbox, _atk_light_beam, true, 0.10, 0.20)
-		if beam_visual != null:
-			beam_visual.visible = true
+		_activate_hitbox_scaled(beam_hitbox, _atk_light_beam, true, 0.10, 0.20, 0.08, true, false)
 	else:
 		last_attack_used_fallback = true
 		_state_timer = 0.28
 		_play_anim("attack_hold_fallback")
-		_activate_hitbox_scaled(melee_hitbox, _atk_thrust_fallback, false, 0.165, 0.15)
+		_activate_hitbox_scaled(melee_hitbox, _atk_thrust_fallback, false, 0.165, 0.15, 0.08)
 		status_popup.emit("0 MP -> STAFF THRUST", Color(0.95, 0.85, 0.65))
 
 
@@ -543,7 +555,7 @@ func perform_dash_attack() -> void:
 	last_attack_used_fallback = false
 	velocity = Vector2(float(facing) * (stats.get_move_speed(armor_level) if stats != null else 440.0) * 1.45, 0.0)
 	_play_anim("attack_dash")
-	_activate_hitbox_scaled(melee_hitbox, _atk_dash_thrust, false, 0.165, 0.16)
+	_activate_hitbox_scaled(melee_hitbox, _atk_dash_thrust, false, 0.165, 0.16, 0.04)
 
 
 func perform_air_attack() -> void:
@@ -553,7 +565,7 @@ func perform_air_attack() -> void:
 	_state_timer = 0.25
 	last_attack_used_fallback = false
 	_play_anim("attack_air")
-	_activate_hitbox_scaled(melee_hitbox, _atk_aerial_arc, false, 0.165, 0.16)
+	_activate_hitbox_scaled(melee_hitbox, _atk_aerial_arc, false, 0.165, 0.16, 0.06)
 
 
 func perform_anti_air_attack() -> void:
@@ -566,11 +578,11 @@ func perform_anti_air_attack() -> void:
 	if mana != null and mana.spend(RISING_UPPER_COST):
 		last_attack_used_fallback = false
 		_play_anim("attack_anti_air")
-		_activate_hitbox_scaled(melee_hitbox, _atk_rising_upper, true, 0.10, 0.18)
+		_activate_hitbox_scaled(melee_hitbox, _atk_rising_upper, true, 0.10, 0.18, 0.06)
 	else:
 		last_attack_used_fallback = true
 		_play_anim("attack_anti_air_fallback")
-		_activate_hitbox_scaled(melee_hitbox, _atk_upper_fallback, false, 0.165, 0.16)
+		_activate_hitbox_scaled(melee_hitbox, _atk_upper_fallback, false, 0.165, 0.16, 0.06)
 		status_popup.emit("0 MP -> STAFF UPPER", Color(0.95, 0.85, 0.65))
 
 
@@ -584,9 +596,7 @@ func trigger_special() -> bool:
 	_state_timer = 0.32
 	invuln_timer = maxf(invuln_timer, 0.45)
 	_play_anim("special_35")
-	_activate_hitbox_scaled(special_hitbox, _atk_sanctuary_nova, true, 0.10, 0.20)
-	if nova_ring != null:
-		nova_ring.visible = true
+	_activate_hitbox_scaled(special_hitbox, _atk_sanctuary_nova, true, 0.10, 0.20, 0.08, false, true)
 	HitstopManager.add_shake(0.24)
 	status_popup.emit("SANCTUARY NOVA!", Color(1.0, 0.88, 0.35))
 	return true
@@ -809,17 +819,60 @@ func _activate_hitbox_scaled(
 	base_data: AttackData,
 	is_magic: bool,
 	per_point: float,
-	active_window: float
+	active_window: float,
+	strike_delay: float = 0.0,
+	show_beam: bool = false,
+	show_nova: bool = false
 ) -> void:
 	if box == null or base_data == null:
 		return
 	var scaled: AttackData = _build_scaled_attack(base_data, is_magic, per_point)
-	_active_hitbox = box
-	_hitbox_active_window = active_window
-	box.activate(scaled)
+	if strike_delay <= 0.0:
+		_pending_hitbox = null
+		_pending_attack_data = null
+		_active_hitbox = box
+		_hitbox_active_window = active_window
+		box.activate(scaled)
+		if show_beam and beam_visual != null:
+			beam_visual.visible = true
+		if show_nova and nova_ring != null:
+			nova_ring.visible = true
+	else:
+		_pending_hitbox = box
+		_pending_attack_data = scaled
+		_pending_hitbox_window = active_window
+		_pending_strike_timer = strike_delay
+		_pending_show_beam = show_beam
+		_pending_show_nova = show_nova
+
+
+func _fire_pending_hitbox() -> void:
+	var box: Hitbox = _pending_hitbox
+	var data: AttackData = _pending_attack_data
+	var win: float = _pending_hitbox_window
+	var show_beam: bool = _pending_show_beam
+	var show_nova: bool = _pending_show_nova
+	_pending_hitbox = null
+	_pending_attack_data = null
+	_pending_strike_timer = 0.0
+	_pending_show_beam = false
+	_pending_show_nova = false
+	if box != null and data != null:
+		_active_hitbox = box
+		_hitbox_active_window = win
+		box.activate(data)
+		if show_beam and beam_visual != null:
+			beam_visual.visible = true
+		if show_nova and nova_ring != null:
+			nova_ring.visible = true
 
 
 func _end_active_hitbox() -> void:
+	_pending_hitbox = null
+	_pending_attack_data = null
+	_pending_strike_timer = 0.0
+	_pending_show_beam = false
+	_pending_show_nova = false
 	if _active_hitbox != null:
 		_active_hitbox.deactivate()
 		_active_hitbox = null
@@ -890,19 +943,36 @@ func on_landed() -> void:
 func _apply_sprite_sheet_for_anim(anim_name: StringName) -> void:
 	if sprite == null:
 		return
-	if armor_level == 0 and anim_name == &"idle":
-		if sprite.texture != IDLE_STRIP_LV0:
-			sprite.texture = IDLE_STRIP_LV0
-			sprite.hframes = 4
-			sprite.vframes = 1
-			sprite.offset = Vector2(-320, -480)
-			sprite.scale = Vector2.ONE
-			sprite.frame = 0
-	elif armor_level == 0 and anim_name == &"walk":
-		if sprite.texture != WALK_STRIP_LV0:
-			sprite.texture = WALK_STRIP_LV0
-			sprite.hframes = 4
-			sprite.vframes = 2
+	if armor_level == 0:
+		var tex: Texture2D = IDLE_STRIP_LV0
+		var h_frames: int = 4
+		var v_frames: int = 1
+		if anim_name in [&"walk", &"dash", &"intro"]:
+			tex = WALK_STRIP_LV0
+			h_frames = 4
+			v_frames = 2
+		elif anim_name in [&"attack_1", &"attack_2", &"attack_dash", &"attack_air"]:
+			tex = COMBO_STRIP_LV0
+			h_frames = 6
+			v_frames = 1
+		elif anim_name in [
+			&"attack_3", &"attack_3_fallback",
+			&"attack_hold_charge", &"attack_hold_release", &"attack_hold_fallback",
+			&"attack_anti_air", &"attack_anti_air_fallback",
+			&"special_35", &"duo_callout", &"ultimate_solo",
+		]:
+			tex = MAGIC_STRIP_LV0
+			h_frames = 6
+			v_frames = 1
+		elif anim_name in [&"jump_rise", &"jump_fall", &"land", &"hurt", &"knockdown", &"getup", &"victory"]:
+			tex = UTILITY_STRIP_LV0
+			h_frames = 6
+			v_frames = 1
+
+		if sprite.texture != tex or sprite.hframes != h_frames or sprite.vframes != v_frames:
+			sprite.texture = tex
+			sprite.hframes = h_frames
+			sprite.vframes = v_frames
 			sprite.offset = Vector2(-320, -480)
 			sprite.scale = Vector2.ONE
 			sprite.frame = 0

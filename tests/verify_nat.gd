@@ -130,13 +130,33 @@ func _run_suite() -> void:
 		"Lv.0 walk should use Strip 1 nat_lv0_walk.png, got: %s" % nat.sprite.texture.resource_path
 	)
 	nat._play_anim(&"attack_1")
+	_assert_true(
+		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_combo.png",
+		"Lv.0 attack_1 should use Strip 2 nat_lv0_combo.png, got: %s" % nat.sprite.texture.resource_path
+	)
+	nat._play_anim(&"special_35")
+	_assert_true(
+		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_magic.png",
+		"Lv.0 special_35 should use Strip 3 nat_lv0_magic.png, got: %s" % nat.sprite.texture.resource_path
+	)
+	nat._play_anim(&"jump_rise")
+	_assert_true(
+		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_utility.png",
+		"Lv.0 jump_rise should use Strip 4 nat_lv0_utility.png, got: %s" % nat.sprite.texture.resource_path
+	)
 
 	for lvl in range(4):
 		nat.apply_armor_level(lvl)
-		_assert_true(
-			nat.sprite.texture.resource_path == expected_sheets[lvl],
-			"Lv.%d texture mismatch: %s" % [lvl, nat.sprite.texture.resource_path]
-		)
+		if lvl == 0:
+			_assert_true(
+				nat.sprite.texture.resource_path.begins_with("res://assets/sprites/heroes/nat/nat_lv0_"),
+				"Lv.0 should use new 1080p strip, got: %s" % nat.sprite.texture.resource_path
+			)
+		else:
+			_assert_true(
+				nat.sprite.texture.resource_path == expected_sheets[lvl],
+				"Lv.%d texture mismatch: %s" % [lvl, nat.sprite.texture.resource_path]
+			)
 		_assert_within_pct(nat.preview_scaled_damage(nat._atk_poke, false, 0.165), expected_table["poke"][lvl], 0.05, "Lv.%d Staff Poke" % lvl)
 		_assert_within_pct(nat.preview_scaled_damage(nat._atk_sweep, false, 0.165), expected_table["sweep"][lvl], 0.05, "Lv.%d Golden Sweep" % lvl)
 		_assert_within_pct(nat.preview_scaled_damage(nat._atk_pulse, true, 0.10), expected_table["pulse"][lvl], 0.05, "Lv.%d Triforce Pulse" % lvl)

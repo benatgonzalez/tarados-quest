@@ -2,13 +2,15 @@
 """Hi-Bit CPS-1 Sprite Processor for Tarados Quest (1920x1080 Full HD native).
 
 Implements Step E of `.agent/skills/hibit-sprite-pipeline/SKILL.md`:
-  - Removes residual #FF00FF magenta chroma-key pixels (preserving white/neutral robes)
+  - Removes residual #FF00FF magenta chroma-key pixels (preserving white/neutral robes & golden glows)
   - Enforces hard binary alpha (alpha < 128 -> 0, >= 128 -> 255)
-  - Auto-segments frames left-to-right via 8-connected component pixel masks (zero neighbor bleed)
+  - Merges horizontally overlapping components before slicing into N frames (keeps detached staff/glows
+    grouped with their parent frame rather than splitting into extra frames)
   - Supports multi-strip grid packing (--strips ... --cols 4 -> e.g. 8-frame 4x2 = 2560x960 px)
-  - Scales frames uniformly with Image.NEAREST to the hero's target standing height
-  - Anchors horizontally by torso center-of-mass (y in 15%..60%) so heads stay steady,
-    and snaps the lowest opaque foot pixel to bottom (y = cell_h - 1) of 640x480 cells
+  - Applies a single uniform scale factor per strip derived from standing height (--scale-ref-frame or
+    --ref-height-px) so crouched/getup/knockdown frames stay true-to-scale
+  - Anchors horizontally by torso center-of-mass (or cluster center) and snaps lowest pixel to bottom
+    (y = cell_h - 1) of 640x480 cells
   - Keeps sheet width < 4096 px for OpenGL 3 Compatibility
   - Processes hero portraits into crisp 128x128 px Nearest-filtered HUD icons
 """
@@ -38,6 +40,20 @@ class Component:
 
 
 @dataclass
+class Cluster:
+    x0: int
+    y0: int
+    x1: int
+    y1: int
+    area: int
+    label_ids: List[int]
+
+    @property
+    def cx(self) -> float:
+        return (self.x0 + self.x1) * 0.5
+
+
+@dataclass
 class SegmentedFrame:
     arr: np.ndarray
     mask: np.ndarray
@@ -47,7 +63,7 @@ class SegmentedFrame:
 
 
 def remove_magenta_chroma_key(arr: np.ndarray) -> np.ndarray:
-    """Removes #FF00FF magenta chroma-key background & 1px edge fringe without eating white."""
+    """Removes #FF00FF magenta chroma-key background & 1px edge fringe without eating white or gold."""
     out = arr.copy()
     r = out[:, :, 0].astype(np.int32)
     g = out[:, :, 1].astype(np.int32)
@@ -58,7 +74,7 @@ def remove_magenta_chroma_key(arr: np.ndarray) -> np.ndarray:
     magenta_excess = rb_min - g
     rb_diff = np.abs(r - b)
 
-    is_bg_magenta = (a > 0) & (magenta_excess >= 42) & (rb_min >= 110) & (rb_diff <= 75)
+    is_bg_magenta = (a > 0) & (magenta_excess >= 28) & (rb_min >= 100) & (rb_diff <= 90)
     out[is_bg_magenta] = (0, 0, 0, 0)
 
     transparent = out[:, :, 3] < 128
@@ -68,7 +84,14 @@ def remove_magenta_chroma_key(arr: np.ndarray) -> np.ndarray:
     dilated_trans[:, 1:] |= transparent[:, :-1]
     dilated_trans[:, :-1] |= transparent[:, 1:]
 
-    edge_fringe = (~transparent) & dilated_trans & (magenta_excess >= 20) & (rb_min >= 95) & (rb_diff <= 80)
+    # Despill 1-2px pink/magenta halo bordering background (gold has B < G, white has B ~= G, only pink/magenta has B > G + 14)
+    dilated2 = dilated_trans.copy()
+    dilated2[1:, :] |= dilated_trans[:-1, :]
+    dilated2[:-1, :] |= dilated_trans[1:, :]
+    dilated2[:, 1:] |= dilated_trans[:, :-1]
+    dilated2[:, :-1] |= dilated_trans[:, 1:]
+
+    edge_fringe = (~transparent) & dilated2 & ((b - g) >= 16) & ((r - g) >= 16)
     out[edge_fringe] = (0, 0, 0, 0)
     return out
 
@@ -162,36 +185,75 @@ def _split_widest_mask(masks: List[np.ndarray]) -> List[np.ndarray]:
     return masks[:widest_idx] + [left_mask, right_mask] + masks[widest_idx + 1 :]
 
 
+def _horiz_distance(a: Cluster, b: Cluster) -> int:
+    if a.x1 <= b.x0:
+        return b.x0 - a.x1
+    if b.x1 <= a.x0:
+        return a.x0 - b.x1
+    return -min(a.x1 - b.x0, b.x1 - a.x0)
+
+
 def segment_frame_masks(opaque: np.ndarray, expected_frames: int) -> List[np.ndarray]:
-    """Segments exactly expected_frames isolated boolean pixel masks sorted left-to-right."""
+    """Segments N isolated frame masks, grouping detached accessories without merging adjacent main bodies."""
     label_map, raw_comps = connected_components_8(opaque)
     if not raw_comps:
         raise ValueError("No opaque pixels found in strip after background removal.")
 
     max_area = max(c.area for c in raw_comps)
-    min_noise_area = max(16, int(max_area * 0.004))
+    min_noise_area = max(16, int(max_area * 0.002))
     valid = [c for c in raw_comps if c.area >= min_noise_area]
     if not valid:
         valid = raw_comps
 
-    if len(valid) >= expected_frames:
-        anchors = sorted(sorted(valid, key=lambda c: c.area, reverse=True)[:expected_frames], key=lambda c: c.cx)
-        anchor_masks = [label_map == a.label_id for a in anchors]
-        anchor_ids = {a.label_id for a in anchors}
-
+    # Main character bodies (>= 20% of largest component) stay distinct even if weapon tips overlap in X.
+    main_bodies = [c for c in valid if c.area >= max_area * 0.20]
+    if len(main_bodies) >= expected_frames:
+        main_list = sorted(sorted(main_bodies, key=lambda c: c.area, reverse=True)[:expected_frames], key=lambda c: c.cx)
+        clusters = [Cluster(c.x0, c.y0, c.x1, c.y1, c.area, [c.label_id]) for c in main_list]
+        main_ids = {c.label_id for c in main_list}
         for c in valid:
-            if c.label_id in anchor_ids:
+            if c.label_id in main_ids:
                 continue
-            nearest_idx = min(range(len(anchors)), key=lambda i: abs(c.cx - anchors[i].cx))
-            anchor_masks[nearest_idx] |= (label_map == c.label_id)
-        return anchor_masks
+            c_cl = Cluster(c.x0, c.y0, c.x1, c.y1, c.area, [c.label_id])
+            nearest = min(clusters, key=lambda m: (_horiz_distance(c_cl, m), abs(c.cx - m.cx)))
+            nearest.x0 = min(nearest.x0, c.x0)
+            nearest.y0 = min(nearest.y0, c.y0)
+            nearest.x1 = max(nearest.x1, c.x1)
+            nearest.y1 = max(nearest.y1, c.y1)
+            nearest.area += c.area
+            nearest.label_ids.append(c.label_id)
+        return [np.isin(label_map, cl.label_ids) for cl in clusters]
 
-    masks = [label_map == c.label_id for c in sorted(valid, key=lambda c: c.cx)]
+    # Otherwise, merge horizontally overlapping smaller pieces before splitting any touching bodies.
+    clusters: List[Cluster] = [
+        Cluster(c.x0, c.y0, c.x1, c.y1, c.area, [c.label_id])
+        for c in sorted(valid, key=lambda c: c.x0)
+    ]
+    merged: List[Cluster] = []
+    for cl in clusters:
+        if not merged:
+            merged.append(cl)
+            continue
+        prev = merged[-1]
+        if cl.x0 <= prev.x1 + 4:
+            prev.x0 = min(prev.x0, cl.x0)
+            prev.y0 = min(prev.y0, cl.y0)
+            prev.x1 = max(prev.x1, cl.x1)
+            prev.y1 = max(prev.y1, cl.y1)
+            prev.area += cl.area
+            prev.label_ids.extend(cl.label_ids)
+        else:
+            merged.append(cl)
+    clusters = merged
+    clusters.sort(key=lambda c: c.cx)
+    masks: List[np.ndarray] = [np.isin(label_map, cl.label_ids) for cl in clusters]
+
     while len(masks) < expected_frames:
         prev_len = len(masks)
         masks = _split_widest_mask(masks)
         if len(masks) == prev_len:
             break
+
     return masks
 
 
@@ -219,6 +281,8 @@ def process_strips(
     cell_w: int,
     cell_h: int,
     chroma_key: bool,
+    scale_ref_frame: int = -1,
+    ref_height_px: float = 0.0,
 ) -> None:
     if len(frames_per_strip) == 1 and len(strip_paths) > 1:
         counts = [frames_per_strip[0]] * len(strip_paths)
@@ -256,11 +320,16 @@ def process_strips(
         raise ValueError(f"Output sheet width {sheet_w}px exceeds <4096px OpenGL 3 Compatibility limit.")
 
     heights = [f.bbox[3] - f.bbox[1] for f in all_frames]
-    ref_height = float(np.median(heights))
+    if ref_height_px > 0.0:
+        ref_height = float(ref_height_px)
+    elif 0 <= scale_ref_frame < len(heights):
+        ref_height = float(heights[scale_ref_frame])
+    else:
+        ref_height = float(np.median(heights))
     scale = float(target_height) / ref_height
 
     print(f"[strips] {[p.name for p in strip_paths]} -> {out_path.name}")
-    print(f"  {total_frames} frames -> {grid_cols}x{grid_rows} ({sheet_w}x{sheet_h}), median_h={ref_height:.1f}px, scale={scale:.4f} -> target={target_height}px")
+    print(f"  {total_frames} frames -> {grid_cols}x{grid_rows} ({sheet_w}x{sheet_h}), ref_h={ref_height:.1f}px, uniform_scale={scale:.4f} -> target={target_height}px")
 
     sheet = Image.new("RGBA", (sheet_w, sheet_h), (0, 0, 0, 0))
     for out_idx, sf in enumerate(all_frames):
@@ -281,7 +350,7 @@ def process_strips(
         if len(ys) == 0:
             continue
 
-        # Anchor horizontally by torso center-of-mass and snap feet to exact bottom (y = cell_h - 1)
+        # Anchor horizontally by torso center-of-mass and snap lowest pixel to bottom (y = cell_h - 1)
         y_bot = int(ys.max())
         cx_torso = _compute_torso_center_x(opaque_scaled)
         dx = (cell_w // 2) - cx_torso
@@ -298,7 +367,7 @@ def process_strips(
         gx = (out_idx % grid_cols) * cell_w
         gy = (out_idx // grid_cols) * cell_h
         sheet.paste(Image.fromarray(cell, mode="RGBA"), (gx, gy))
-        print(f"    [{out_idx}] {sf.src_name}#f{sf.frame_idx}: src=[{fw}x{fh}] -> scaled=[{nw}x{nh}], torso_cx={cx_torso}")
+        print(f"    [{out_idx}] {sf.src_name}#f{sf.frame_idx}: src=({x0},{y0})-({x1},{y1}) [{fw}x{fh}] -> scaled=[{nw}x{nh}], torso_cx={cx_torso}")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(out_path)
@@ -333,6 +402,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--frames-per-strip", nargs="+", type=int, help="Frame count(s) per input strip in --strips")
     parser.add_argument("--cols", type=int, default=0, help="Grid columns (0 = auto <= 4095px width)")
     parser.add_argument("--target-height", type=int, default=415, help="Target standing height in 1080p px")
+    parser.add_argument("--scale-ref-frame", type=int, default=-1, help="Frame index to measure standing ref height (-1 = median)")
+    parser.add_argument("--ref-height-px", type=float, default=0.0, help="Explicit standing source height in px (>0 overrides median)")
     parser.add_argument("--cell-w", type=int, default=640, help="Uniform cell width (default 640)")
     parser.add_argument("--cell-h", type=int, default=480, help="Uniform cell height (default 480)")
     parser.add_argument("--chroma-key", action="store_true", help="Strip #FF00FF magenta background & fringe")
@@ -365,6 +436,8 @@ def main() -> None:
             cell_w=args.cell_w,
             cell_h=args.cell_h,
             chroma_key=args.chroma_key,
+            scale_ref_frame=args.scale_ref_frame,
+            ref_height_px=args.ref_height_px,
         )
         ran = True
     if args.portrait:
