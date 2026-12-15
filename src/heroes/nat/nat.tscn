@@ -1,4 +1,4 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://src/heroes/nat/nat.gd" id="1_nat"]
 [ext_resource type="Script" path="res://src/core/health_component.gd" id="2_hp"]
@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://src/core/hitbox.gd" id="5_hit"]
 [ext_resource type="Texture2D" path="res://assets/sprites/heroes/nat/nat_lv0_sheet.png" id="6_lv0"]
 [ext_resource type="Resource" path="res://data/heroes/nat_stats.tres" id="7_stats"]
+[ext_resource type="Texture2D" path="res://assets/sprites/heroes/nat/nat_lv0_idle.png" id="8_idle_lv0"]
+[ext_resource type="Texture2D" path="res://assets/sprites/heroes/nat/nat_lv0_walk.png" id="9_walk_lv0"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(80, 40)
@@ -71,7 +73,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0.0, 0.11, 0.22, 0.33, 0.44, 0.55),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 1,
-"values": [8, 9, 10, 11, 12, 13]
+"values": [0, 1, 2, 3, 4, 5]
 }
 
 [sub_resource type="Animation" id="Animation_dash"]
@@ -524,12 +526,11 @@ polygon = PackedVector2Array(-132, -30, 0, -60, 132, -30, 156, 0, 132, 30, 0, 60
 
 [node name="Sprite2D" type="Sprite2D" parent="VisualPivot"]
 texture_filter = 1
-scale = Vector2(3, 3)
-texture = ExtResource("6_lv0")
+texture = ExtResource("8_idle_lv0")
 centered = false
-offset = Vector2(-128, -192)
-hframes = 8
-vframes = 7
+offset = Vector2(-320, -480)
+hframes = 4
+vframes = 1
 
 [node name="BeamVisual" type="ColorRect" parent="VisualPivot"]
 visible = false

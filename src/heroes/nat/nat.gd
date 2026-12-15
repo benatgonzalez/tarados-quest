@@ -27,6 +27,9 @@ enum State {
 	VICTORY,
 }
 
+const IDLE_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_idle.png")
+const WALK_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_walk.png")
+
 const ARMOR_SHEETS: Array[Texture2D] = [
 	preload("res://assets/sprites/heroes/nat/nat_lv0_sheet.png"),
 	preload("res://assets/sprites/heroes/nat/nat_lv1_sheet.png"),
@@ -701,8 +704,8 @@ func play_victory() -> void:
 
 func apply_armor_level(new_level: int) -> void:
 	armor_level = clampi(new_level, 0, 3)
-	if sprite != null and armor_level < ARMOR_SHEETS.size():
-		sprite.texture = ARMOR_SHEETS[armor_level]
+	var active_anim: StringName = StringName(anim_player.current_animation) if anim_player != null else &"idle"
+	_apply_sprite_sheet_for_anim(active_anim)
 	if stats != null:
 		move_speed_x = stats.get_move_speed(armor_level)
 		if mana != null:
@@ -884,7 +887,38 @@ func on_landed() -> void:
 		_play_anim("land")
 
 
+func _apply_sprite_sheet_for_anim(anim_name: StringName) -> void:
+	if sprite == null:
+		return
+	if armor_level == 0 and anim_name == &"idle":
+		if sprite.texture != IDLE_STRIP_LV0:
+			sprite.texture = IDLE_STRIP_LV0
+			sprite.hframes = 4
+			sprite.vframes = 1
+			sprite.offset = Vector2(-320, -480)
+			sprite.scale = Vector2.ONE
+			sprite.frame = 0
+	elif armor_level == 0 and anim_name == &"walk":
+		if sprite.texture != WALK_STRIP_LV0:
+			sprite.texture = WALK_STRIP_LV0
+			sprite.hframes = 6
+			sprite.vframes = 1
+			sprite.offset = Vector2(-320, -480)
+			sprite.scale = Vector2.ONE
+			sprite.frame = 0
+	else:
+		var sheet: Texture2D = ARMOR_SHEETS[armor_level] if armor_level < ARMOR_SHEETS.size() else ARMOR_SHEETS[0]
+		if sprite.texture != sheet:
+			sprite.texture = sheet
+			sprite.hframes = 8
+			sprite.vframes = 7
+			sprite.offset = Vector2(-128, -192)
+			sprite.scale = Vector2(3, 3)
+			sprite.frame = 0
+
+
 func _play_anim(anim_name: StringName) -> void:
+	_apply_sprite_sheet_for_anim(anim_name)
 	if anim_player != null and anim_player.has_animation(anim_name):
 		if anim_player.current_animation != anim_name:
 			anim_player.play(anim_name)

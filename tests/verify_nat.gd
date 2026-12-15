@@ -118,6 +118,19 @@ func _run_suite() -> void:
 		"res://assets/sprites/heroes/nat/nat_lv3_sheet.png",
 	]
 
+	_assert_true(nat.portrait_texture != null and nat.portrait_texture.get_size() == Vector2(128, 128), "Nat portrait_texture should be 128x128")
+	nat._play_anim(&"idle")
+	_assert_true(
+		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_idle.png",
+		"Lv.0 idle should use Strip 1 nat_lv0_idle.png, got: %s" % nat.sprite.texture.resource_path
+	)
+	nat._play_anim(&"walk")
+	_assert_true(
+		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_walk.png",
+		"Lv.0 walk should use Strip 1 nat_lv0_walk.png, got: %s" % nat.sprite.texture.resource_path
+	)
+	nat._play_anim(&"attack_1")
+
 	for lvl in range(4):
 		nat.apply_armor_level(lvl)
 		_assert_true(
