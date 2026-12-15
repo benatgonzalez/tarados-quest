@@ -1,0 +1,8 @@
+<game>
+  <path>./tarados-quest.sh</path>
+  <name>Tarados Quest</name>
+  <desc>1-4 player Hi-Bit 2.5D arcade beat 'em up built for Batocera cabinets.</desc>
+  <players>1-4</players>
+  <genre>Beat'em Up</genre>
+  <image>./images/tarados-quest-box.png</image>
+</game>

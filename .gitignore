@@ -1,0 +1,19 @@
+# Godot 4+ specific ignores
+.godot/
+
+# Build outputs & binaries
+build/
+
+# Generated translation files
+*.translation
+
+# Export credentials (keep export_presets.cfg tracked for Batocera setup)
+export_credentials.cfg
+
+# Local overrides & temp files
+override.cfg
+*.tmp
+*.log
+
+# macOS
+.DS_Store

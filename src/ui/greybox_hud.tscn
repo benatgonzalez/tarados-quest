@@ -1,0 +1,153 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/ui/greybox_hud.gd" id="1_hud"]
+
+[node name="GreyboxHUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TopLeftPanel" type="ColorRect" parent="Root"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 6.0
+offset_right = 172.0
+offset_bottom = 52.0
+color = Color(0.08, 0.09, 0.12, 0.8)
+
+[node name="HpBg" type="ColorRect" parent="Root/TopLeftPanel"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 116.0
+offset_bottom = 14.0
+color = Color(0.32, 0.1, 0.1, 1)
+
+[node name="HpFill" type="ColorRect" parent="Root/TopLeftPanel/HpBg"]
+layout_mode = 0
+offset_right = 110.0
+offset_bottom = 8.0
+color = Color(0.24, 0.86, 0.36, 1)
+
+[node name="HpLabel" type="Label" parent="Root/TopLeftPanel"]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 4.0
+offset_right = 162.0
+offset_bottom = 16.0
+theme_override_font_sizes/font_size = 8
+text = "HP 100/100"
+
+[node name="ManaBg" type="ColorRect" parent="Root/TopLeftPanel"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 18.0
+offset_right = 116.0
+offset_bottom = 26.0
+color = Color(0.1, 0.14, 0.28, 1)
+
+[node name="ManaFill" type="ColorRect" parent="Root/TopLeftPanel/ManaBg"]
+layout_mode = 0
+offset_right = 0.0
+offset_bottom = 8.0
+color = Color(0.18, 0.45, 0.88, 1)
+
+[node name="Tick35" type="ColorRect" parent="Root/TopLeftPanel/ManaBg"]
+layout_mode = 0
+offset_left = 38.0
+offset_right = 39.0
+offset_bottom = 8.0
+color = Color(1, 1, 1, 0.75)
+
+[node name="ManaLabel" type="Label" parent="Root/TopLeftPanel"]
+layout_mode = 0
+offset_left = 120.0
+offset_top = 16.0
+offset_right = 162.0
+offset_bottom = 28.0
+theme_override_font_sizes/font_size = 8
+text = "MP 0%"
+
+[node name="ArmorLabel" type="Label" parent="Root/TopLeftPanel"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 30.0
+offset_right = 38.0
+offset_bottom = 44.0
+theme_override_font_sizes/font_size = 8
+text = "LV.0"
+
+[node name="OverchargeBg" type="ColorRect" parent="Root/TopLeftPanel"]
+visible = false
+layout_mode = 0
+offset_left = 36.0
+offset_top = 32.0
+offset_right = 146.0
+offset_bottom = 38.0
+color = Color(0.24, 0.18, 0.06, 1)
+
+[node name="OverchargeFill" type="ColorRect" parent="Root/TopLeftPanel/OverchargeBg"]
+layout_mode = 0
+offset_right = 110.0
+offset_bottom = 6.0
+color = Color(1, 0.86, 0.2, 1)
+
+[node name="OverchargeLabel" type="Label" parent="Root/TopLeftPanel"]
+visible = false
+layout_mode = 0
+offset_left = 118.0
+offset_top = 29.0
+offset_right = 162.0
+offset_bottom = 42.0
+theme_override_font_sizes/font_size = 8
+text = "OC 22.0s"
+
+[node name="TopRightPanel" type="ColorRect" parent="Root"]
+layout_mode = 0
+offset_left = 406.0
+offset_top = 6.0
+offset_right = 472.0
+offset_bottom = 22.0
+color = Color(0.08, 0.09, 0.12, 0.8)
+
+[node name="PadsLabel" type="Label" parent="Root/TopRightPanel"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 2.0
+offset_right = 62.0
+offset_bottom = 14.0
+theme_override_font_sizes/font_size = 8
+text = "Pads: 0"
+
+[node name="StatusLabel" type="Label" parent="Root"]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 10.0
+offset_right = 380.0
+offset_bottom = 26.0
+theme_override_font_sizes/font_size = 9
+horizontal_alignment = 1
+
+[node name="LegendBar" type="ColorRect" parent="Root"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 254.0
+offset_right = 480.0
+offset_bottom = 270.0
+color = Color(0.06, 0.06, 0.08, 0.88)
+
+[node name="LegendLabel" type="Label" parent="Root/LegendBar"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 2.0
+offset_right = 472.0
+offset_bottom = 14.0
+theme_override_font_sizes/font_size = 8
+text = "WASD:Move  J/Z:Atk(Hold)  K/X:Jump  L/C:Power  F1:Reset  F2:+Relic  F3:+Mana"
+horizontal_alignment = 1
