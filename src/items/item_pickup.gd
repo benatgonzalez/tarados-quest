@@ -8,7 +8,7 @@ extends Area2D
 
 const BLINK_START_TIME: float = 8.0
 const DESPAWN_TIME: float = 10.0
-const POP_GRAVITY: float = 520.0
+const POP_GRAVITY: float = 2080.0
 
 var z_height: float = 0.0
 var z_velocity: float = 0.0
@@ -25,9 +25,9 @@ func _ready() -> void:
 	_apply_item_visuals()
 
 
-func pop_up(initial_z_vel: float = 135.0) -> void:
+func pop_up(initial_z_vel: float = 540.0) -> void:
 	z_velocity = initial_z_vel
-	z_height = 2.0
+	z_height = 8.0
 
 
 func _apply_item_visuals() -> void:
@@ -40,7 +40,8 @@ func _apply_item_visuals() -> void:
 			icon_sprite = Sprite2D.new()
 			icon_sprite.name = "IconSprite"
 			icon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			icon_sprite.position = Vector2(0.0, -10.0)
+			icon_sprite.position = Vector2(0.0, -40.0)
+			icon_sprite.scale = Vector2(4.0, 4.0)
 			visual_pivot.add_child(icon_sprite)
 		icon_sprite.texture = item_data.icon
 	elif item_data.id == &"lays":
@@ -62,7 +63,7 @@ func _physics_process(delta: float) -> void:
 			z_velocity = 0.0
 
 	if visual_pivot != null:
-		var bob_offset: float = roundf(sin(_age * 5.0) * 2.0) if z_height <= 0.0 else 0.0
+		var bob_offset: float = roundf(sin(_age * 5.0) * 8.0) if z_height <= 0.0 else 0.0
 		visual_pivot.position.y = -roundf(z_height) + bob_offset
 
 	if enable_despawn:
@@ -83,9 +84,9 @@ func try_collect_by(body: Node2D) -> bool:
 	if not (body is FighterBase) or not body.has_method("collect_item"):
 		return false
 	var hero: FighterBase = body as FighterBase
-	if absf(hero.global_position.y - global_position.y) > 16.0:
+	if absf(hero.global_position.y - global_position.y) > 64.0:
 		return false
-	if hero.z_height > 24.0:
+	if hero.z_height > 96.0:
 		return false
 	if hero.call("collect_item", item_data):
 		_collected = true

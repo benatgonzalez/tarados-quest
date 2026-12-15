@@ -7,16 +7,16 @@
 [ext_resource type="Script" path="res://src/core/hitbox.gd" id="5_hit"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(20, 10)
+size = Vector2(80, 40)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
-size = Vector2(24, 14)
+size = Vector2(96, 56)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
-size = Vector2(36, 28)
+size = Vector2(144, 112)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_special"]
-size = Vector2(96, 64)
+size = Vector2(384, 256)
 
 [node name="GreyboxHero" type="CharacterBody2D"]
 collision_layer = 2
@@ -25,60 +25,60 @@ script = ExtResource("1_hero")
 
 [node name="GroundShadow" type="Polygon2D" parent="."]
 color = Color(0, 0, 0, 0.42)
-polygon = PackedVector2Array(-13, -3, 13, -3, 15, 0, 13, 3, -13, 3, -15, 0)
+polygon = PackedVector2Array(-52, -12, 52, -12, 60, 0, 52, 12, -52, 12, -60, 0)
 
 [node name="VisualPivot" type="Node2D" parent="."]
 
 [node name="AuraRect" type="ColorRect" parent="VisualPivot"]
 visible = false
-offset_left = -16.0
-offset_top = -76.0
-offset_right = 16.0
-offset_bottom = 2.0
+offset_left = -64.0
+offset_top = -304.0
+offset_right = 64.0
+offset_bottom = 8.0
 color = Color(1, 0.9, 0.25, 0.25)
 
 [node name="BodyRect" type="ColorRect" parent="VisualPivot"]
-offset_left = -12.0
-offset_top = -72.0
-offset_right = 12.0
+offset_left = -48.0
+offset_top = -288.0
+offset_right = 48.0
 offset_bottom = 0.0
 color = Color(0.22, 0.52, 0.95, 1)
 
 [node name="ArmorTrim" type="ColorRect" parent="VisualPivot"]
 visible = false
-offset_left = -13.0
-offset_top = -54.0
-offset_right = 13.0
-offset_bottom = -38.0
+offset_left = -52.0
+offset_top = -216.0
+offset_right = 52.0
+offset_bottom = -152.0
 color = Color(0.75, 0.82, 0.9, 1)
 
 [node name="FacingVisor" type="ColorRect" parent="VisualPivot"]
-offset_left = 2.0
-offset_top = -64.0
-offset_right = 12.0
-offset_bottom = -58.0
+offset_left = 8.0
+offset_top = -256.0
+offset_right = 48.0
+offset_bottom = -232.0
 color = Color(0.95, 0.98, 1, 1)
 
 [node name="AttackVisual" type="ColorRect" parent="VisualPivot"]
 visible = false
-offset_left = 10.0
-offset_top = -52.0
-offset_right = 44.0
-offset_bottom = -32.0
+offset_left = 40.0
+offset_top = -208.0
+offset_right = 176.0
+offset_bottom = -128.0
 color = Color(0.85, 0.95, 1, 0.8)
 
 [node name="SpecialRing" type="ColorRect" parent="VisualPivot"]
 visible = false
-offset_left = -44.0
-offset_top = -48.0
-offset_right = 44.0
+offset_left = -176.0
+offset_top = -192.0
+offset_right = 176.0
 offset_bottom = 0.0
 color = Color(0.25, 0.85, 1, 0.45)
 
 [node name="GroundHitboxes" type="Node2D" parent="."]
 
 [node name="MeleeHitbox" type="Area2D" parent="GroundHitboxes"]
-position = Vector2(26, 0)
+position = Vector2(104, 0)
 collision_layer = 8
 collision_mask = 192
 script = ExtResource("5_hit")
@@ -115,7 +115,7 @@ collision_layer = 16
 collision_mask = 0
 script = ExtResource("4_hurt")
 team = &"player"
-body_height = 72.0
+body_height = 288.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 shape = SubResource("RectangleShape2D_hurt")

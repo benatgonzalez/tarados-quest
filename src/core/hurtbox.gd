@@ -6,7 +6,7 @@ extends Area2D
 signal hit_received(hitbox: Hitbox, attack_data: AttackData)
 
 @export var team: StringName = &"enemy"
-@export var body_height: float = 68.0
+@export var body_height: float = 272.0
 
 var invulnerable: bool = false
 var owner_node: Node2D = null

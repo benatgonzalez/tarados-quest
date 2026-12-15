@@ -23,7 +23,7 @@ func _physics_process(delta: float) -> void:
 	if beam_rect != null:
 		beam_rect.color.a = 0.24 + 0.10 * sin(_age * 5.0)
 	if crest_pivot != null:
-		crest_pivot.position.y = -12.0 + roundf(sin(_age * 4.0) * 2.0)
+		crest_pivot.position.y = -48.0 + roundf(sin(_age * 4.0) * 8.0)
 
 	for body: Node2D in get_overlapping_bodies():
 		if try_collect_by(body):
@@ -36,9 +36,9 @@ func try_collect_by(body: Node2D) -> bool:
 	if not (body is FighterBase) or not body.has_method("collect_relic"):
 		return false
 	var hero: FighterBase = body as FighterBase
-	if absf(hero.global_position.y - global_position.y) > 16.0:
+	if absf(hero.global_position.y - global_position.y) > 64.0:
 		return false
-	if hero.z_height > 32.0:
+	if hero.z_height > 128.0:
 		return false
 	_collected = true
 	hero.call("collect_relic")

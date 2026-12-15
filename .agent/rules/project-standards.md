@@ -4,9 +4,9 @@ These rules are always active across all tasks in this repository. Never contrad
 
 ## 1. Engine & Rendering Constraints
 * **Engine:** Godot 4.x using the **`Compatibility` (OpenGL 3)** renderer exclusively (required for Batocera Linux x86_64 arcade cabinet compatibility). Never enable Forward+ or Vulkan-only shaders/features.
-* **Native Viewport:** `640 × 360` (16:9, TMNT: Shredder's Revenge pixel density with 1991 Capcom CPS-1 art direction).
-  * Stretch Mode: `viewport` (or `canvas_items` with integer scaling locked).
-  * Stretch Aspect: `keep` (integer scale enabled for crisp `2×` at `1280×720` and exact `3×` at `1920×1080`).
+* **Native Viewport:** `1920 × 1080` (16:9 Full HD native for Batocera Linux x86_64 cabinet, preserving a crisp 1991 Capcom CPS-1 / *Knights of the Round* Hi-Bit pixel-art aesthetic with no blurry filtering).
+  * Stretch Mode: `canvas_items`.
+  * Stretch Aspect: `keep`.
   * Default Texture Filter: `Nearest` (`CanvasItem.TEXTURE_FILTER_NEAREST`). Mipmaps **OFF**.
 * **Framerate:** Fixed `60 FPS` physics tick (`physics/common/physics_ticks_per_second = 60`).
 * **Pixel Snapping:** Enable `rendering/2d/snap/snap_2d_transforms_to_pixel` and `snap_2d_vertices_to_pixel`. Never use sub-pixel sprite scaling or mixels (mixed pixel sizes).
@@ -15,10 +15,10 @@ These rules are always active across all tasks in this repository. Never contrad
 * **Ground Plane (`X` & `Z`):** Every actor's root `CharacterBody2D` lives strictly on the ground plane (`position.x` = horizontal lane, `position.y` = Z-depth).
 * **Simulated Jump Height (`Y`):** Jumping MUST NOT move the root `CharacterBody2D.position.y`. Instead, track a `z_height: float` (height off the ground) and offset the child `VisualPivot` node upward (`visual_pivot.position.y = -z_height`).
 * **Depth Sorting:** Enable `y_sort_enabled = true` on the main Stage `Actors` container so sorting is always driven by ground-plane feet (`root.position.y`), never by jump altitude.
-* **Combat Depth Check:** Every Hitbox/Hurtbox collision MUST verify Z-depth tolerance (`abs(attacker.global_position.y - defender.global_position.y) <= z_hit_tolerance`, default `14.0 px`) before applying damage.
+* **Combat Depth Check:** Every Hitbox/Hurtbox collision MUST verify Z-depth tolerance (`abs(attacker.global_position.y - defender.global_position.y) <= z_hit_tolerance`, default `56.0 px`) before applying damage.
 
 ## 3. Code & GDScript Conventions
-* **Strict Static Typing:** Always type variables, function parameters, and return values (`var speed: float = 120.0`, `func take_damage(amount: int) -> void:`).
+* **Strict Static Typing:** Always type variables, function parameters, and return values (`var speed: float = 440.0`, `func take_damage(amount: int) -> void:`).
 * **Data-Driven Design:** Store hero stats, moves, items, and waves in `.tres` `Resource` files under `res://data/`. Never hardcode hero numbers inside shared combat scripts.
 * **Composition Over Inheritance:** Use modular child components (`HealthComponent`, `ManaComponent`, `Hitbox`, `Hurtbox`, `StateMachine`) instead of monolithic character scripts.
 * **Signals:** Communicate upward via typed signals; call methods downward. Never use brittle `get_node("../../..")` paths.

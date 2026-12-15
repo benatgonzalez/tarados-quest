@@ -30,14 +30,14 @@ var _attack_data: AttackData = null
 func _ready() -> void:
 	super._ready()
 	add_to_group("enemies")
-	move_speed_x = 64.0
+	move_speed_x = 256.0
 	_attack_data = AttackData.new()
 	_attack_data.attack_name = &"grunt_punch"
 	_attack_data.damage = 12
-	_attack_data.knockback = Vector2(55.0, 0.0)
+	_attack_data.knockback = Vector2(220.0, 0.0)
 	_attack_data.hitstun = 0.22
 	_attack_data.hitstop_frames = 3
-	_attack_data.z_tolerance = 14.0
+	_attack_data.z_tolerance = 56.0
 
 	if hurtbox != null:
 		hurtbox.hit_received.connect(_on_hurtbox_hit_received)
@@ -137,7 +137,7 @@ func _handle_chase_state() -> void:
 	var dy: float = target_hero.global_position.y - global_position.y
 	set_facing(dx)
 
-	if absf(dx) <= 34.0 and absf(dy) <= 10.0:
+	if absf(dx) <= 136.0 and absf(dy) <= 40.0:
 		state = State.WINDUP
 		_state_timer = 0.35
 		velocity = Vector2.ZERO
@@ -146,9 +146,9 @@ func _handle_chase_state() -> void:
 		return
 
 	var move_dir: Vector2 = Vector2.ZERO
-	if absf(dx) > 30.0:
+	if absf(dx) > 120.0:
 		move_dir.x = signf(dx)
-	if absf(dy) > 8.0:
+	if absf(dy) > 32.0:
 		move_dir.y = signf(dy)
 	apply_ground_movement(move_dir, 1.0)
 
@@ -188,7 +188,7 @@ func _handle_recover_state(delta: float) -> void:
 
 func _handle_hitstun_state(delta: float) -> void:
 	velocity = knockback_velocity
-	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 440.0 * delta)
+	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 1760.0 * delta)
 	hitstun_timer -= delta
 	if hitstun_timer <= 0.0:
 		state = State.CHASE
@@ -197,7 +197,7 @@ func _handle_hitstun_state(delta: float) -> void:
 
 func _handle_knockdown_state(delta: float) -> void:
 	velocity = knockback_velocity
-	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 240.0 * delta)
+	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 960.0 * delta)
 	if is_grounded():
 		knockdown_timer -= delta
 		if knockdown_timer <= 0.0:
@@ -209,7 +209,7 @@ func _handle_knockdown_state(delta: float) -> void:
 
 func _handle_dead_state(delta: float) -> void:
 	velocity = knockback_velocity
-	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 260.0 * delta)
+	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 1040.0 * delta)
 	_state_timer -= delta
 	if _state_timer <= 0.0:
 		queue_free()
@@ -217,8 +217,8 @@ func _handle_dead_state(delta: float) -> void:
 
 func on_landed() -> void:
 	super.on_landed()
-	if state == State.KNOCKDOWN and knockback_velocity.length() > 35.0:
-		z_velocity = 75.0
+	if state == State.KNOCKDOWN and knockback_velocity.length() > 140.0:
+		z_velocity = 300.0
 		knockback_velocity *= 0.45
 
 
@@ -249,7 +249,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 		is_knocked_down = true
 		knockdown_timer = 0.85
 		knockback_velocity = Vector2(dir_x * data.knockback.x, 0.0)
-		z_velocity = maxf(130.0, data.knockback.y)
+		z_velocity = maxf(520.0, data.knockback.y)
 		if visual_pivot != null:
 			visual_pivot.rotation = deg_to_rad(90.0 * dir_x)
 	else:
@@ -262,13 +262,13 @@ func _on_health_changed(current: int, maximum: int) -> void:
 	if hp_bar_fill == null or maximum <= 0:
 		return
 	var ratio: float = clampf(float(current) / float(maximum), 0.0, 1.0)
-	hp_bar_fill.size.x = roundf(24.0 * ratio)
+	hp_bar_fill.size.x = roundf(96.0 * ratio)
 
 
 func _on_health_died() -> void:
 	state = State.DEAD
 	is_knocked_down = true
 	_state_timer = 0.25
-	z_velocity = 110.0
+	z_velocity = 440.0
 	if visual_pivot != null:
 		visual_pivot.rotation = deg_to_rad(90.0)

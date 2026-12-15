@@ -9,7 +9,7 @@ var global_freeze_timer: float = 0.0
 var camera: Camera2D = null
 var shake_trauma: float = 0.0
 var shake_decay: float = 4.5
-var max_shake_offset: float = 5.0
+var max_shake_offset: float = 20.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 

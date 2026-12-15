@@ -134,11 +134,17 @@ func _run_suite() -> void:
 		_assert_within_pct(nat.preview_scaled_damage(nat._atk_sanctuary_nova, true, 0.10), expected_table["nova"][lvl], 0.05, "Lv.%d Sanctuary Nova" % lvl)
 		_assert_within_pct(nat.preview_scaled_damage(nat._atk_fashionably_late, true, 0.073), expected_table["ult"][lvl], 0.05, "Lv.%d Fashionably Late" % lvl)
 
+	# Verify 1080p 4x physics & combat scaling constants
+	var default_atk: AttackData = AttackData.new()
+	_assert_true(is_equal_approx(default_atk.z_tolerance, 56.0), "AttackData default z_tolerance should be 56.0, got %.1f" % default_atk.z_tolerance)
+	_assert_true(is_equal_approx(nat.jump_velocity, 1000.0), "FighterBase jump_velocity should be 1000.0, got %.1f" % nat.jump_velocity)
+	_assert_true(is_equal_approx(nat.gravity, 2880.0), "FighterBase gravity should be 2880.0, got %.1f" % nat.gravity)
+
 	# Verify live MeleeHitbox strike against 100 HP grunt at Lv. 0
 	nat.apply_armor_level(0)
 	nat.set_facing(1.0)
-	nat.global_position = Vector2(284.0, 200.0)
-	grunt.global_position = Vector2(320.0, 200.0)
+	nat.global_position = Vector2(852.0, 800.0)
+	grunt.global_position = Vector2(960.0, 800.0)
 	grunt.aggro_enabled = false
 	grunt.health.reset()
 	await get_tree().physics_frame

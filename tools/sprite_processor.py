@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Reusable Hi-Bit CPS-1 Sprite Processor for Tarados Quest (640x360 native resolution).
+"""Reusable Hi-Bit CPS-1 Sprite Processor for Tarados Quest (1920x1080 Full HD native).
 
-Processes PhotoCraft-graded sprite strips and portraits into uniform 256x192
-bottom-center-anchored 8x7 sheets (2048x1344 px) with:
+Processes Nano Banana 3 / PhotoCraft-graded sprite strips and portraits into uniform 640x480
+bottom-center-anchored sheets (kept under 4096 px wide for OpenGL 3 Compatibility, e.g. 6x10 = 3840x4800 px) with:
   - Hard binary alpha (alpha < 128 -> 0, >= 128 -> 255)
   - Consistent Image.NEAREST scaling calibrated to target standing height
   - Semantic 4-tone ramp color remapping from the hero's locked palette JSON
-  - Crisp 1 px dark tinted outlines (never pure #000000)
+  - Crisp dark tinted outlines (never pure #000000)
   - Distinct Lv. 0 -> Lv. 3 Overcharge armor tier variations + Triforce halo
-  - 64x64 px 16-color Nearest-filtered arcade HUD portrait
+  - 128x128 px 16-color Nearest-filtered arcade HUD portrait
 """
 
 from __future__ import annotations
@@ -415,8 +415,8 @@ def build_nat_cell_mapping(strips: Dict[str, List[Image.Image]]) -> List[Tuple[s
     ]
 
 
-def export_arcade_portrait(portrait_path: Path, out_path: Path, size: int = 64, colors: int = 16) -> None:
-    """Exports a crisp 64x64 px 16-color arcade portrait using Image.NEAREST."""
+def export_arcade_portrait(portrait_path: Path, out_path: Path, size: int = 128, colors: int = 16) -> None:
+    """Exports a crisp 128x128 px 16-color arcade portrait using Image.NEAREST."""
     im = Image.open(portrait_path).convert("RGBA")
     small = im.resize((size, size), Image.NEAREST)
     rgb = small.convert("RGB")
@@ -464,9 +464,12 @@ def process_hero(args: argparse.Namespace) -> None:
         scaled_strips[name] = scaled_list
 
     mapping = build_nat_cell_mapping(scaled_strips)
-    cols, rows = 8, 7
+    cols = max(1, min(6, 4095 // args.cell_w))
+    rows = math.ceil(len(mapping) / cols)
     sheet_w = cols * args.cell_w
     sheet_h = rows * args.cell_h
+    if sheet_w >= 4096:
+        raise ValueError(f"Sheet width {sheet_w}px exceeds safe <4096px OpenGL 3 Compatibility limit")
 
     for tier in range(4):
         sheet = Image.new("RGBA", (sheet_w, sheet_h), (0, 0, 0, 0))
@@ -493,20 +496,20 @@ def process_hero(args: argparse.Namespace) -> None:
 
     if args.portrait and Path(args.portrait).exists():
         out_portrait = output_dir / "portrait.png"
-        export_arcade_portrait(Path(args.portrait), out_portrait, size=64, colors=16)
-        print(f"  wrote {out_portrait} (64x64, 16 colors)")
+        export_arcade_portrait(Path(args.portrait), out_portrait, size=128, colors=16)
+        print(f"  wrote {out_portrait} (128x128, 16 colors)")
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Tarados Quest CPS-1 Sprite Processor")
+    parser = argparse.ArgumentParser(description="Tarados Quest CPS-1 Sprite Processor (1920x1080)")
     parser.add_argument("--hero", default="nat")
     parser.add_argument("--input-dir", default=str(ROOT / "assets" / "raw_packs" / "nat_base" / "graded"))
     parser.add_argument("--portrait", default=str(ROOT / "assets" / "raw_packs" / "nat_portrait_graded.png"))
     parser.add_argument("--palette", default=str(ROOT / "tools" / "sprite_pipeline" / "palettes" / "nat_palette.json"))
     parser.add_argument("--output-dir", default=str(ROOT / "assets" / "sprites" / "heroes" / "nat"))
-    parser.add_argument("--target-height", type=int, default=136)
-    parser.add_argument("--cell-w", type=int, default=256)
-    parser.add_argument("--cell-h", type=int, default=192)
+    parser.add_argument("--target-height", type=int, default=415)
+    parser.add_argument("--cell-w", type=int, default=640)
+    parser.add_argument("--cell-h", type=int, default=480)
     parser.add_argument("--frame-width", type=int, default=0, help="0 = auto-detect via GCD of strip widths")
     return parser.parse_args()
 

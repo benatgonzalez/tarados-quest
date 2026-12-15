@@ -18,14 +18,14 @@ const _FLASH_EXCLUDED_NODES: Array[String] = [
 	"WeaponSmear",
 ]
 
-@export var move_speed_x: float = 110.0
+@export var move_speed_x: float = 440.0
 @export var z_speed_ratio: float = 0.65
-@export var jump_velocity: float = 250.0
-@export var gravity: float = 720.0
-@export var walkbox_min_x: float = 24.0
-@export var walkbox_max_x: float = 616.0
-@export var walkbox_min_y: float = 200.0
-@export var walkbox_max_y: float = 336.0
+@export var jump_velocity: float = 1000.0
+@export var gravity: float = 2880.0
+@export var walkbox_min_x: float = 64.0
+@export var walkbox_max_x: float = 1856.0
+@export var walkbox_min_y: float = 600.0
+@export var walkbox_max_y: float = 1008.0
 
 var z_height: float = 0.0
 var z_velocity: float = 0.0
@@ -137,7 +137,7 @@ func _sync_visuals_to_z_height() -> void:
 		visual_pivot.position.y = -roundf(z_height)
 	if ground_shadow != null:
 		ground_shadow.position = Vector2.ZERO
-		var shadow_scale: float = clampf(1.0 - (z_height / 180.0), 0.55, 1.0)
+		var shadow_scale: float = clampf(1.0 - (z_height / 720.0), 0.55, 1.0)
 		ground_shadow.scale = Vector2(shadow_scale, shadow_scale)
 
 
@@ -163,16 +163,16 @@ func trigger_weapon_smear(data: AttackData) -> void:
 		return
 	var is_enemy: bool = hurtbox != null and hurtbox.team == &"enemy"
 	var tint: Color = Color(0.8, 0.96, 1.0, 0.9)
-	var radius: float = 34.0
-	var offset: Vector2 = Vector2(22.0, -44.0)
+	var radius: float = 120.0
+	var offset: Vector2 = Vector2(72.0, -168.0)
 	if is_enemy:
 		tint = Color(1.0, 0.48, 0.28, 0.9)
-		radius = 28.0
-		offset = Vector2(18.0, -40.0)
+		radius = 96.0
+		offset = Vector2(60.0, -148.0)
 	elif data.is_guard_break or data.causes_knockdown:
 		tint = Color(1.0, 0.9, 0.3, 0.95)
-		radius = 40.0
-		offset = Vector2(24.0, -44.0)
+		radius = 148.0
+		offset = Vector2(80.0, -168.0)
 	var sweep_down: bool = data.attack_name != &"combo_2" and data.attack_name != &"golden_sweep"
 	weapon_smear.call("play_smear", tint, radius, 0.12, offset, sweep_down)
 

@@ -1,11 +1,11 @@
 class_name GreyboxHUD
 extends CanvasLayer
 
-## 640x360 Capcom CPS-1 style 4-player arcade HUD with 64x64 portrait frames, HP, Mana, Armor Lv.0-3, and Overcharge.
+## 1920x1080 Capcom CPS-1 style 4-player arcade HUD with 128x128 portrait frames, HP, Mana, Armor Lv.0-3, and Overcharge.
 
 const MAX_SLOTS: int = 4
-const BAR_WIDTH: float = 80.0
-const OC_BAR_WIDTH: float = 52.0
+const BAR_WIDTH: float = 298.0
+const OC_BAR_WIDTH: float = 192.0
 
 var _slots: Array[Dictionary] = []
 var _heroes: Array[Node] = [null, null, null, null]

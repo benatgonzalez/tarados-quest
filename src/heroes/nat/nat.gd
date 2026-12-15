@@ -1,7 +1,7 @@
 class_name NatHero
 extends FighterBase
 
-## Playable Hero: Ñat (White Mage) — ~136 px Hi-Bit CPS-1 sprite, Lv.0-Lv.3 armor swaps,
+## Playable Hero: Ñat (White Mage) — ~415 px Hi-Bit CPS-1 sprite, Lv.0-Lv.3 armor swaps,
 ## 0-Mana physical fallbacks, Coffee craving (+15% MP), 3s personality loops,
 ## and Fashionably Late (Time-Stop + 50% Party Heal) Ultimate.
 
@@ -138,18 +138,18 @@ func _ready() -> void:
 
 
 func _init_attacks() -> void:
-	_atk_poke = _make_attack(&"staff_poke", 12, Vector2(48.0, 0.0), 0.20, 3, 14.0, 7.0, false, false)
-	_atk_sweep = _make_attack(&"golden_sweep", 15, Vector2(58.0, 0.0), 0.22, 4, 14.0, 9.0, false, false)
-	_atk_pulse = _make_attack(&"triforce_pulse", 30, Vector2(130.0, 145.0), 0.34, 6, 16.0, 0.0, false, true)
-	_atk_whack_fallback = _make_attack(&"heavy_staff_whack", 19, Vector2(110.0, 130.0), 0.30, 5, 14.0, 11.0, false, true)
-	_atk_light_beam = _make_attack(&"sacred_light_beam", 38, Vector2(140.0, 120.0), 0.36, 6, 18.0, 0.0, true, true)
-	_atk_thrust_fallback = _make_attack(&"staff_thrust", 22, Vector2(115.0, 110.0), 0.30, 5, 14.0, 12.0, true, true)
-	_atk_dash_thrust = _make_attack(&"espresso_dash_thrust", 18, Vector2(95.0, 0.0), 0.26, 5, 14.0, 10.0, false, false)
-	_atk_aerial_arc = _make_attack(&"aerial_staff_arc", 16, Vector2(75.0, 0.0), 0.24, 4, 14.0, 9.0, false, false, -18.0, 68.0)
-	_atk_rising_upper = _make_attack(&"rising_triforce_upper", 20, Vector2(80.0, 180.0), 0.30, 5, 16.0, 0.0, false, false, -12.0, 84.0)
-	_atk_upper_fallback = _make_attack(&"staff_upper", 14, Vector2(70.0, 150.0), 0.24, 4, 14.0, 9.0, false, false, -12.0, 84.0)
-	_atk_sanctuary_nova = _make_attack(&"sanctuary_nova", 34, Vector2(160.0, 155.0), 0.40, 7, 30.0, 0.0, false, true)
-	_atk_fashionably_late = _make_attack(&"fashionably_late", 110, Vector2(200.0, 190.0), 0.55, 8, 999.0, 0.0, true, true)
+	_atk_poke = _make_attack(&"staff_poke", 12, Vector2(192.0, 0.0), 0.20, 3, 56.0, 7.0, false, false)
+	_atk_sweep = _make_attack(&"golden_sweep", 15, Vector2(232.0, 0.0), 0.22, 4, 56.0, 9.0, false, false)
+	_atk_pulse = _make_attack(&"triforce_pulse", 30, Vector2(520.0, 580.0), 0.34, 6, 64.0, 0.0, false, true)
+	_atk_whack_fallback = _make_attack(&"heavy_staff_whack", 19, Vector2(440.0, 520.0), 0.30, 5, 56.0, 11.0, false, true)
+	_atk_light_beam = _make_attack(&"sacred_light_beam", 38, Vector2(560.0, 480.0), 0.36, 6, 72.0, 0.0, true, true)
+	_atk_thrust_fallback = _make_attack(&"staff_thrust", 22, Vector2(460.0, 440.0), 0.30, 5, 56.0, 12.0, true, true)
+	_atk_dash_thrust = _make_attack(&"espresso_dash_thrust", 18, Vector2(380.0, 0.0), 0.26, 5, 56.0, 10.0, false, false)
+	_atk_aerial_arc = _make_attack(&"aerial_staff_arc", 16, Vector2(300.0, 0.0), 0.24, 4, 56.0, 9.0, false, false, -72.0, 272.0)
+	_atk_rising_upper = _make_attack(&"rising_triforce_upper", 20, Vector2(320.0, 720.0), 0.30, 5, 64.0, 0.0, false, false, -48.0, 336.0)
+	_atk_upper_fallback = _make_attack(&"staff_upper", 14, Vector2(280.0, 600.0), 0.24, 4, 56.0, 9.0, false, false, -48.0, 336.0)
+	_atk_sanctuary_nova = _make_attack(&"sanctuary_nova", 34, Vector2(640.0, 620.0), 0.40, 7, 120.0, 0.0, false, true)
+	_atk_fashionably_late = _make_attack(&"fashionably_late", 110, Vector2(800.0, 760.0), 0.55, 8, 3996.0, 0.0, true, true)
 
 
 func _make_attack(
@@ -163,7 +163,7 @@ func _make_attack(
 	guard_break: bool,
 	knockdown: bool,
 	z_min: float = 0.0,
-	z_max: float = 120.0
+	z_max: float = 480.0
 ) -> AttackData:
 	var data: AttackData = AttackData.new()
 	data.attack_name = atk_name
@@ -338,7 +338,7 @@ func _handle_free_state(
 
 	if not is_grounded():
 		if atk_just_pressed:
-			if _jump_window_timer > 0.0 and z_height < 16.0:
+			if _jump_window_timer > 0.0 and z_height < 64.0:
 				perform_anti_air_attack()
 			else:
 				perform_air_attack()
@@ -449,7 +449,7 @@ func _handle_power_state(delta: float) -> void:
 
 func _handle_hitstun_state(delta: float) -> void:
 	velocity = knockback_velocity
-	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 420.0 * delta)
+	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 1680.0 * delta)
 	hitstun_timer -= delta
 	if hitstun_timer <= 0.0:
 		state = State.IDLE
@@ -458,7 +458,7 @@ func _handle_hitstun_state(delta: float) -> void:
 
 func _handle_knockdown_state(delta: float) -> void:
 	velocity = knockback_velocity
-	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 280.0 * delta)
+	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 1120.0 * delta)
 	if is_grounded():
 		knockdown_timer -= delta
 		if knockdown_timer <= 0.20:
@@ -538,7 +538,7 @@ func perform_dash_attack() -> void:
 	state = State.ATTACK
 	_state_timer = 0.24
 	last_attack_used_fallback = false
-	velocity = Vector2(float(facing) * (stats.get_move_speed(armor_level) if stats != null else 110.0) * 1.45, 0.0)
+	velocity = Vector2(float(facing) * (stats.get_move_speed(armor_level) if stats != null else 440.0) * 1.45, 0.0)
 	_play_anim("attack_dash")
 	_activate_hitbox_scaled(melee_hitbox, _atk_dash_thrust, false, 0.165, 0.16)
 
@@ -558,7 +558,7 @@ func perform_anti_air_attack() -> void:
 	_idle_timer = 0.0
 	state = State.AIR_ATTACK
 	_state_timer = 0.28
-	z_velocity = maxf(z_velocity, 175.0)
+	z_velocity = maxf(z_velocity, 700.0)
 
 	if mana != null and mana.spend(RISING_UPPER_COST):
 		last_attack_used_fallback = false
@@ -763,7 +763,7 @@ func _show_craving_emote() -> void:
 	_craving_timer = 1.4
 	if craving_emote != null:
 		craving_emote.visible = true
-		craving_emote.position.y = -148.0
+		craving_emote.position.y = -444.0
 
 
 func _tick_craving_emote(delta: float) -> void:
@@ -771,7 +771,7 @@ func _tick_craving_emote(delta: float) -> void:
 		return
 	_craving_timer = maxf(0.0, _craving_timer - delta)
 	if craving_emote != null:
-		craving_emote.position.y = -148.0 - (1.4 - _craving_timer) * 6.0
+		craving_emote.position.y = -444.0 - (1.4 - _craving_timer) * 24.0
 		if _craving_timer <= 0.0:
 			craving_emote.visible = false
 
@@ -857,7 +857,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 		is_knocked_down = true
 		knockdown_timer = 0.65
 		knockback_velocity = Vector2(dir_x * data.knockback.x, 0.0)
-		z_velocity = maxf(120.0, data.knockback.y)
+		z_velocity = maxf(480.0, data.knockback.y)
 		_play_anim("knockdown")
 	else:
 		state = State.HITSTUN

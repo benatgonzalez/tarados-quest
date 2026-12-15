@@ -6,9 +6,9 @@ extends Node2D
 var _active: bool = false
 var _elapsed: float = 0.0
 var _duration: float = 0.12
-var _radius: float = 34.0
+var _radius: float = 120.0
 var _tint: Color = Color(1.0, 0.94, 0.65, 0.92)
-var _offset: Vector2 = Vector2(22.0, -44.0)
+var _offset: Vector2 = Vector2(72.0, -168.0)
 var _sweep_down: bool = true
 
 
@@ -20,9 +20,9 @@ func _ready() -> void:
 
 func play_smear(
 	tint: Color = Color(1.0, 0.94, 0.65, 0.92),
-	radius: float = 34.0,
+	radius: float = 120.0,
 	duration: float = 0.12,
-	offset: Vector2 = Vector2(22.0, -44.0),
+	offset: Vector2 = Vector2(72.0, -168.0),
 	sweep_down: bool = true
 ) -> void:
 	_tint = tint
@@ -58,13 +58,13 @@ func _draw() -> void:
 	var cur_end_deg: float = lerpf(start_deg, end_deg, sweep_progress)
 	var cur_start_deg: float = lerpf(start_deg, end_deg, maxf(0.0, sweep_progress - 0.72))
 
-	var outer_poly: PackedVector2Array = _build_crescent(cur_start_deg, cur_end_deg, _radius, _radius * 0.56, 12)
+	var outer_poly: PackedVector2Array = _build_crescent(cur_start_deg, cur_end_deg, _radius, _radius * 0.56, 16)
 	if outer_poly.size() >= 3:
 		var outer_col: Color = _tint
 		outer_col.a *= fade
 		draw_colored_polygon(outer_poly, outer_col)
 
-	var inner_poly: PackedVector2Array = _build_crescent(cur_start_deg, cur_end_deg, _radius * 0.95, _radius * 0.74, 12)
+	var inner_poly: PackedVector2Array = _build_crescent(cur_start_deg, cur_end_deg, _radius * 0.95, _radius * 0.74, 16)
 	if inner_poly.size() >= 3:
 		var inner_col: Color = Color(1.0, 1.0, 1.0, 0.95 * fade)
 		draw_colored_polygon(inner_poly, inner_col)

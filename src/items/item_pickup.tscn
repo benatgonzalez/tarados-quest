@@ -4,7 +4,7 @@
 [ext_resource type="Resource" path="res://data/items/lays.tres" id="2_lays"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_pickup"]
-size = Vector2(20, 14)
+size = Vector2(80, 56)
 
 [node name="ItemPickup" type="Area2D"]
 collision_layer = 256
@@ -14,22 +14,22 @@ item_data = ExtResource("2_lays")
 
 [node name="FloorShadow" type="Polygon2D" parent="."]
 color = Color(1, 1, 1, 0.35)
-polygon = PackedVector2Array(-9, -2, 9, -2, 10, 0, 9, 2, -9, 2, -10, 0)
+polygon = PackedVector2Array(-36, -8, 36, -8, 40, 0, 36, 8, -36, 8, -40, 0)
 
 [node name="VisualPivot" type="Node2D" parent="."]
 
 [node name="BagRect" type="ColorRect" parent="VisualPivot"]
-offset_left = -9.0
-offset_top = -20.0
-offset_right = 9.0
+offset_left = -36.0
+offset_top = -80.0
+offset_right = 36.0
 offset_bottom = 0.0
 color = Color(0.98, 0.85, 0.15, 1)
 
 [node name="StripeRect" type="ColorRect" parent="VisualPivot/BagRect"]
-offset_left = 2.0
-offset_top = 6.0
-offset_right = 16.0
-offset_bottom = 12.0
+offset_left = 8.0
+offset_top = 24.0
+offset_right = 64.0
+offset_bottom = 48.0
 color = Color(0.88, 0.18, 0.15, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]

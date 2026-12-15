@@ -12,7 +12,7 @@ static var _puff_tex: ImageTexture = null
 
 static func _get_puff_texture() -> ImageTexture:
 	if _puff_tex == null:
-		var img: Image = Image.create(4, 4, false, Image.FORMAT_RGBA8)
+		var img: Image = Image.create(12, 12, false, Image.FORMAT_RGBA8)
 		img.fill(Color.WHITE)
 		_puff_tex = ImageTexture.create_from_image(img)
 	return _puff_tex
@@ -39,14 +39,14 @@ func _ready() -> void:
 	_particles.lifetime = 0.34 if _heavy else 0.24
 	_particles.amount = 12 if _heavy else 7
 	_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_particles.emission_rect_extents = Vector2(18.0 if _heavy else 10.0, 2.0)
+	_particles.emission_rect_extents = Vector2(64.0 if _heavy else 36.0, 8.0)
 	_particles.direction = Vector2(0.0, -1.0)
 	_particles.spread = 75.0
-	_particles.initial_velocity_min = 24.0 if _heavy else 16.0
-	_particles.initial_velocity_max = 62.0 if _heavy else 38.0
-	_particles.gravity = Vector2(0.0, -18.0)
-	_particles.damping_min = 45.0
-	_particles.damping_max = 70.0
+	_particles.initial_velocity_min = 96.0 if _heavy else 64.0
+	_particles.initial_velocity_max = 248.0 if _heavy else 152.0
+	_particles.gravity = Vector2(0.0, -72.0)
+	_particles.damping_min = 180.0
+	_particles.damping_max = 280.0
 	_particles.scale_amount_min = 1.0
 	_particles.scale_amount_max = 2.0 if _heavy else 1.4
 

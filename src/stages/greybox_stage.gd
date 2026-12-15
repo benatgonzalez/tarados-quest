@@ -68,16 +68,16 @@ func _spawn_grunt_and_coffee() -> void:
 		return
 	var grunt: GreyboxGrunt = GRUNT_SCENE.instantiate() as GreyboxGrunt
 	if grunt != null:
-		var grunt_dx: float = 96.0 if hero.position.x < 480.0 else -96.0
-		grunt.position = Vector2(clampf(hero.position.x + grunt_dx, 32.0, 608.0), hero.position.y)
+		var grunt_dx: float = 288.0 if hero.position.x < 1440.0 else -288.0
+		grunt.position = Vector2(clampf(hero.position.x + grunt_dx, 96.0, 1824.0), hero.position.y)
 		actors.add_child(grunt)
 
 	var coffee: ItemPickup = PICKUP_SCENE.instantiate() as ItemPickup
 	if coffee != null:
 		coffee.item_data = COFFEE_ITEM
 		coffee.enable_despawn = false
-		var item_dx: float = 42.0 if hero.position.x < 520.0 else -42.0
-		coffee.position = Vector2(clampf(hero.position.x + item_dx, 24.0, 616.0), hero.position.y)
+		var item_dx: float = 126.0 if hero.position.x < 1560.0 else -126.0
+		coffee.position = Vector2(clampf(hero.position.x + item_dx, 72.0, 1848.0), hero.position.y)
 		actors.add_child(coffee)
 
 	hero.status_popup.emit("SPAWNED GRUNT + COFFEE", Color(0.6, 1.0, 0.6))

@@ -9,19 +9,19 @@
 [ext_resource type="Resource" path="res://data/heroes/nat_stats.tres" id="7_stats"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(20, 10)
+size = Vector2(80, 40)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
-size = Vector2(24, 14)
+size = Vector2(96, 56)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
-size = Vector2(56, 30)
+size = Vector2(200, 112)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_beam"]
-size = Vector2(260, 26)
+size = Vector2(780, 96)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_special"]
-size = Vector2(110, 68)
+size = Vector2(384, 240)
 
 [sub_resource type="Animation" id="Animation_idle"]
 resource_name = "idle"
@@ -503,7 +503,7 @@ stats = ExtResource("7_stats")
 
 [node name="GroundShadow" type="Polygon2D" parent="."]
 color = Color(0.0705882, 0.054902, 0.109804, 0.45)
-polygon = PackedVector2Array(-22, -4, 22, -4, 26, 0, 22, 4, -22, 4, -26, 0)
+polygon = PackedVector2Array(-66, -12, 66, -12, 78, 0, 66, 12, -66, 12, -78, 0)
 
 [node name="VisualPivot" type="Node2D" parent="."]
 
@@ -511,19 +511,20 @@ polygon = PackedVector2Array(-22, -4, 22, -4, 26, 0, 22, 4, -22, 4, -26, 0)
 visible = false
 
 [node name="HaloPoly" type="Polygon2D" parent="VisualPivot/OverchargeAura"]
-position = Vector2(0, -110)
+position = Vector2(0, -330)
 color = Color(1, 0.92, 0.35, 0.25)
-polygon = PackedVector2Array(-28, -10, 0, -34, 28, -10, 18, 12, -18, 12)
+polygon = PackedVector2Array(-84, -30, 0, -102, 84, -30, 54, 36, -54, 36)
 
 [node name="DuoRuneCircle" type="Node2D" parent="VisualPivot"]
 visible = false
 
 [node name="RuneRing" type="Polygon2D" parent="VisualPivot/DuoRuneCircle"]
 color = Color(1, 0.88, 0.25, 0.35)
-polygon = PackedVector2Array(-44, -10, 0, -20, 44, -10, 52, 0, 44, 10, 0, 20, -44, 10, -52, 0)
+polygon = PackedVector2Array(-132, -30, 0, -60, 132, -30, 156, 0, 132, 30, 0, 60, -132, 30, -156, 0)
 
 [node name="Sprite2D" type="Sprite2D" parent="VisualPivot"]
 texture_filter = 1
+scale = Vector2(3, 3)
 texture = ExtResource("6_lv0")
 centered = false
 offset = Vector2(-128, -192)
@@ -532,26 +533,26 @@ vframes = 7
 
 [node name="BeamVisual" type="ColorRect" parent="VisualPivot"]
 visible = false
-offset_left = 56.0
-offset_top = -86.0
-offset_right = 336.0
-offset_bottom = -70.0
+offset_left = 168.0
+offset_top = -258.0
+offset_right = 1008.0
+offset_bottom = -210.0
 color = Color(1, 0.94, 0.48, 0.88)
 
 [node name="NovaRing" type="Polygon2D" parent="VisualPivot"]
 visible = false
-position = Vector2(0, -42)
+position = Vector2(0, -126)
 color = Color(1, 0.89, 0.35, 0.45)
-polygon = PackedVector2Array(-68, -22, 0, -40, 68, -22, 76, 0, 68, 22, 0, 40, -68, 22, -76, 0)
+polygon = PackedVector2Array(-204, -66, 0, -120, 204, -66, 228, 0, 204, 66, 0, 120, -204, 66, -228, 0)
 
 [node name="CravingEmote" type="Label" parent="."]
 visible = false
-offset_left = -36.0
-offset_top = -154.0
-offset_right = 36.0
-offset_bottom = -138.0
+offset_left = -108.0
+offset_top = -462.0
+offset_right = 108.0
+offset_bottom = -414.0
 theme_override_colors/font_color = Color(1, 0.92, 0.35, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 28
 text = "COFFEE! +15%"
 horizontal_alignment = 1
 
@@ -563,7 +564,7 @@ libraries = {
 [node name="GroundHitboxes" type="Node2D" parent="."]
 
 [node name="MeleeHitbox" type="Area2D" parent="GroundHitboxes"]
-position = Vector2(36, 0)
+position = Vector2(128, 0)
 collision_layer = 8
 collision_mask = 192
 script = ExtResource("5_hit")
@@ -574,7 +575,7 @@ shape = SubResource("RectangleShape2D_melee")
 disabled = true
 
 [node name="BeamHitbox" type="Area2D" parent="GroundHitboxes"]
-position = Vector2(150, 0)
+position = Vector2(450, 0)
 collision_layer = 8
 collision_mask = 192
 script = ExtResource("5_hit")
@@ -611,7 +612,7 @@ collision_layer = 16
 collision_mask = 0
 script = ExtResource("4_hurt")
 team = &"player"
-body_height = 136.0
+body_height = 415.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 shape = SubResource("RectangleShape2D_hurt")

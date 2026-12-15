@@ -6,7 +6,7 @@ extends Resource
 @export var hero_id: StringName = &""
 @export var display_name: String = ""
 @export var role: String = ""
-@export var sprite_height_px: int = 80
+@export var sprite_height_px: int = 415
 @export var craving_item_id: StringName = &""
 
 @export var might: PackedInt32Array = PackedInt32Array([2, 3, 3, 4])
@@ -49,7 +49,7 @@ func get_max_hp(level: int) -> int:
 
 
 func get_move_speed(level: int) -> float:
-	return 96.0 + float(get_agility(level)) * 7.0
+	return 384.0 + float(get_agility(level)) * 28.0
 
 
 func get_combo_speed_mult(level: int) -> float:

@@ -85,28 +85,28 @@ func _init_attacks() -> void:
 	var hit1: AttackData = AttackData.new()
 	hit1.attack_name = &"combo_1"
 	hit1.damage = 12
-	hit1.knockback = Vector2(45.0, 0.0)
+	hit1.knockback = Vector2(180.0, 0.0)
 	hit1.hitstun = 0.20
 	hit1.hitstop_frames = 3
-	hit1.z_tolerance = 14.0
+	hit1.z_tolerance = 56.0
 	hit1.mana_gain = 8.0
 
 	var hit2: AttackData = AttackData.new()
 	hit2.attack_name = &"combo_2"
 	hit2.damage = 15
-	hit2.knockback = Vector2(55.0, 0.0)
+	hit2.knockback = Vector2(220.0, 0.0)
 	hit2.hitstun = 0.22
 	hit2.hitstop_frames = 4
-	hit2.z_tolerance = 14.0
+	hit2.z_tolerance = 56.0
 	hit2.mana_gain = 10.0
 
 	var hit3: AttackData = AttackData.new()
 	hit3.attack_name = &"combo_3"
 	hit3.damage = 24
-	hit3.knockback = Vector2(120.0, 140.0)
+	hit3.knockback = Vector2(480.0, 560.0)
 	hit3.hitstun = 0.35
 	hit3.hitstop_frames = 7
-	hit3.z_tolerance = 14.0
+	hit3.z_tolerance = 56.0
 	hit3.causes_knockdown = true
 	hit3.mana_gain = 14.0
 
@@ -115,10 +115,10 @@ func _init_attacks() -> void:
 	_heavy_attack = AttackData.new()
 	_heavy_attack.attack_name = &"heavy_guard_break"
 	_heavy_attack.damage = 32
-	_heavy_attack.knockback = Vector2(140.0, 160.0)
+	_heavy_attack.knockback = Vector2(560.0, 640.0)
 	_heavy_attack.hitstun = 0.40
 	_heavy_attack.hitstop_frames = 8
-	_heavy_attack.z_tolerance = 14.0
+	_heavy_attack.z_tolerance = 56.0
 	_heavy_attack.is_guard_break = true
 	_heavy_attack.causes_knockdown = true
 	_heavy_attack.mana_gain = 16.0
@@ -126,31 +126,31 @@ func _init_attacks() -> void:
 	_air_attack = AttackData.new()
 	_air_attack.attack_name = &"aerial_slash"
 	_air_attack.damage = 18
-	_air_attack.knockback = Vector2(75.0, 0.0)
+	_air_attack.knockback = Vector2(300.0, 0.0)
 	_air_attack.hitstun = 0.24
 	_air_attack.hitstop_frames = 4
-	_air_attack.z_tolerance = 14.0
-	_air_attack.z_height_min = -18.0
-	_air_attack.z_height_max = 68.0
+	_air_attack.z_tolerance = 56.0
+	_air_attack.z_height_min = -72.0
+	_air_attack.z_height_max = 272.0
 	_air_attack.mana_gain = 10.0
 
 	_special_attack = AttackData.new()
 	_special_attack.attack_name = &"special_35"
 	_special_attack.damage = 22
-	_special_attack.knockback = Vector2(150.0, 150.0)
+	_special_attack.knockback = Vector2(600.0, 600.0)
 	_special_attack.hitstun = 0.40
 	_special_attack.hitstop_frames = 6
-	_special_attack.z_tolerance = 28.0
+	_special_attack.z_tolerance = 112.0
 	_special_attack.causes_knockdown = true
 	_special_attack.mana_gain = 0.0
 
 	_ultimate_attack = AttackData.new()
 	_ultimate_attack.attack_name = &"solo_ultimate"
 	_ultimate_attack.damage = 65
-	_ultimate_attack.knockback = Vector2(210.0, 210.0)
+	_ultimate_attack.knockback = Vector2(840.0, 840.0)
 	_ultimate_attack.hitstun = 0.55
 	_ultimate_attack.hitstop_frames = 8
-	_ultimate_attack.z_tolerance = 60.0
+	_ultimate_attack.z_tolerance = 240.0
 	_ultimate_attack.is_guard_break = true
 	_ultimate_attack.causes_knockdown = true
 	_ultimate_attack.mana_gain = 0.0
@@ -337,7 +337,7 @@ func _handle_power_state(delta: float) -> void:
 
 func _handle_hitstun_state(delta: float) -> void:
 	velocity = knockback_velocity
-	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 420.0 * delta)
+	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 1680.0 * delta)
 	hitstun_timer -= delta
 	if hitstun_timer <= 0.0:
 		state = State.IDLE
@@ -346,7 +346,7 @@ func _handle_hitstun_state(delta: float) -> void:
 
 func _handle_knockdown_state(delta: float) -> void:
 	velocity = knockback_velocity
-	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 280.0 * delta)
+	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 1120.0 * delta)
 	if is_grounded():
 		knockdown_timer -= delta
 		if knockdown_timer <= 0.0:
@@ -492,7 +492,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 		is_knocked_down = true
 		knockdown_timer = 0.65
 		knockback_velocity = Vector2(dir_x * data.knockback.x, 0.0)
-		z_velocity = maxf(120.0, data.knockback.y)
+		z_velocity = maxf(480.0, data.knockback.y)
 		if visual_pivot != null:
 			visual_pivot.rotation = deg_to_rad(90.0 * float(facing))
 	else:

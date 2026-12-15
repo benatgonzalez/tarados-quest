@@ -26,7 +26,7 @@ func _process(delta: float) -> void:
 	if _flash_timer > 0.0:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
 		if visual_pivot != null:
-			visual_pivot.position.x = roundf(sin(_flash_timer * 90.0) * 2.0)
+			visual_pivot.position.x = roundf(sin(_flash_timer * 90.0) * 8.0)
 			if _flash_timer <= 0.0:
 				visual_pivot.modulate = Color.WHITE
 				visual_pivot.position.x = 0.0
@@ -52,5 +52,5 @@ func _on_health_died() -> void:
 			pickup.item_data = drop_item_data
 			pickup.position = position
 			get_parent().call_deferred("add_child", pickup)
-			pickup.pop_up(135.0)
+			pickup.pop_up(540.0)
 	queue_free()

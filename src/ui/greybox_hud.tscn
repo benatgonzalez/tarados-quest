@@ -15,191 +15,191 @@ grow_vertical = 2
 
 [node name="PlayerBar" type="HBoxContainer" parent="Root"]
 layout_mode = 0
-offset_left = 6.0
-offset_top = 6.0
-offset_right = 634.0
-offset_bottom = 74.0
-theme_override_constants/separation = 4
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 1902.0
+offset_bottom = 158.0
+theme_override_constants/separation = 12
 
 [node name="P1Slot" type="ColorRect" parent="Root/PlayerBar"]
-custom_minimum_size = Vector2(154, 68)
+custom_minimum_size = Vector2(462, 144)
 layout_mode = 2
 color = Color(0.06, 0.07, 0.11, 0.88)
 
 [node name="PortraitFrame" type="ColorRect" parent="Root/PlayerBar/P1Slot"]
 layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 66.0
-offset_bottom = 66.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 140.0
+offset_bottom = 140.0
 color = Color(0.86, 0.68, 0.24, 1)
 
 [node name="PortraitBg" type="ColorRect" parent="Root/PlayerBar/P1Slot/PortraitFrame"]
 layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 62.0
-offset_bottom = 62.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 132.0
+offset_bottom = 132.0
 color = Color(0.1, 0.08, 0.16, 1)
 
 [node name="PortraitTexture" type="TextureRect" parent="Root/PlayerBar/P1Slot/PortraitFrame"]
 texture_filter = 1
 layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 62.0
-offset_bottom = 62.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 132.0
+offset_bottom = 132.0
 expand_mode = 1
 stretch_mode = 5
 
 [node name="BadgeBg" type="ColorRect" parent="Root/PlayerBar/P1Slot/PortraitFrame"]
 layout_mode = 0
-offset_left = 2.0
-offset_top = 2.0
-offset_right = 18.0
-offset_bottom = 12.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 46.0
+offset_bottom = 28.0
 color = Color(0.08, 0.08, 0.12, 0.9)
 
 [node name="PlayerTag" type="Label" parent="Root/PlayerBar/P1Slot/PortraitFrame/BadgeBg"]
 layout_mode = 0
-offset_left = 1.0
-offset_top = -1.0
-offset_right = 16.0
-offset_bottom = 10.0
-theme_override_font_sizes/font_size = 7
+offset_left = 2.0
+offset_top = 0.0
+offset_right = 40.0
+offset_bottom = 24.0
+theme_override_font_sizes/font_size = 16
 text = "P1"
 horizontal_alignment = 1
 
 [node name="NameLabel" type="Label" parent="Root/PlayerBar/P1Slot"]
 layout_mode = 0
-offset_left = 70.0
-offset_top = 3.0
-offset_right = 122.0
-offset_bottom = 14.0
-theme_override_font_sizes/font_size = 8
+offset_left = 152.0
+offset_top = 6.0
+offset_right = 360.0
+offset_bottom = 32.0
+theme_override_font_sizes/font_size = 20
 text = "PRESS START"
 
 [node name="ArmorLabel" type="Label" parent="Root/PlayerBar/P1Slot"]
 layout_mode = 0
-offset_left = 122.0
-offset_top = 3.0
-offset_right = 150.0
-offset_bottom = 14.0
-theme_override_font_sizes/font_size = 8
+offset_left = 360.0
+offset_top = 6.0
+offset_right = 450.0
+offset_bottom = 32.0
+theme_override_font_sizes/font_size = 20
 text = "LV.0"
 horizontal_alignment = 2
 
 [node name="HpBg" type="ColorRect" parent="Root/PlayerBar/P1Slot"]
 layout_mode = 0
-offset_left = 70.0
-offset_top = 16.0
-offset_right = 150.0
-offset_bottom = 24.0
+offset_left = 152.0
+offset_top = 38.0
+offset_right = 450.0
+offset_bottom = 58.0
 color = Color(0.32, 0.1, 0.1, 1)
 
 [node name="HpFill" type="ColorRect" parent="Root/PlayerBar/P1Slot/HpBg"]
 layout_mode = 0
-offset_right = 80.0
-offset_bottom = 8.0
+offset_right = 298.0
+offset_bottom = 20.0
 color = Color(0.24, 0.86, 0.36, 1)
 
 [node name="HpLabel" type="Label" parent="Root/PlayerBar/P1Slot"]
 layout_mode = 0
-offset_left = 70.0
-offset_top = 24.0
-offset_right = 150.0
-offset_bottom = 35.0
-theme_override_font_sizes/font_size = 7
+offset_left = 152.0
+offset_top = 58.0
+offset_right = 450.0
+offset_bottom = 80.0
+theme_override_font_sizes/font_size = 16
 text = "HP 100/100"
 
 [node name="ManaBg" type="ColorRect" parent="Root/PlayerBar/P1Slot"]
 layout_mode = 0
-offset_left = 70.0
-offset_top = 36.0
-offset_right = 150.0
-offset_bottom = 44.0
+offset_left = 152.0
+offset_top = 82.0
+offset_right = 450.0
+offset_bottom = 102.0
 color = Color(0.1, 0.14, 0.28, 1)
 
 [node name="ManaFill" type="ColorRect" parent="Root/PlayerBar/P1Slot/ManaBg"]
 layout_mode = 0
 offset_right = 0.0
-offset_bottom = 8.0
+offset_bottom = 20.0
 color = Color(0.18, 0.45, 0.88, 1)
 
 [node name="Tick35" type="ColorRect" parent="Root/PlayerBar/P1Slot/ManaBg"]
 layout_mode = 0
-offset_left = 28.0
-offset_right = 29.0
-offset_bottom = 8.0
+offset_left = 104.0
+offset_right = 107.0
+offset_bottom = 20.0
 color = Color(1, 1, 1, 0.75)
 
 [node name="ManaLabel" type="Label" parent="Root/PlayerBar/P1Slot"]
 layout_mode = 0
-offset_left = 70.0
-offset_top = 44.0
-offset_right = 150.0
-offset_bottom = 55.0
-theme_override_font_sizes/font_size = 7
+offset_left = 152.0
+offset_top = 102.0
+offset_right = 450.0
+offset_bottom = 122.0
+theme_override_font_sizes/font_size = 16
 text = "MP 0%"
 
 [node name="OverchargeBg" type="ColorRect" parent="Root/PlayerBar/P1Slot"]
 visible = false
 layout_mode = 0
-offset_left = 70.0
-offset_top = 56.0
-offset_right = 122.0
-offset_bottom = 61.0
+offset_left = 152.0
+offset_top = 124.0
+offset_right = 344.0
+offset_bottom = 136.0
 color = Color(0.24, 0.18, 0.06, 1)
 
 [node name="OverchargeFill" type="ColorRect" parent="Root/PlayerBar/P1Slot/OverchargeBg"]
 layout_mode = 0
-offset_right = 52.0
-offset_bottom = 5.0
+offset_right = 192.0
+offset_bottom = 12.0
 color = Color(1, 0.86, 0.2, 1)
 
 [node name="OverchargeLabel" type="Label" parent="Root/PlayerBar/P1Slot"]
 visible = false
 layout_mode = 0
-offset_left = 123.0
-offset_top = 53.0
-offset_right = 151.0
-offset_bottom = 64.0
-theme_override_font_sizes/font_size = 7
+offset_left = 350.0
+offset_top = 120.0
+offset_right = 450.0
+offset_bottom = 142.0
+theme_override_font_sizes/font_size = 15
 text = "OC 22.0s"
 
 [node name="StatusLabel" type="Label" parent="Root"]
 layout_mode = 0
-offset_left = 160.0
-offset_top = 78.0
-offset_right = 480.0
-offset_bottom = 96.0
-theme_override_font_sizes/font_size = 11
+offset_left = 480.0
+offset_top = 174.0
+offset_right = 1440.0
+offset_bottom = 224.0
+theme_override_font_sizes/font_size = 30
 horizontal_alignment = 1
 
 [node name="LegendBar" type="ColorRect" parent="Root"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 342.0
-offset_right = 640.0
-offset_bottom = 360.0
+offset_top = 1036.0
+offset_right = 1920.0
+offset_bottom = 1080.0
 color = Color(0.06, 0.06, 0.08, 0.88)
 
 [node name="LegendLabel" type="Label" parent="Root/LegendBar"]
 layout_mode = 0
-offset_left = 8.0
-offset_top = 3.0
-offset_right = 564.0
-offset_bottom = 15.0
-theme_override_font_sizes/font_size = 8
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 1700.0
+offset_bottom = 36.0
+theme_override_font_sizes/font_size = 20
 text = "WASD:Move  J/Z:Atk(Hold)  K/X:Jump  L/C:Power  F1:Armor  F2:MP100%  F3:MP0%  F4:Spawn"
 horizontal_alignment = 1
 
 [node name="PadsLabel" type="Label" parent="Root/LegendBar"]
 layout_mode = 0
-offset_left = 568.0
-offset_top = 3.0
-offset_right = 632.0
-offset_bottom = 15.0
-theme_override_font_sizes/font_size = 8
+offset_left = 1710.0
+offset_top = 8.0
+offset_right = 1904.0
+offset_bottom = 36.0
+theme_override_font_sizes/font_size = 20
 text = "Pads: 0"
 horizontal_alignment = 2

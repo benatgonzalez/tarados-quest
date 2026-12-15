@@ -14,7 +14,7 @@ static var _pixel_tex: ImageTexture = null
 
 static func _get_pixel_texture() -> ImageTexture:
 	if _pixel_tex == null:
-		var img: Image = Image.create(3, 3, false, Image.FORMAT_RGBA8)
+		var img: Image = Image.create(9, 9, false, Image.FORMAT_RGBA8)
 		img.fill(Color.WHITE)
 		_pixel_tex = ImageTexture.create_from_image(img)
 	return _pixel_tex
@@ -42,9 +42,9 @@ func _ready() -> void:
 	_particles.amount = 14 if _is_heavy else 10
 	_particles.spread = 180.0
 	_particles.direction = Vector2.UP
-	_particles.initial_velocity_min = 90.0 if _is_heavy else 70.0
-	_particles.initial_velocity_max = 185.0 if _is_heavy else 135.0
-	_particles.gravity = Vector2(0.0, 260.0)
+	_particles.initial_velocity_min = 360.0 if _is_heavy else 280.0
+	_particles.initial_velocity_max = 740.0 if _is_heavy else 540.0
+	_particles.gravity = Vector2(0.0, 1040.0)
 	_particles.scale_amount_min = 1.0
 	_particles.scale_amount_max = 1.8 if _is_heavy else 1.4
 
@@ -81,8 +81,8 @@ func _draw() -> void:
 	if _elapsed > _flash_duration:
 		return
 	var t: float = clampf(_elapsed / _flash_duration, 0.0, 1.0)
-	var outer_r: float = (26.0 if _is_heavy else 18.0) * lerpf(0.65, 1.25, t)
-	var inner_r: float = (9.0 if _is_heavy else 6.0) * lerpf(1.0, 0.45, t)
+	var outer_r: float = (96.0 if _is_heavy else 68.0) * lerpf(0.65, 1.25, t)
+	var inner_r: float = (32.0 if _is_heavy else 22.0) * lerpf(1.0, 0.45, t)
 	var star_pts: PackedVector2Array = _build_starburst(8, outer_r, inner_r)
 	var outer_col: Color = Color(1.0, 0.72, 0.15, 1.0) if _is_heavy else Color(1.0, 0.9, 0.35, 1.0)
 	draw_colored_polygon(star_pts, outer_col)
