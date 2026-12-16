@@ -1,4 +1,4 @@
-[gd_scene load_steps=35 format=3]
+[gd_scene load_steps=49 format=3]
 
 [ext_resource type="Script" path="res://src/stages/stage_1/stage_1.gd" id="1_stage"]
 [ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/sky_01_clean.png" id="2_sky1"]
@@ -32,12 +32,62 @@
 [ext_resource type="Resource" path="res://data/items/chuleton.tres" id="30_chuleton"]
 [ext_resource type="Resource" path="res://data/items/mana_orb.tres" id="31_mana"]
 [ext_resource type="Resource" path="res://data/items/gold_pouch.tres" id="32_gold"]
+[ext_resource type="Script" path="res://src/enemies/attack_slot_manager.gd" id="33_slots"]
+[ext_resource type="PackedScene" path="res://src/enemies/jabber_male.tscn" id="34_jm"]
+[ext_resource type="PackedScene" path="res://src/enemies/drunk_thrower.tscn" id="35_drunk"]
+[ext_resource type="PackedScene" path="res://src/enemies/jabber_female.tscn" id="36_jf"]
+[ext_resource type="PackedScene" path="res://src/enemies/knife_duelist.tscn" id="37_knife"]
+[ext_resource type="PackedScene" path="res://src/enemies/local_police.tscn" id="38_police"]
+[ext_resource type="Script" path="res://src/core/wave_subwave.gd" id="39_subwave"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_zone"]
 size = Vector2(96, 408)
 
+[sub_resource type="Resource" id="Resource_z1_w1"]
+script = ExtResource("39_subwave")
+enemy_scenes = Array[PackedScene]([ExtResource("34_jm"), ExtResource("34_jm"), ExtResource("35_drunk"), ExtResource("34_jm")])
+spawn_delay = 0.4
+
+[sub_resource type="Resource" id="Resource_z1_w2"]
+script = ExtResource("39_subwave")
+enemy_scenes = Array[PackedScene]([ExtResource("34_jm"), ExtResource("36_jf"), ExtResource("38_police"), ExtResource("36_jf"), ExtResource("34_jm")])
+spawn_delay = 0.65
+
+[sub_resource type="Resource" id="Resource_z2_w1"]
+script = ExtResource("39_subwave")
+enemy_scenes = Array[PackedScene]([ExtResource("34_jm"), ExtResource("37_knife"), ExtResource("35_drunk"), ExtResource("34_jm"), ExtResource("34_jm")])
+spawn_delay = 0.4
+
+[sub_resource type="Resource" id="Resource_z2_w2"]
+script = ExtResource("39_subwave")
+enemy_scenes = Array[PackedScene]([ExtResource("36_jf"), ExtResource("37_knife"), ExtResource("35_drunk"), ExtResource("36_jf"), ExtResource("37_knife")])
+spawn_delay = 0.65
+
+[sub_resource type="Resource" id="Resource_z2_w3"]
+script = ExtResource("39_subwave")
+enemy_scenes = Array[PackedScene]([ExtResource("34_jm"), ExtResource("38_police"), ExtResource("34_jm"), ExtResource("34_jm")])
+spawn_delay = 0.65
+
+[sub_resource type="Resource" id="Resource_z3_w1"]
+script = ExtResource("39_subwave")
+enemy_scenes = Array[PackedScene]([ExtResource("34_jm"), ExtResource("36_jf"), ExtResource("37_knife"), ExtResource("34_jm"), ExtResource("36_jf"), ExtResource("34_jm")])
+spawn_delay = 0.4
+
+[sub_resource type="Resource" id="Resource_z3_w2"]
+script = ExtResource("39_subwave")
+enemy_scenes = Array[PackedScene]([ExtResource("37_knife"), ExtResource("35_drunk"), ExtResource("38_police"), ExtResource("37_knife"), ExtResource("35_drunk")])
+spawn_delay = 0.65
+
+[sub_resource type="Resource" id="Resource_z3_w3"]
+script = ExtResource("39_subwave")
+enemy_scenes = Array[PackedScene]([ExtResource("34_jm"), ExtResource("36_jf"), ExtResource("37_knife"), ExtResource("34_jm"), ExtResource("36_jf"), ExtResource("34_jm")])
+spawn_delay = 0.65
+
 [node name="Stage1" type="Node2D"]
 script = ExtResource("1_stage")
+
+[node name="AttackSlotManager" type="Node" parent="."]
+script = ExtResource("33_slots")
 
 [node name="ParallaxBackground" type="ParallaxBackground" parent="."]
 layer = -10
@@ -254,6 +304,7 @@ trigger_x = 2760.0
 lock_min_x = 1920.0
 lock_max_x = 3840.0
 wave_enemy_counts = Array[int]([4, 4, 3])
+subwaves = Array[Resource("res://src/core/wave_subwave.gd")]([SubResource("Resource_z1_w1"), SubResource("Resource_z1_w2")])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone1_Rancheria"]
 shape = SubResource("RectangleShape2D_zone")
@@ -267,6 +318,7 @@ trigger_x = 4680.0
 lock_min_x = 3840.0
 lock_max_x = 5760.0
 wave_enemy_counts = Array[int]([5, 5, 4])
+subwaves = Array[Resource("res://src/core/wave_subwave.gd")]([SubResource("Resource_z2_w1"), SubResource("Resource_z2_w2"), SubResource("Resource_z2_w3")])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone2_PintxoAlley"]
 shape = SubResource("RectangleShape2D_zone")
@@ -280,6 +332,7 @@ trigger_x = 6600.0
 lock_min_x = 5760.0
 lock_max_x = 7680.0
 wave_enemy_counts = Array[int]([5, 6, 5])
+subwaves = Array[Resource("res://src/core/wave_subwave.gd")]([SubResource("Resource_z3_w1"), SubResource("Resource_z3_w2"), SubResource("Resource_z3_w3")])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone3_BridgePromenade"]
 shape = SubResource("RectangleShape2D_zone")
@@ -296,6 +349,7 @@ wave_enemy_counts = Array[int]([2])
 is_boss_zone = true
 boss_duo_hp = 260
 boss_escort_count = 2
+boss_escort_scene = ExtResource("34_jm")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone4_IronworkerBoss"]
 shape = SubResource("RectangleShape2D_zone")

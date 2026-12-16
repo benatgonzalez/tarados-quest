@@ -10,6 +10,13 @@ const WALKBOX_PAD_X: float = 64.0
 const STAGE_TIMER_SECONDS: float = 180.0
 
 const GRUNT_SCENE: PackedScene = preload("res://src/enemies/greybox_grunt.tscn")
+const DEBUG_ENEMY_SCENES: Array[PackedScene] = [
+	preload("res://src/enemies/jabber_male.tscn"),
+	preload("res://src/enemies/drunk_thrower.tscn"),
+	preload("res://src/enemies/jabber_female.tscn"),
+	preload("res://src/enemies/knife_duelist.tscn"),
+	preload("res://src/enemies/local_police.tscn"),
+]
 const PICKUP_SCENE: PackedScene = preload("res://src/items/item_pickup.tscn")
 const COFFEE_ITEM: ItemData = preload("res://data/items/coffee.tres")
 const HERBAL_TEA_ITEM: ItemData = preload("res://data/items/herbal_tea.tres")
@@ -23,6 +30,7 @@ const HERO_SCENES: Array[PackedScene] = [
 ]
 
 var _active_hero_idx: int = 0
+var _debug_enemy_idx: int = 0
 var hero: FighterBase = null
 var _cam_min_x: float = 0.0
 var _cam_max_x: float = STAGE_WIDTH
@@ -270,7 +278,9 @@ func _spawn_grunt_and_craving() -> void:
 		return
 	var min_x: float = _cam_min_x + 96.0
 	var max_x: float = _cam_max_x - 96.0
-	var grunt: GreyboxGrunt = GRUNT_SCENE.instantiate() as GreyboxGrunt
+	var enemy_scene: PackedScene = DEBUG_ENEMY_SCENES[_debug_enemy_idx % DEBUG_ENEMY_SCENES.size()]
+	_debug_enemy_idx += 1
+	var grunt: FighterBase = enemy_scene.instantiate() as FighterBase
 	if grunt != null:
 		var grunt_dx: float = 288.0 if hero.position.x < (_cam_max_x - 360.0) else -288.0
 		grunt.position = Vector2(clampf(hero.position.x + grunt_dx, min_x, max_x), hero.position.y)
@@ -298,4 +308,5 @@ func _spawn_grunt_and_craving() -> void:
 
 	if hero.has_signal("status_popup"):
 		var craving_name: String = item_res.display_name.to_upper()
-		hero.emit_signal("status_popup", "SPAWNED GRUNT + %s" % craving_name, Color(0.6, 1.0, 0.6))
+		var spawned_name: String = String(grunt.get("enemy_id")).to_upper() if grunt != null else "ENEMY"
+		hero.emit_signal("status_popup", "SPAWNED %s + %s" % [spawned_name, craving_name], Color(0.6, 1.0, 0.6))

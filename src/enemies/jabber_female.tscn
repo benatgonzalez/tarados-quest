@@ -1,0 +1,82 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/jabber_female.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemies/jabber_female/idle.png" id="2_idle"]
+[ext_resource type="Script" path="res://src/core/health_component.gd" id="3_hp"]
+[ext_resource type="Script" path="res://src/core/hurtbox.gd" id="4_hurt"]
+[ext_resource type="Script" path="res://src/core/hitbox.gd" id="5_hit"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(48, 26)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
+size = Vector2(60, 36)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
+size = Vector2(88, 68)
+
+[node name="JabberFemale" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_script")
+enemy_id = &"jabber_female"
+uses_melee_slots = false
+base_move_speed = 265.0
+
+[node name="GroundShadow" type="Polygon2D" parent="."]
+scale = Vector2(0.65, 0.65)
+color = Color(0.0705882, 0.054902, 0.109804, 0.45)
+polygon = PackedVector2Array(-54, -12, 54, -12, 64, 0, 54, 12, -54, 12, -64, 0)
+
+[node name="VisualPivot" type="Node2D" parent="."]
+
+[node name="Sprite2D" type="Sprite2D" parent="VisualPivot"]
+texture_filter = 1
+scale = Vector2(1.42, 1.42)
+texture = ExtResource("2_idle")
+centered = false
+offset = Vector2(-96, -192)
+hframes = 9
+vframes = 1
+
+[node name="HpBarBg" type="ColorRect" parent="VisualPivot"]
+offset_left = -31.0
+offset_top = -238.0
+offset_right = 31.0
+offset_bottom = -226.0
+color = Color(0.1, 0.1, 0.1, 0.85)
+
+[node name="HpBarFill" type="ColorRect" parent="VisualPivot/HpBarBg"]
+offset_right = 62.0
+offset_bottom = 12.0
+color = Color(0.25, 0.9, 0.35, 1)
+
+[node name="GroundHitboxes" type="Node2D" parent="."]
+
+[node name="MeleeHitbox" type="Area2D" parent="GroundHitboxes"]
+position = Vector2(56, 0)
+collision_layer = 32
+collision_mask = 16
+script = ExtResource("5_hit")
+team = &"enemy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GroundHitboxes/MeleeHitbox"]
+shape = SubResource("RectangleShape2D_melee")
+disabled = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("3_hp")
+max_hp = 90
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("4_hurt")
+team = &"enemy"
+body_height = 224.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("RectangleShape2D_hurt")

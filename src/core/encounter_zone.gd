@@ -14,10 +14,13 @@ signal boss_awakened(zone: EncounterZone)
 @export var lock_min_x: float = 1920.0
 @export var lock_max_x: float = 3840.0
 @export var wave_enemy_counts: Array[int] = [2, 2]
+@export var subwaves: Array[WaveSubwave] = []
 @export var is_boss_zone: bool = false
 @export var boss_duo_hp: int = 260
 @export var boss_escort_count: int = 2
 @export var enemy_scene: PackedScene = preload("res://src/enemies/greybox_grunt.tscn")
+@export var boss_escort_scene: PackedScene = preload("res://src/enemies/jabber_male.tscn")
+@export var door_spawn_points: Array[Vector2] = []
 
 var actors_container: Node2D = null
 var is_active: bool = false
@@ -48,9 +51,10 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if _wave_delay_timer < 0.0:
+		var total_waves: int = subwaves.size() if not subwaves.is_empty() else wave_enemy_counts.size()
 		var next_wave: int = _current_wave_idx + 1
-		if not is_boss_zone and next_wave < wave_enemy_counts.size():
-			_wave_delay_timer = 0.55
+		if not is_boss_zone and next_wave < total_waves:
+			_wave_delay_timer = subwaves[next_wave].spawn_delay if (not subwaves.is_empty() and subwaves[next_wave] != null) else 0.55
 		else:
 			_complete_zone()
 	else:
@@ -84,18 +88,36 @@ func _activate_zone() -> void:
 
 
 func _spawn_wave(wave_idx: int) -> void:
-	if enemy_scene == null or actors_container == null or wave_idx >= wave_enemy_counts.size():
+	if actors_container == null:
 		return
-	var count: int = wave_enemy_counts[wave_idx]
+	var scenes_to_spawn: Array[PackedScene] = []
+	if not subwaves.is_empty():
+		if wave_idx >= subwaves.size() or subwaves[wave_idx] == null:
+			return
+		scenes_to_spawn = subwaves[wave_idx].enemy_scenes
+	else:
+		if enemy_scene == null or wave_idx >= wave_enemy_counts.size():
+			return
+		for _k: int in range(wave_enemy_counts[wave_idx]):
+			scenes_to_spawn.append(enemy_scene)
+
 	wave_started.emit(self, wave_idx)
-	for i in range(count):
-		var enemy: FighterBase = enemy_scene.instantiate() as FighterBase
+	for i in range(scenes_to_spawn.size()):
+		var scene_res: PackedScene = scenes_to_spawn[i]
+		if scene_res == null:
+			continue
+		var enemy: FighterBase = scene_res.instantiate() as FighterBase
 		if enemy == null:
 			continue
 		var from_right: bool = (i % 2 == 0)
-		var spawn_x: float = (lock_max_x + 48.0) if from_right else (lock_min_x - 48.0)
-		var lane_y: float = clampf(680.0 + float(i) * 76.0 + _rng.randf_range(-24.0, 24.0), 636.0, 964.0)
-		enemy.position = Vector2(spawn_x, lane_y)
+		var spawn_pos: Vector2
+		if not door_spawn_points.is_empty() and (i % 3 == 2):
+			spawn_pos = door_spawn_points[i % door_spawn_points.size()]
+		else:
+			var spawn_x: float = (lock_max_x + 48.0) if from_right else (lock_min_x - 48.0)
+			var lane_y: float = clampf(660.0 + float(i) * 58.0 + _rng.randf_range(-20.0, 20.0), 628.0, 968.0)
+			spawn_pos = Vector2(spawn_x, lane_y)
+		enemy.position = spawn_pos
 		actors_container.add_child(enemy)
 		enemy.walkbox_min_x = lock_min_x + 56.0
 		enemy.walkbox_max_x = lock_max_x - 56.0
@@ -103,7 +125,10 @@ func _spawn_wave(wave_idx: int) -> void:
 		enemy.walkbox_max_y = 1008.0
 		enemy.set_facing(-1.0 if from_right else 1.0)
 		if _hurry_up_active:
-			enemy.move_speed_x = 346.0
+			if enemy.has_method("set_hurry_up"):
+				enemy.call("set_hurry_up", true)
+			else:
+				enemy.move_speed_x = 346.0
 		_alive_enemies.append(enemy)
 
 
@@ -152,8 +177,9 @@ func _spawn_boss_duo() -> void:
 			vp.add_child(name_lbl)
 		_alive_enemies.append(boss)
 
+	var escort_res: PackedScene = boss_escort_scene if boss_escort_scene != null else enemy_scene
 	for i in range(boss_escort_count):
-		var escort: FighterBase = enemy_scene.instantiate() as FighterBase
+		var escort: FighterBase = escort_res.instantiate() as FighterBase
 		if escort == null:
 			continue
 		var from_right: bool = (i % 2 == 0)
@@ -167,7 +193,10 @@ func _spawn_boss_duo() -> void:
 		escort.walkbox_max_y = 1008.0
 		escort.set_facing(-1.0 if from_right else 1.0)
 		if _hurry_up_active:
-			escort.move_speed_x = 346.0
+			if escort.has_method("set_hurry_up"):
+				escort.call("set_hurry_up", true)
+			else:
+				escort.move_speed_x = 346.0
 		_alive_enemies.append(escort)
 
 
@@ -206,5 +235,8 @@ func set_hurry_up(active: bool) -> void:
 	if not active:
 		return
 	for e: Node in _alive_enemies:
-		if e != null and is_instance_valid(e) and e is FighterBase:
-			(e as FighterBase).move_speed_x = 346.0
+		if e != null and is_instance_valid(e):
+			if e.has_method("set_hurry_up"):
+				e.call("set_hurry_up", true)
+			elif e is FighterBase:
+				(e as FighterBase).move_speed_x = 346.0
