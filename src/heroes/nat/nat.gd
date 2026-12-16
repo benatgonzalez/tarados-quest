@@ -32,6 +32,9 @@ const WALK_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_l
 const COMBO_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_combo.png")
 const MAGIC_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_magic.png")
 const UTILITY_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_utility.png")
+const NOVA_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_nova.png")
+const BEAM_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_beam.png")
+const TIMESTOP_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_timestop.png")
 const TRIFORCE_PULSE_VFX: PackedScene = preload("res://src/vfx/triforce_pulse.tscn")
 const SACRED_LIGHT_BEAM_VFX: PackedScene = preload("res://src/vfx/sacred_light_beam.tscn")
 
@@ -96,6 +99,7 @@ var _step_trail_timer: float = 0.0
 var _squash_scale: Vector2 = Vector2.ONE
 var _base_sprite_scale: Vector2 = Vector2.ONE
 var _attack_lunge_vel: float = 0.0
+var _time_stop_overlay: TimeStopOverlay = null
 
 var _last_tap_dir: int = 0
 var _last_tap_timer: float = 0.0
@@ -132,6 +136,8 @@ func _ready() -> void:
 	super._ready()
 	add_to_group("players")
 	use_procedural_weapon_smear = false
+	_time_stop_overlay = TimeStopOverlay.new()
+	add_child(_time_stop_overlay)
 	if stats != null:
 		hero_id = stats.hero_id
 		overcharge_duration = stats.overcharge_duration
@@ -551,7 +557,7 @@ func perform_hold_attack() -> void:
 
 	if mana != null and mana.spend(LIGHT_BEAM_COST):
 		last_attack_used_fallback = false
-		_state_timer = 0.36
+		_state_timer = 0.32
 		_play_anim("attack_hold_release")
 	else:
 		last_attack_used_fallback = true
@@ -611,14 +617,21 @@ func trigger_special() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.SPECIAL
-	_state_timer = 0.36
-	invuln_timer = maxf(invuln_timer, 0.45)
+	_state_timer = 0.52
+	invuln_timer = maxf(invuln_timer, 0.56)
 	_play_anim("special_35")
-	_activate_hitbox_scaled(special_hitbox, _atk_sanctuary_nova, true, 0.10, 0.20, 0.08, false, true)
-	_apply_squash(Vector2(1.18, 0.85))
-	HitstopManager.add_shake(0.24)
 	status_popup.emit("SANCTUARY NOVA!", Color(1.0, 0.88, 0.35))
 	return true
+
+
+func trigger_sanctuary_nova_impact() -> void:
+	_activate_hitbox_scaled(special_hitbox, _atk_sanctuary_nova, true, 0.10, 0.20, 0.0, false, true)
+	_apply_squash(Vector2(1.18, 0.85))
+	HitstopManager.add_shake(0.32)
+	if get_parent() != null:
+		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 48.0, -48.0), true)
+		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 158.0, -32.0), false)
+		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * -62.0, -32.0), false)
 
 
 func trigger_ultimate() -> bool:
@@ -628,13 +641,25 @@ func trigger_ultimate() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.ULTIMATE
-	_state_timer = TIME_STOP_DURATION
-	invuln_timer = maxf(invuln_timer, TIME_STOP_DURATION + 0.35)
-	_ult_shatter_pending = true
-	_ult_shatter_timer = 0.48
+	_state_timer = 0.76
+	invuln_timer = maxf(invuln_timer, 1.10)
+	_ult_shatter_pending = false
+	_ult_shatter_timer = 0.0
 	_play_anim("ultimate_solo")
+	status_popup.emit("FASHIONABLY LATE!", Color(1.0, 0.94, 0.45))
+	return true
 
-	# Freeze all active enemies in golden time!
+
+func trigger_super_flash() -> void:
+	if _time_stop_overlay != null:
+		_time_stop_overlay.play_super_flash(0.16)
+	HitstopManager.add_shake(0.30)
+	_apply_squash(Vector2(0.92, 1.10))
+	if get_parent() != null:
+		HitSpark.spawn(get_parent(), global_position + Vector2(-float(facing) * 20.0, -420.0), true)
+
+
+func trigger_time_stop_snap() -> void:
 	if get_tree() != null:
 		for enemy: Node in get_tree().get_nodes_in_group("enemies"):
 			if is_instance_valid(enemy):
@@ -643,11 +668,13 @@ func trigger_ultimate() -> bool:
 				elif enemy is FighterBase:
 					(enemy as FighterBase).apply_hitstop(65)
 
+	if _time_stop_overlay != null:
+		_time_stop_overlay.play_time_stop(TIME_STOP_DURATION)
 	time_stop_triggered.emit(TIME_STOP_DURATION)
-	HitstopManager.trigger_global_freeze(12)
+	HitstopManager.trigger_global_freeze(8)
 	HitstopManager.add_shake(0.45)
-	status_popup.emit("FASHIONABLY LATE!", Color(1.0, 0.94, 0.45))
-	return true
+	_ult_shatter_pending = true
+	_ult_shatter_timer = 0.24
 
 
 func _execute_time_stop_shatter() -> void:
@@ -1000,6 +1027,7 @@ func _apply_sprite_sheet_for_anim(anim_name: StringName) -> void:
 		var tex: Texture2D = IDLE_STRIP_LV0
 		var h_frames: int = 4
 		var v_frames: int = 1
+		var target_offset: Vector2 = Vector2(-320, -480)
 		if anim_name in [&"walk", &"dash", &"intro"]:
 			tex = WALK_STRIP_LV0
 			h_frames = 4
@@ -1008,11 +1036,24 @@ func _apply_sprite_sheet_for_anim(anim_name: StringName) -> void:
 			tex = COMBO_STRIP_LV0
 			h_frames = 6
 			v_frames = 1
+		elif anim_name == &"special_35":
+			tex = NOVA_STRIP_LV0
+			h_frames = 6
+			v_frames = 1
+			target_offset = Vector2(-320, -560)
+		elif anim_name in [&"attack_hold_charge", &"attack_hold_release", &"attack_hold_fallback"]:
+			tex = BEAM_STRIP_LV0
+			h_frames = 6
+			v_frames = 1
+		elif anim_name == &"ultimate_solo":
+			tex = TIMESTOP_STRIP_LV0
+			h_frames = 6
+			v_frames = 1
+			target_offset = Vector2(-320, -560)
 		elif anim_name in [
 			&"attack_3", &"attack_3_fallback",
-			&"attack_hold_charge", &"attack_hold_release", &"attack_hold_fallback",
 			&"attack_anti_air", &"attack_anti_air_fallback",
-			&"special_35", &"duo_callout", &"ultimate_solo",
+			&"duo_callout",
 		]:
 			tex = MAGIC_STRIP_LV0
 			h_frames = 6
@@ -1022,11 +1063,11 @@ func _apply_sprite_sheet_for_anim(anim_name: StringName) -> void:
 			h_frames = 6
 			v_frames = 1
 
-		if sprite.texture != tex or sprite.hframes != h_frames or sprite.vframes != v_frames:
+		if sprite.texture != tex or sprite.hframes != h_frames or sprite.vframes != v_frames or sprite.offset != target_offset:
 			sprite.texture = tex
 			sprite.hframes = h_frames
 			sprite.vframes = v_frames
-			sprite.offset = Vector2(-320, -480)
+			sprite.offset = target_offset
 			_base_sprite_scale = Vector2.ONE
 			sprite.scale = _base_sprite_scale * _squash_scale
 			sprite.frame = 0

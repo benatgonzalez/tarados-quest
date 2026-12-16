@@ -231,24 +231,7 @@ tracks/0/keys = {
 
 [sub_resource type="Animation" id="Animation_attack_hold_charge"]
 resource_name = "attack_hold_charge"
-length = 0.28
-loop_mode = 1
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0.0),
-"transitions": PackedFloat32Array(1),
-"update": 1,
-"values": [2]
-}
-
-[sub_resource type="Animation" id="Animation_attack_hold_release"]
-resource_name = "attack_hold_release"
-length = 0.36
+length = 0.24
 loop_mode = 0
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -257,10 +240,27 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.08),
-"transitions": PackedFloat32Array(1, 1),
+"times": PackedFloat32Array(0.0, 0.08, 0.16),
+"transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
-"values": [2, 3]
+"values": [0, 1, 2]
+}
+
+[sub_resource type="Animation" id="Animation_attack_hold_release"]
+resource_name = "attack_hold_release"
+length = 0.32
+loop_mode = 0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0.0, 0.06, 0.12, 0.18, 0.24),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 1,
+"values": [3, 4, 3, 4, 5]
 }
 tracks/1/type = "method"
 tracks/1/imported = false
@@ -269,7 +269,7 @@ tracks/1/path = NodePath(".")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0.08),
+"times": PackedFloat32Array(0.0),
 "transitions": PackedFloat32Array(1),
 "values": [{
 "args": [],
@@ -288,10 +288,10 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.08),
-"transitions": PackedFloat32Array(1, 1),
+"times": PackedFloat32Array(0.0, 0.08, 0.2),
+"transitions": PackedFloat32Array(1, 1, 1),
 "update": 1,
-"values": [2, 3]
+"values": [1, 3, 5]
 }
 
 [sub_resource type="Animation" id="Animation_attack_dash"]
@@ -364,7 +364,7 @@ tracks/0/keys = {
 
 [sub_resource type="Animation" id="Animation_special_35"]
 resource_name = "special_35"
-length = 0.36
+length = 0.52
 loop_mode = 0
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -373,10 +373,24 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.08),
-"transitions": PackedFloat32Array(1, 1),
+"times": PackedFloat32Array(0.0, 0.1, 0.2, 0.24, 0.32, 0.44),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 1,
-"values": [4, 5]
+"values": [0, 1, 2, 3, 4, 5]
+}
+tracks/1/type = "method"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0.24),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": [],
+"method": &"trigger_sanctuary_nova_impact"
+}]
 }
 
 [sub_resource type="Animation" id="Animation_duo_callout"]
@@ -398,7 +412,7 @@ tracks/0/keys = {
 
 [sub_resource type="Animation" id="Animation_ultimate_solo"]
 resource_name = "ultimate_solo"
-length = 1.08
+length = 0.76
 loop_mode = 0
 tracks/0/type = "value"
 tracks/0/imported = false
@@ -407,10 +421,27 @@ tracks/0/path = NodePath("VisualPivot/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0.0, 0.48),
-"transitions": PackedFloat32Array(1, 1),
+"times": PackedFloat32Array(0.0, 0.12, 0.24, 0.42, 0.54, 0.68),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 1,
-"values": [4, 5]
+"values": [0, 1, 2, 3, 4, 5]
+}
+tracks/1/type = "method"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath(".")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0.24, 0.42),
+"transitions": PackedFloat32Array(1, 1),
+"values": [{
+"args": [],
+"method": &"trigger_super_flash"
+}, {
+"args": [],
+"method": &"trigger_time_stop_snap"
+}]
 }
 
 [sub_resource type="Animation" id="Animation_hurt"]
