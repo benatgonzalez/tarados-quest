@@ -121,7 +121,7 @@ func _update_district_label() -> void:
 	elif x >= 11520.0:
 		district = "HANGING BRIDGE"
 	elif x >= 9600.0:
-		district = "PINTXO ALLEY"
+		district = "SANTA MARIA STREET"
 	elif x >= 7680.0:
 		district = "BASILICA SANTA MARIA"
 	elif x >= 5760.0:

@@ -22,28 +22,28 @@
 
 Every district stretches across 2–3 cohesive screens in real downhill walking order toward Plaza del Solar, with the **Vizcaya Hanging Bridge appearing strictly ONCE**:
 
-1. **District 1 — Monolith Corner (`Photo #5`, Screens 1–2):** Stepped stone monolith on cobblestone avenue; entry warm-up & Relic crate.
-2. **District 2 — Plaza de la Ranchería (`Photo #4`, Screens 3–4):** Tiered stone walls with obelisk finials, steps, iron fountain, and plum/green trees.
-3. **District 3 — Basílica de Santa María (`Photo #6`, Screens 5–6):** Monumental gothic bell & clock tower looming over the stone portico and downhill steps.
-4. **District 4 — Torre de Salazar (`Photo #7`, Screens 7–8, Mid-Boss Courtyard):** Medieval stone keep with heraldic banner and Lope García de Salazar statue courtyard.
-5. **District 5 — Old Town Pintxo Alley (`Photo #1`, Screens 9–11):** Narrow timber *mirador* canyon featuring clear tavern signboards for **Ziaboga**, **Boxer**, **Portu Zaharra**, and **Estropo**, plus **hero-tall destructible ambush doors** (`spawn_door.tscn`): doors burst open to pour wave enemies onto the street, OR players can smash doors open early for bonus pintxo/mana drops.
-6. **District 6 — City Hall Colonnade (`Photo #8`, Screen 12):** Grand arched municipal arcade and wrought-iron balconies leading toward the estuary.
-7. **District 7 — Churruca Kaia Hanging Bridge Promenade (`Photo #3`, Screens 13–14):** Waterfront stone balustrade, promenade lanterns, **the single iconic red-iron Vizcaya Hanging Bridge**, and the pre-boss **Chuletón** crate.
-8. **District 8 — Plaza del Solar (`Photo #2`, Screen 15 — 2-PHASE BOSS ARENA):** The Víctor Chávarri bronze ironworkers monument behind ornate dark-blue wrought-iron railings, animated as an **in-engine layered CPS-1 pixel cutscene** in two phases:
-   * **Phase 1 — Los Ferrones Awaken:** The bronze base figures peel off the stone pedestal (leaving Víctor Chávarri's bust intact up top) and leap slowly onto the cobblestones as **living oxidized bronze statues** with glowing amber eyes/cracks: **El Forjador** (bearded smith tank: giant forge-tongs grab/slam + ember shockwaves) and **El Fundidor** (beret iron-lancer: agile polearm lunges + vaults).
-   * **Phase 2 — Víctor Chávarri Descends:** Triggered cleanly **after both *Forjadores* are defeated** — the upper pedestal cracks open, **Víctor Chávarri** leaps down from the top bust spot into full **Golden-Bronze Iron Baron** boss form (tall coat-and-cane duelist with pince-nez glint, cane shockwaves, rapid dash-slashes, and overhead molten ingot/beam drops), leaving the stone monument completely empty.
+1. **District 1 — Crucifix Monolith Corner (`Photo #5 + Photo #9`, Screens 1–2):** Large, prominent dark-grey granite slab monolith with **sculpted Jesus Christ relief** centered prominently on its stepped stone base (`09_dark_slab_crucifix_monolith.jpg`), flowing smoothly along the avenue into Ranchería.
+2. **District 2 — Plaza de la Ranchería (`Photo #4`, Screens 3–4):** Tiered stone walls with obelisk finials, steps, iron fountain, plum/green trees, transitioning seamlessly at right edge directly into Basílica limestone stonework.
+3. **District 3 — Basílica de Santa María (`Photo #6`, Screens 5–6):** Zero-gap horizontal continuation of S4's limestone church wall (matching perspective, no arcade gap!), flowing directly into the soaring gothic bell & clock tower and downhill steps.
+4. **District 4 — Torre de Salazar (`Photo #7`, Screens 7–8, Mid-Boss Courtyard):** Smooth stone stair transition into the medieval stone keep with heraldic banner and Lope García de Salazar statue courtyard.
+5. **District 5 — Santa María Street (`Photo #1`, Screens 9–11):** Long multi-screen downhill Basque street canyon with baked-in tavern names (**Ziaboga**, **Boxer**, **Portu Zaharra**) and non-breakable **background-matched doors** directly below each sign that open to reveal a lively indoor pintxo party as enemies step out, then close cleanly.
+6. **District 6 — City Hall Colonnade (`Photo #8`, Screen 12):** Grand arched municipal arcade transitioning seamlessly from Santa María Street toward the waterfront quay.
+7. **District 7 — Churruca Kaia Hanging Bridge Promenade (`Photo #3`, Screens 13–14):** Waterfront stone balustrade, **Estropo** baked sign + party door, and the **single vivid red-iron Vizcaya Hanging Bridge** spanning over open estuary sky & water.
+8. **District 8 — Plaza del Solar (`Photo #2`, Screen 15 — 2-PHASE BOSS ARENA):** Ornate park **pergola / bandstand centered** with the red Hanging Bridge visible in the background, and the **Víctor Chávarri Monument staged at the far-right foreground edge** with rising dust puffs masking each bronze statue swap:
+   * **Phase 1 — Los Ferrones Awaken:** Rising dust hides the swap as the two bronze ironworkers jump off the right-side pedestal onto the plaza (leaving only Víctor Chávarri up top): **El Forjador** & **El Fundidor**.
+   * **Phase 2 — Víctor Chávarri Descends:** Triggered cleanly **after both *Forjadores* fall** — dust bursts at the upper pedestal as **Víctor Chávarri** leaps down in **Golden-Bronze Iron Baron** boss form, leaving the pedestal completely bare.
 
 ### Active Build (`15,360 px` / 8 Screens, `960 × 540` `2× Nearest` Shared Dusk Palette)
-* **Screen 1 (`0..1920`, `v2_s01`):** Monolith Corner (`Photo #5` — warm-up breakables + Relic crate)
-* **Screen 2 (`1920..3840`, `v2_s02`):** Monolith Avenue (`Zone 1`: `4 + 5` enemies)
+* **Screen 1 (`0..1920`, `v2_s01`):** Monolith Corner (`Photo #5` — warm-up breakables + Escudo Relic crate; Workstream 4 will replace pillar with centered dark granite crucifix slab `Photo #9`)
+* **Screen 2 (`1920..3840`, `v2_s02`):** Monolith Avenue (`Zone 1`: staggered wave `4 + 5` enemies)
 * **Screen 3 (`3840..5760`, `v2_s03`):** Plaza de la Ranchería West (`Photo #4` — `Zone 2`: `5 + 5` enemies + Relic table)
-* **Screen 4 (`5760..7680`, `v2_s04`):** Plaza de la Ranchería Fountain (downhill steps transitioning into Basílica buttresses)
-* **Screen 5 (`7680..9600`, `v2_s05`):** Basílica de Santa María West (`Photo #6` — `Zone 3`: `5 + 5 + 4` enemies)
-* **Screen 6 (`9600..11520`, `v2_s06`):** Old Town Pintxo Alley (`Photo #1`, palette-locked — **Ziaboga**, **Boxer**, **Portu Zaharra** signs & `SpawnDoor`s, `Zone 4`: `5 + 5 + 5` enemies + Relic crate)
-* **Screen 7 (`11520..13440`, `v2_s07`):** Hanging Bridge Promenade (`Photo #3`, palette-locked — **Estropo** sign & `SpawnDoor`, single Vizcaya Bridge with open dusk sky behind river, `Zone 5`: `6 + 5 + 5` enemies + **Chuletón** crate)
-* **Screen 8 (`13440..15360`, `v2_s08`):** Plaza del Solar Boss Arena (`Photo #2`, palette-locked + PixelLab empty-pedestal patch — `Zone 6`: **El Forjador & El Fundidor** Phase 1 -> **Víctor Chávarri** Phase 2)
+* **Screen 4 (`5760..7680`, `v2_s04`):** Plaza de la Ranchería Fountain (downhill steps meeting Basílica wall on right edge)
+* **Screen 5 (`7680..9600`, `v2_s05`):** Basílica de Santa María West (`Photo #6` — `Zone 3`: `5 + 5 + 4` enemies; Workstream 4 will match S4 right edge with zero gap)
+* **Screen 6 (`9600..11520`, `v2_s06`):** Santa María Street (`Photo #1`, palette-locked — **Ziaboga**, **Boxer**, **Portu Zaharra** signs & non-breakable party doors, `Zone 4`: `5 + 5 + 5` enemies + Relic crate)
+* **Screen 7 (`11520..13440`, `v2_s07`):** Hanging Bridge Promenade (`Photo #3`, palette-locked + red Vizcaya Hanging Bridge — **Estropo** sign & door, open dusk sky behind river, `Zone 5`: `6 + 5 + 5` enemies + **Chuletón** crate)
+* **Screen 8 (`13440..15360`, `v2_s08`):** Plaza del Solar Boss Arena (`Photo #2`, palette-locked + bare stone pedestal — `Zone 6`: **El Forjador & El Fundidor** Phase 1 -> **Víctor Chávarri** Phase 2)
 
-> **Remaining Phase 2 Panels (Queued for Next `generate_image` Window):** Bespoke `960 × 540` art for `Basílica Tower`, `Torre de Salazar` (`#7`, 2 screens), bespoke 3-screen `Pintxo Alley` with baked signs, `City Hall Colonnade` (`#8`), and bespoke `Bridge Promenade` + `Plaza del Solar` to reach the full `15-screen / 28,800 px` stretch.
+> **Workstream 4 Seamless 15-Screen Queue (Ready for `~23:43` `generate_image` Reset):** Re-render `S1` (prominent centered dark granite crucifix slab from `09_dark_slab_crucifix_monolith.jpg`), fix `S5` continuous nave wall off `S4`'s right edge, add intermediate edge-anchored connector screens (`Basílica Tower`, `Torre de Salazar` `#7`, long 3-screen `Santa María Street` with baked signs & indoor-party matched doors, `City Hall` `#8`), and re-compose `Plaza del Solar` (`S15`) with centered pergola, red Hanging Bridge behind, and far-right foreground Chávarri Monument with dust-masked statue exits.
 
 ---
 
