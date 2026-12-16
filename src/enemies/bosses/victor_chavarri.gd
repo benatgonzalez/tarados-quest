@@ -14,7 +14,8 @@ enum BaronPattern {
 
 var _saber_attack: AttackData = null
 var _dash_attack: AttackData = null
-var _special_cooldown: float = 2.8
+var _special_cooldown: float = 1.8
+var _jump_cooldown: float = 2.8
 var _pattern: BaronPattern = BaronPattern.NONE
 var _use_ingots_next: bool = false
 var _spawned_ingots: bool = false
@@ -60,30 +61,40 @@ func _load_anim_sheets() -> void:
 
 func _ai_approach_or_pace(delta: float) -> void:
 	_special_cooldown = maxf(0.0, _special_cooldown - delta)
+	_jump_cooldown = maxf(0.0, _jump_cooldown - delta)
 	super._ai_approach_or_pace(delta)
-	if state == BaseState.APPROACH and _special_cooldown <= 0.0:
+	if not is_grounded():
+		_play_anim(&"jump", 12.0, false)
+		return
+	if state == BaseState.APPROACH:
 		var t: FighterBase = _find_target()
 		if t != null:
-			_special_cooldown = _rng.randf_range(3.6, 4.8)
-			if _use_ingots_next:
-				_use_ingots_next = false
-				_enter_ingot_summon()
-			else:
-				_use_ingots_next = true
-				_enter_dash_windup(t)
+			var dist: float = global_position.distance_to(t.global_position)
+			if _special_cooldown <= 0.0:
+				_special_cooldown = _rng.randf_range(2.0, 2.9)
+				if _use_ingots_next:
+					_use_ingots_next = false
+					_enter_ingot_summon()
+				else:
+					_use_ingots_next = true
+					_enter_dash_windup(t)
+			elif _jump_cooldown <= 0.0 and dist > 180.0 and dist < 520.0:
+				_jump_cooldown = _rng.randf_range(2.6, 4.0)
+				if jump(780.0):
+					_play_anim(&"jump", 12.0, false)
 
 
 func _enter_windup() -> void:
 	state = BaseState.WINDUP
-	_state_timer = 0.26
+	_state_timer = 0.18
 	velocity = Vector2.ZERO
-	_play_anim(&"idle", 12.0, true)
+	_play_anim(&"idle", 14.0, true)
 
 
 func _enter_attack() -> void:
 	state = BaseState.ATTACK
-	_state_timer = 0.44
-	_play_anim(&"attack", 18.0, false)
+	_state_timer = 0.38
+	_play_anim(&"attack", 20.0, false)
 	if melee_hitbox != null:
 		melee_hitbox.activate(_saber_attack)
 
@@ -128,7 +139,7 @@ func _ai_special(delta: float) -> void:
 			if _state_timer <= 0.0:
 				if dash_hitbox != null:
 					dash_hitbox.deactivate()
-				_finish_baron_special(0.36)
+				_finish_baron_special(0.22)
 		BaronPattern.INGOT_SUMMON:
 			velocity = Vector2.ZERO
 			if not _spawned_ingots and _state_timer <= 0.48:
@@ -136,7 +147,7 @@ func _ai_special(delta: float) -> void:
 				_drop_molten_ingots()
 				HitstopManager.add_shake(0.45)
 			if _state_timer <= 0.0:
-				_finish_baron_special(0.45)
+				_finish_baron_special(0.28)
 		_:
 			_finish_baron_special(0.30)
 

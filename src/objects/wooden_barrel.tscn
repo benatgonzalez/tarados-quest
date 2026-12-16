@@ -14,7 +14,7 @@ script = ExtResource("1_prop")
 prop_name = "Wine Barrel"
 intact_texture = ExtResource("2_intact")
 shattered_texture = ExtResource("3_shattered")
-sprite_scale = Vector2(1.55, 1.55)
+sprite_scale = Vector2(1.98, 1.98)
 
 [node name="GroundShadow" type="Polygon2D" parent="."]
 scale = Vector2(0.65, 0.65)

@@ -20,6 +20,7 @@ collision_layer = 4
 collision_mask = 1
 script = ExtResource("1_script")
 enemy_id = &"drunk_thrower"
+enemy_scale = Vector2(1.54, 1.54)
 uses_melee_slots = false
 base_move_speed = 165.0
 
@@ -32,7 +33,7 @@ polygon = PackedVector2Array(-56, -12, 56, -12, 66, 0, 56, 12, -56, 12, -66, 0)
 
 [node name="Sprite2D" type="Sprite2D" parent="VisualPivot"]
 texture_filter = 1
-scale = Vector2(1.42, 1.42)
+scale = Vector2(1.54, 1.54)
 texture = ExtResource("2_idle")
 centered = false
 offset = Vector2(-96, -192)
@@ -69,7 +70,7 @@ shape = SubResource("RectangleShape2D_body")
 
 [node name="HealthComponent" type="Node" parent="."]
 script = ExtResource("3_hp")
-max_hp = 85
+max_hp = 125
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 64

@@ -206,12 +206,12 @@ func _init_attacks() -> void:
 	_atk_whack_fallback = _make_attack(&"heavy_staff_whack", 19, Vector2(440.0, 520.0), 0.30, 5, 56.0, 11.0, false, true)
 	_atk_light_beam = _make_attack(&"sacred_light_beam", 38, Vector2(560.0, 480.0), 0.36, 6, 72.0, 0.0, true, true)
 	_atk_thrust_fallback = _make_attack(&"staff_thrust", 22, Vector2(460.0, 440.0), 0.30, 5, 56.0, 12.0, true, true)
-	_atk_dash_thrust = _make_attack(&"espresso_dash_thrust", 18, Vector2(380.0, 0.0), 0.26, 5, 56.0, 10.0, false, false)
+	_atk_dash_thrust = _make_attack(&"espresso_dash_thrust", 18, Vector2(420.0, 320.0), 0.28, 5, 56.0, 10.0, false, true)
 	_atk_aerial_arc = _make_attack(&"aerial_staff_arc", 16, Vector2(300.0, 0.0), 0.24, 4, 56.0, 9.0, false, false, -72.0, 272.0)
 	_atk_rising_upper = _make_attack(&"rising_triforce_upper", 20, Vector2(320.0, 720.0), 0.30, 5, 64.0, 0.0, false, false, -48.0, 336.0)
 	_atk_upper_fallback = _make_attack(&"staff_upper", 14, Vector2(280.0, 600.0), 0.24, 4, 56.0, 9.0, false, false, -48.0, 336.0)
 	_atk_sanctuary_nova = _make_attack(&"sanctuary_nova", 34, Vector2(640.0, 620.0), 0.40, 7, 120.0, 0.0, false, true)
-	_atk_fashionably_late = _make_attack(&"fashionably_late", 110, Vector2(800.0, 760.0), 0.55, 8, 3996.0, 0.0, true, true)
+	_atk_fashionably_late = _make_attack(&"fashionably_late", 77, Vector2(800.0, 760.0), 0.55, 8, 3996.0, 0.0, true, true)
 
 
 func _make_attack(
@@ -305,7 +305,7 @@ func _physics_process(delta: float) -> void:
 		State.IDLE, State.MOVE:
 			_handle_free_state(delta, move_vec, atk_just_pressed, atk_pressed, atk_just_released, jump_just_pressed)
 		State.DASH:
-			_handle_dash_state(delta, atk_just_pressed, jump_just_pressed)
+			_handle_dash_state(delta, move_vec, atk_just_pressed, jump_just_pressed)
 		State.CHARGING:
 			_handle_charging_state(delta, atk_pressed, atk_just_released)
 		State.ATTACK:
@@ -456,7 +456,7 @@ func _start_dash(dir_x: int) -> void:
 	_play_anim("dash")
 
 
-func _handle_dash_state(delta: float, atk_just_pressed: bool, jump_just_pressed: bool) -> void:
+func _handle_dash_state(delta: float, move_vec: Vector2, atk_just_pressed: bool, jump_just_pressed: bool) -> void:
 	_state_timer -= delta
 	if jump_just_pressed and is_grounded():
 		if jump():
@@ -465,6 +465,10 @@ func _handle_dash_state(delta: float, atk_just_pressed: bool, jump_just_pressed:
 		return
 	if atk_just_pressed:
 		perform_dash_attack()
+		return
+	var holding_forward: bool = absf(move_vec.x) > 0.2 and signf(move_vec.x) == float(facing)
+	if holding_forward:
+		apply_ground_movement(Vector2(float(facing), move_vec.y * 0.55), DASH_SPEED_MULT)
 		return
 	if _state_timer <= 0.0:
 		state = State.IDLE
@@ -663,9 +667,10 @@ func trigger_special() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.SPECIAL
-	_state_timer = 0.55
-	invuln_timer = maxf(invuln_timer, 0.60)
+	_state_timer = 0.74
+	invuln_timer = maxf(invuln_timer, 0.80)
 	_play_anim("special_35")
+	SuperCinemaOverlay.trigger(self, "SANCTUARY NOVA!", Color(1.0, 0.88, 0.35, 1.0), false)
 	status_popup.emit("SANCTUARY NOVA!", Color(1.0, 0.88, 0.35))
 	return true
 
@@ -687,11 +692,12 @@ func trigger_ultimate() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.ULTIMATE
-	_state_timer = 0.84
-	invuln_timer = maxf(invuln_timer, 1.15)
+	_state_timer = 1.28
+	invuln_timer = maxf(invuln_timer, 1.45)
 	_ult_shatter_pending = false
 	_ult_shatter_timer = 0.0
 	_play_anim("ultimate_solo")
+	SuperCinemaOverlay.trigger(self, "FASHIONABLY LATE!!", Color(1.0, 0.94, 0.42, 1.0), true)
 	status_popup.emit("FASHIONABLY LATE!", Color(1.0, 0.94, 0.45))
 	return true
 
@@ -720,7 +726,7 @@ func trigger_time_stop_snap() -> void:
 	HitstopManager.trigger_global_freeze(8)
 	HitstopManager.add_shake(0.45)
 	_ult_shatter_pending = true
-	_ult_shatter_timer = 0.26
+	_ult_shatter_timer = 0.72
 
 
 func _execute_time_stop_shatter() -> void:
@@ -981,15 +987,15 @@ func collect_relic() -> void:
 	if armor_level == 3:
 		overcharge_timer = overcharge_duration
 		apply_armor_level(3)
+		HeroFeedbackVfx.play_level_up(self, "LV.3 RADIANT ARCH-MAGE!", Color(1.0, 0.92, 0.25, 1.0))
 		status_popup.emit("LV.3 RADIANT ARCH-MAGE!", Color(1.0, 0.92, 0.25))
 	else:
+		HeroFeedbackVfx.play_level_up(self, "VESTMENTS LV.%d!" % armor_level, Color(1.0, 0.85, 0.35, 1.0))
 		status_popup.emit("VESTMENTS LV.%d!" % armor_level, Color(1.0, 0.85, 0.35))
 
 
 func collect_item(item: ItemData) -> bool:
 	if item == null or health == null or mana == null:
-		return false
-	if health.is_full() and mana.is_full():
 		return false
 
 	var hp_pct: float = item.hp_restore_pct
@@ -1001,15 +1007,26 @@ func collect_item(item: ItemData) -> bool:
 		_show_craving_emote()
 
 	var hp_gain: int = health.heal_percent(hp_pct)
+	var mp_before: float = mana.current_mana
 	if mana_pct > 0.0:
 		mana.add_mana_percent(mana_pct)
+	var mp_gain: int = roundi(mana.current_mana - mp_before)
 
+	var lines: Array[String] = []
+	if hp_gain > 0:
+		lines.append("+%d HP" % hp_gain)
+	if mp_gain > 0:
+		lines.append("+%d MP" % mp_gain)
 	if is_craving:
-		status_popup.emit("%s CRAVING! +%d%% MP" % [item.display_name.to_upper(), roundi(mana_pct * 100.0)], Color(1.0, 0.86, 0.28))
-	elif hp_gain > 0:
-		status_popup.emit("+%d HP (%s)" % [hp_gain, item.display_name], Color(0.4, 1.0, 0.45))
-	else:
-		status_popup.emit(item.display_name, Color(0.45, 0.85, 1.0))
+		lines.append("CRAVING BONUS!")
+	if lines.is_empty():
+		if get_tree() != null:
+			get_tree().call_group("stage_hud", "add_gold", 50)
+		lines.append("+50 BONUS GOLD")
+
+	var col: Color = Color(1.0, 0.88, 0.28, 1.0) if is_craving else Color(0.45, 1.0, 0.55, 1.0)
+	HeroFeedbackVfx.play_item_pickup(self, item.display_name, lines, col)
+	trigger_hit_flash(3)
 	return true
 
 

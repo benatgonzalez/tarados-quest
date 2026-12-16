@@ -201,11 +201,11 @@ func _init_attacks() -> void:
 	_atk_pommel_smash = _make_attack(&"pommel_smash", 22, Vector2(210.0, 0.0), 0.36, 6, 64.0, 9.0, false, false)
 	_atk_jarls_execution = _make_attack(&"jarls_execution", 32, Vector2(540.0, 620.0), 0.40, 8, 72.0, 12.0, false, true)
 	_atk_schedule_breaker = _make_attack(&"schedule_breaker", 44, Vector2(620.0, 560.0), 0.44, 9, 76.0, 14.0, true, true)
-	_atk_shoulder_cleave = _make_attack(&"shoulder_check_cleave", 26, Vector2(440.0, 320.0), 0.30, 6, 64.0, 10.0, false, false)
+	_atk_shoulder_cleave = _make_attack(&"shoulder_check_cleave", 26, Vector2(460.0, 360.0), 0.30, 6, 64.0, 10.0, false, true)
 	_atk_diving_slam = _make_attack(&"diving_axe_slam", 24, Vector2(360.0, 260.0), 0.28, 6, 72.0, 10.0, false, true, -72.0, 280.0)
 	_atk_skyrim_uppercut = _make_attack(&"skyrim_uppercut", 22, Vector2(300.0, 740.0), 0.32, 6, 64.0, 10.0, false, false, -48.0, 340.0)
 	_atk_dragon_shout = _make_attack(&"dragon_shout_whirlwind", 38, Vector2(720.0, 640.0), 0.42, 7, 132.0, 0.0, false, true)
-	_atk_nordic_rampage = _make_attack(&"nordic_rage_rampage", 130, Vector2(860.0, 780.0), 0.60, 10, 3996.0, 0.0, true, true)
+	_atk_nordic_rampage = _make_attack(&"nordic_rage_rampage", 91, Vector2(860.0, 780.0), 0.60, 10, 3996.0, 0.0, true, true)
 
 
 func _make_attack(
@@ -299,7 +299,7 @@ func _physics_process(delta: float) -> void:
 		State.IDLE, State.MOVE:
 			_handle_free_state(delta, move_vec, atk_just_pressed, atk_pressed, atk_just_released, jump_just_pressed)
 		State.DASH:
-			_handle_dash_state(delta, atk_just_pressed, jump_just_pressed)
+			_handle_dash_state(delta, move_vec, atk_just_pressed, jump_just_pressed)
 		State.CHARGING:
 			_handle_charging_state(delta, atk_pressed, atk_just_released)
 		State.ATTACK:
@@ -450,7 +450,7 @@ func _start_dash(dir_x: int) -> void:
 	_play_anim("dash")
 
 
-func _handle_dash_state(delta: float, atk_just_pressed: bool, jump_just_pressed: bool) -> void:
+func _handle_dash_state(delta: float, move_vec: Vector2, atk_just_pressed: bool, jump_just_pressed: bool) -> void:
 	_state_timer -= delta
 	if jump_just_pressed and is_grounded():
 		if jump():
@@ -459,6 +459,10 @@ func _handle_dash_state(delta: float, atk_just_pressed: bool, jump_just_pressed:
 		return
 	if atk_just_pressed:
 		perform_dash_attack()
+		return
+	var holding_forward: bool = absf(move_vec.x) > 0.2 and signf(move_vec.x) == float(facing)
+	if holding_forward:
+		apply_ground_movement(Vector2(float(facing), move_vec.y * 0.55), DASH_SPEED_MULT)
 		return
 	if _state_timer <= 0.0:
 		state = State.IDLE
@@ -643,10 +647,11 @@ func trigger_special() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.SPECIAL
-	_state_timer = 0.56
+	_state_timer = 0.74
 	_attack_lunge_vel = 0.0
-	invuln_timer = maxf(invuln_timer, 0.62)
+	invuln_timer = maxf(invuln_timer, 0.80)
 	_play_anim("special_35")
+	SuperCinemaOverlay.trigger(self, "FUS RO! WHIRLWIND!", Color(1.0, 0.35, 0.25, 1.0), false)
 	status_popup.emit("FUS RO! WHIRLWIND!", Color(1.0, 0.35, 0.25))
 	return true
 
@@ -668,12 +673,13 @@ func trigger_ultimate() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.ULTIMATE
-	_state_timer = 0.78
+	_state_timer = 1.28
 	_attack_lunge_vel = float(facing) * 480.0
-	invuln_timer = maxf(invuln_timer, 1.10)
+	invuln_timer = maxf(invuln_timer, 1.45)
 	_ult_rampage_pending = false
 	_ult_rampage_timer = 0.0
 	_play_anim("ultimate_solo")
+	SuperCinemaOverlay.trigger(self, "NORDIC RAGE RAMPAGE!!", Color(1.0, 0.28, 0.22, 1.0), true)
 	status_popup.emit("NORDIC RAGE RAMPAGE!", Color(1.0, 0.24, 0.22))
 	return true
 
@@ -687,7 +693,7 @@ func trigger_rampage_flash() -> void:
 	if get_parent() != null:
 		HitSpark.spawn(get_parent(), global_position + Vector2(0.0, -152.0), true)
 	_ult_rampage_pending = true
-	_ult_rampage_timer = 0.18
+	_ult_rampage_timer = 0.72
 
 
 func _execute_nordic_rampage_impact() -> void:
@@ -861,15 +867,15 @@ func collect_relic() -> void:
 	if armor_level == 3:
 		overcharge_timer = overcharge_duration
 		apply_armor_level(3)
+		HeroFeedbackVfx.play_level_up(self, "LV.3 THE HAIR TRANSPLANT!!", Color(1.0, 0.28, 0.25, 1.0))
 		status_popup.emit("LV.3 THE HAIR TRANSPLANT!!", Color(1.0, 0.28, 0.25))
 	else:
+		HeroFeedbackVfx.play_level_up(self, "NORDIC ARMOR LV.%d!" % armor_level, Color(1.0, 0.62, 0.32, 1.0))
 		status_popup.emit("NORDIC ARMOR LV.%d!" % armor_level, Color(1.0, 0.62, 0.32))
 
 
 func collect_item(item: ItemData) -> bool:
 	if item == null or health == null or mana == null:
-		return false
-	if health.is_full() and mana.is_full():
 		return false
 
 	var hp_pct: float = item.hp_restore_pct
@@ -881,22 +887,26 @@ func collect_item(item: ItemData) -> bool:
 		_show_craving_emote()
 
 	var hp_gain: int = health.heal_percent(hp_pct)
+	var mp_before: float = mana.current_mana
 	if mana_pct > 0.0:
 		mana.add_mana_percent(mana_pct)
+	var mp_gain: int = roundi(mana.current_mana - mp_before)
 
+	var lines: Array[String] = []
+	if hp_gain > 0:
+		lines.append("+%d HP" % hp_gain)
+	if mp_gain > 0:
+		lines.append("+%d MP" % mp_gain)
 	if is_craving:
-		status_popup.emit(
-			"%s CRAVING! +%d%% HP / +%d%% MP" % [
-				item.display_name.to_upper(),
-				roundi(hp_pct * 100.0),
-				roundi(mana_pct * 100.0),
-			],
-			Color(0.55, 1.0, 0.62)
-		)
-	elif hp_gain > 0:
-		status_popup.emit("+%d HP (%s)" % [hp_gain, item.display_name], Color(0.4, 1.0, 0.45))
-	else:
-		status_popup.emit(item.display_name, Color(0.45, 0.85, 1.0))
+		lines.append("CRAVING BONUS!")
+	if lines.is_empty():
+		if get_tree() != null:
+			get_tree().call_group("stage_hud", "add_gold", 50)
+		lines.append("+50 BONUS GOLD")
+
+	var col: Color = Color(0.55, 1.0, 0.62, 1.0) if is_craving else Color(0.45, 1.0, 0.55, 1.0)
+	HeroFeedbackVfx.play_item_pickup(self, item.display_name, lines, col)
+	trigger_hit_flash(3)
 	return true
 
 

@@ -35,6 +35,8 @@ var is_cleared: bool = false
 var _current_wave_idx: int = 0
 var _wave_delay_timer: float = -1.0
 var _alive_enemies: Array[Node] = []
+var _pending_spawns: Array[Dictionary] = []
+var _stagger_timer: float = 0.0
 var _spawn_doors: Array[SpawnDoor] = []
 var _hurry_up_active: bool = false
 var _boss_phase: int = 0
@@ -63,8 +65,15 @@ func _physics_process(delta: float) -> void:
 			_activate_zone()
 		return
 
+	if not _pending_spawns.is_empty():
+		_stagger_timer -= delta
+		if _stagger_timer <= 0.0:
+			var spec: Dictionary = _pending_spawns.pop_front() as Dictionary
+			_spawn_single_enemy(spec)
+			_stagger_timer = _rng.randf_range(1.15, 2.35) if not _pending_spawns.is_empty() else 0.0
+
 	_prune_alive_enemies()
-	if not _alive_enemies.is_empty():
+	if not _alive_enemies.is_empty() or not _pending_spawns.is_empty():
 		return
 
 	if _wave_delay_timer < 0.0:
@@ -131,45 +140,60 @@ func _spawn_wave(wave_idx: int) -> void:
 			scenes_to_spawn.append(enemy_scene)
 
 	wave_started.emit(self, wave_idx)
+	_pending_spawns.clear()
+	_stagger_timer = 0.0
 	for i in range(scenes_to_spawn.size()):
 		var scene_res: PackedScene = scenes_to_spawn[i]
 		if scene_res == null:
 			continue
-		if not _spawn_doors.is_empty() and (i % 3 == 2):
-			var door: SpawnDoor = _spawn_doors[i % _spawn_doors.size()]
-			if door != null and is_instance_valid(door):
-				if door.is_broken():
-					continue
-				var ambusher: FighterBase = door.burst_open_and_spawn(
-					scene_res, actors_container, lock_min_x, lock_max_x, _hurry_up_active
-				)
-				if ambusher != null:
-					_alive_enemies.append(ambusher)
-				continue
-		var enemy: FighterBase = scene_res.instantiate() as FighterBase
-		if enemy == null:
-			continue
-		var from_right: bool = (i % 2 == 0)
-		var spawn_pos: Vector2
-		if not door_spawn_points.is_empty() and (i % 3 == 2):
-			spawn_pos = door_spawn_points[i % door_spawn_points.size()]
+		_pending_spawns.append({"scene": scene_res, "index": i})
+
+	# Spawn the first enemy immediately; subsequent enemies enter staggered randomly (1.15-2.35s)
+	if not _pending_spawns.is_empty():
+		var first_spec: Dictionary = _pending_spawns.pop_front() as Dictionary
+		_spawn_single_enemy(first_spec)
+		_stagger_timer = _rng.randf_range(1.15, 2.35) if not _pending_spawns.is_empty() else 0.0
+
+
+func _spawn_single_enemy(spec: Dictionary) -> void:
+	var scene_res: PackedScene = spec.get("scene") as PackedScene
+	var i: int = int(spec.get("index", 0))
+	if scene_res == null or actors_container == null:
+		return
+	if not _spawn_doors.is_empty() and (i % 3 == 2):
+		var door: SpawnDoor = _spawn_doors[i % _spawn_doors.size()]
+		if door != null and is_instance_valid(door):
+			var ambusher: FighterBase = door.burst_open_and_spawn(
+				scene_res, actors_container, lock_min_x, lock_max_x, _hurry_up_active
+			)
+			if ambusher != null:
+				_alive_enemies.append(ambusher)
+			return
+	var enemy: FighterBase = scene_res.instantiate() as FighterBase
+	if enemy == null:
+		return
+	var from_right: bool = (i % 2 == 0)
+	var spawn_pos: Vector2
+	if not door_spawn_points.is_empty() and (i % 3 == 2):
+		spawn_pos = door_spawn_points[i % door_spawn_points.size()]
+		spawn_pos.y = maxf(spawn_pos.y, 742.0)
+	else:
+		var spawn_x: float = (lock_max_x + 48.0) if from_right else (lock_min_x - 48.0)
+		var lane_y: float = clampf(755.0 + float(i % 4) * 56.0 + _rng.randf_range(-18.0, 18.0), 742.0, 982.0)
+		spawn_pos = Vector2(spawn_x, lane_y)
+	enemy.position = spawn_pos
+	actors_container.add_child(enemy)
+	enemy.walkbox_min_x = lock_min_x + 56.0
+	enemy.walkbox_max_x = lock_max_x - 56.0
+	enemy.walkbox_min_y = 735.0
+	enemy.walkbox_max_y = 1008.0
+	enemy.set_facing(-1.0 if from_right else 1.0)
+	if _hurry_up_active:
+		if enemy.has_method("set_hurry_up"):
+			enemy.call("set_hurry_up", true)
 		else:
-			var spawn_x: float = (lock_max_x + 48.0) if from_right else (lock_min_x - 48.0)
-			var lane_y: float = clampf(660.0 + float(i) * 58.0 + _rng.randf_range(-20.0, 20.0), 628.0, 968.0)
-			spawn_pos = Vector2(spawn_x, lane_y)
-		enemy.position = spawn_pos
-		actors_container.add_child(enemy)
-		enemy.walkbox_min_x = lock_min_x + 56.0
-		enemy.walkbox_max_x = lock_max_x - 56.0
-		enemy.walkbox_min_y = 660.0
-		enemy.walkbox_max_y = 1008.0
-		enemy.set_facing(-1.0 if from_right else 1.0)
-		if _hurry_up_active:
-			if enemy.has_method("set_hurry_up"):
-				enemy.call("set_hurry_up", true)
-			else:
-				enemy.move_speed_x = 346.0
-		_alive_enemies.append(enemy)
+			enemy.move_speed_x = 346.0
+	_alive_enemies.append(enemy)
 
 
 func _spawn_boss_duo() -> void:
@@ -205,7 +229,7 @@ func _spawn_boss_duo() -> void:
 		actors_container.add_child(boss)
 		boss.walkbox_min_x = lock_min_x + 64.0
 		boss.walkbox_max_x = lock_max_x - 64.0
-		boss.walkbox_min_y = 660.0
+		boss.walkbox_min_y = 735.0
 		boss.walkbox_max_y = 1008.0
 		if _hurry_up_active:
 			boss.set_hurry_up(true)
@@ -226,12 +250,12 @@ func _spawn_boss_duo() -> void:
 			continue
 		var from_right: bool = (i % 2 == 0)
 		var spawn_x: float = (lock_max_x + 48.0) if from_right else (lock_min_x - 48.0)
-		var lane_y: float = 690.0 if i == 0 else 900.0
+		var lane_y: float = 760.0 if i == 0 else 920.0
 		escort.position = Vector2(spawn_x, lane_y)
 		actors_container.add_child(escort)
 		escort.walkbox_min_x = lock_min_x + 56.0
 		escort.walkbox_max_x = lock_max_x - 56.0
-		escort.walkbox_min_y = 660.0
+		escort.walkbox_min_y = 735.0
 		escort.walkbox_max_y = 1008.0
 		escort.set_facing(-1.0 if from_right else 1.0)
 		if _hurry_up_active:
@@ -255,7 +279,7 @@ func _spawn_victor_chavarri() -> void:
 	actors_container.add_child(victor)
 	victor.walkbox_min_x = lock_min_x + 64.0
 	victor.walkbox_max_x = lock_max_x - 64.0
-	victor.walkbox_min_y = 660.0
+	victor.walkbox_min_y = 735.0
 	victor.walkbox_max_y = 1008.0
 	if _hurry_up_active:
 		victor.set_hurry_up(true)
@@ -294,6 +318,8 @@ func force_clear() -> void:
 		if e != null and is_instance_valid(e):
 			e.queue_free()
 	_alive_enemies.clear()
+	_pending_spawns.clear()
+	_stagger_timer = 0.0
 	_wave_delay_timer = -1.0
 	is_active = false
 	is_cleared = true

@@ -19,6 +19,7 @@ enum BaseState {
 }
 
 @export var enemy_id: StringName = &"enemy"
+@export var enemy_scale: Vector2 = Vector2(1.42, 1.42)
 @export var drops_relic_on_ko: bool = false
 @export var uses_melee_slots: bool = true
 @export var melee_engage_dx: float = 92.0
@@ -162,7 +163,7 @@ func _play_anim(anim_name: StringName, fps: float = 10.0, loop: bool = true) -> 
 		sprite.hframes = 9
 		sprite.vframes = 1
 		sprite.offset = Vector2(-96, -192)
-		sprite.scale = SPRITE_SCALE
+		sprite.scale = enemy_scale
 		_anim_accum = 0.0
 
 

@@ -224,12 +224,12 @@ func _init_attacks() -> void:
 	_atk_smoke_shove_fallback = _make_attack(&"smoke_shove", 16, Vector2(440.0, 480.0), 0.28, 5, 56.0, 12.0, false, true)
 	_atk_candy_mortar = _make_attack(&"wrapped_candy_mortar", 46, Vector2(600.0, 540.0), 0.38, 7, 84.0, 0.0, true, true)
 	_atk_dark_bolt_fallback = _make_attack(&"dark_bolt_staff", 18, Vector2(440.0, 420.0), 0.28, 5, 60.0, 13.0, true, true)
-	_atk_smoke_step_palm = _make_attack(&"smoke_step_palm", 16, Vector2(400.0, 120.0), 0.26, 5, 60.0, 10.0, false, false)
+	_atk_smoke_step_palm = _make_attack(&"smoke_step_palm", 16, Vector2(420.0, 320.0), 0.28, 5, 60.0, 10.0, false, true)
 	_atk_aerial_drop = _make_attack(&"aerial_candy_drop", 15, Vector2(300.0, 0.0), 0.24, 4, 64.0, 9.0, false, false, -72.0, 280.0)
 	_atk_sugar_pop_upper = _make_attack(&"sugar_pop_upper", 22, Vector2(320.0, 740.0), 0.30, 5, 68.0, 0.0, false, false, -48.0, 340.0)
 	_atk_smoke_puff_fallback = _make_attack(&"smoke_puff", 13, Vector2(260.0, 620.0), 0.24, 4, 56.0, 9.0, false, false, -48.0, 340.0)
 	_atk_color_bomb = _make_attack(&"color_bomb", 38, Vector2(680.0, 620.0), 0.40, 7, 132.0, 0.0, false, true)
-	_atk_smoke_monster = _make_attack(&"smoke_monster_arrives", 135, Vector2(860.0, 780.0), 0.58, 9, 3996.0, 0.0, true, true)
+	_atk_smoke_monster = _make_attack(&"smoke_monster_arrives", 94, Vector2(860.0, 780.0), 0.58, 9, 3996.0, 0.0, true, true)
 
 
 func _make_attack(
@@ -330,7 +330,7 @@ func _physics_process(delta: float) -> void:
 		State.IDLE, State.MOVE:
 			_handle_free_state(delta, move_vec, atk_just_pressed, atk_pressed, atk_just_released, jump_just_pressed)
 		State.DASH:
-			_handle_dash_state(delta, atk_just_pressed, jump_just_pressed)
+			_handle_dash_state(delta, move_vec, atk_just_pressed, jump_just_pressed)
 		State.CHARGING:
 			_handle_charging_state(delta, atk_pressed, atk_just_released)
 		State.ATTACK:
@@ -487,7 +487,7 @@ func _start_dash(dir_x: int) -> void:
 		sprite.modulate.a = 0.78
 
 
-func _handle_dash_state(delta: float, atk_just_pressed: bool, jump_just_pressed: bool) -> void:
+func _handle_dash_state(delta: float, move_vec: Vector2, atk_just_pressed: bool, jump_just_pressed: bool) -> void:
 	_state_timer -= delta
 	if jump_just_pressed and is_grounded():
 		if sprite != null:
@@ -500,6 +500,10 @@ func _handle_dash_state(delta: float, atk_just_pressed: bool, jump_just_pressed:
 		if sprite != null:
 			sprite.modulate.a = 1.0
 		perform_dash_attack()
+		return
+	var holding_forward: bool = absf(move_vec.x) > 0.2 and signf(move_vec.x) == float(facing)
+	if holding_forward:
+		apply_ground_movement(Vector2(float(facing), move_vec.y * 0.55), DASH_SPEED_MULT)
 		return
 	if _state_timer <= 0.0:
 		if sprite != null:
@@ -719,9 +723,10 @@ func trigger_special() -> bool:
 	if sprite != null:
 		sprite.modulate.a = 1.0
 	state = State.SPECIAL
-	_state_timer = 0.56
-	invuln_timer = maxf(invuln_timer, 0.64)
+	_state_timer = 0.74
+	invuln_timer = maxf(invuln_timer, 0.80)
 	_play_anim("special_35")
+	SuperCinemaOverlay.trigger(self, "COLOR BOMB! VOID VORTEX!", Color(0.88, 0.42, 1.0, 1.0), false)
 	status_popup.emit("COLOR BOMB! VOID VORTEX!", Color(0.88, 0.42, 1.0))
 	return true
 
@@ -745,11 +750,12 @@ func trigger_ultimate() -> bool:
 	if sprite != null:
 		sprite.modulate.a = 1.0
 	state = State.ULTIMATE
-	_state_timer = 0.88
-	invuln_timer = maxf(invuln_timer, 1.18)
+	_state_timer = 1.30
+	invuln_timer = maxf(invuln_timer, 1.48)
 	_ult_eclipse_pending = false
 	_ult_eclipse_timer = 0.0
 	_play_anim("ultimate_solo")
+	SuperCinemaOverlay.trigger(self, "THE SMOKE MONSTER ARRIVES!!", Color(0.76, 0.35, 1.0, 1.0), true)
 	status_popup.emit("THE SMOKE MONSTER ARRIVES!", Color(0.76, 0.35, 1.0))
 	return true
 
@@ -764,7 +770,7 @@ func trigger_smoke_monster_flash() -> void:
 	_apply_squash(Vector2(0.90, 1.14))
 	_spawn_dark_hit_spark(global_position + Vector2(0.0, -152.0), true)
 	_ult_eclipse_pending = true
-	_ult_eclipse_timer = 0.22
+	_ult_eclipse_timer = 0.72
 
 
 func _execute_smoke_monster_impact() -> void:
@@ -1039,17 +1045,18 @@ func collect_relic() -> void:
 	if armor_level == 3:
 		overcharge_timer = overcharge_duration
 		apply_armor_level(3)
+		HeroFeedbackVfx.play_level_up(self, "LV.3 VIP STONKS ARCHMAGE!!", Color(0.32, 1.0, 0.62, 1.0))
 		status_popup.emit("LV.3 VIP STONKS ARCHMAGE!!", Color(0.32, 1.0, 0.62))
 	elif armor_level == 1:
+		HeroFeedbackVfx.play_level_up(self, "LV.1 VELVET & GOLD TRIM!", Color(0.78, 0.56, 1.0, 1.0))
 		status_popup.emit("LV.1 VELVET & GOLD TRIM!", Color(0.78, 0.56, 1.0))
 	elif armor_level == 2:
+		HeroFeedbackVfx.play_level_up(self, "LV.2 DARK ARCHMAGE!", Color(1.0, 0.82, 0.32, 1.0))
 		status_popup.emit("LV.2 DARK ARCHMAGE!", Color(1.0, 0.82, 0.32))
 
 
 func collect_item(item: ItemData) -> bool:
 	if item == null or health == null or mana == null:
-		return false
-	if health.is_full() and mana.is_full():
 		return false
 
 	var hp_pct: float = item.hp_restore_pct
@@ -1061,18 +1068,26 @@ func collect_item(item: ItemData) -> bool:
 		_show_craving_emote()
 
 	var hp_gain: int = health.heal_percent(hp_pct)
+	var mp_before: float = mana.current_mana
 	if mana_pct > 0.0:
 		mana.add_mana_percent(mana_pct)
+	var mp_gain: int = roundi(mana.current_mana - mp_before)
 
+	var lines: Array[String] = []
+	if hp_gain > 0:
+		lines.append("+%d HP" % hp_gain)
+	if mp_gain > 0:
+		lines.append("+%d MP" % mp_gain)
 	if is_craving:
-		status_popup.emit(
-			"%s CRAVING! +%d%% MP" % [item.display_name.to_upper(), roundi(mana_pct * 100.0)],
-			Color(1.0, 0.56, 0.92)
-		)
-	elif hp_gain > 0:
-		status_popup.emit("+%d HP (%s)" % [hp_gain, item.display_name], Color(0.4, 1.0, 0.45))
-	else:
-		status_popup.emit(item.display_name, Color(0.45, 0.85, 1.0))
+		lines.append("CRAVING BONUS!")
+	if lines.is_empty():
+		if get_tree() != null:
+			get_tree().call_group("stage_hud", "add_gold", 50)
+		lines.append("+50 BONUS GOLD")
+
+	var col: Color = Color(1.0, 0.56, 0.92, 1.0) if is_craving else Color(0.45, 1.0, 0.55, 1.0)
+	HeroFeedbackVfx.play_item_pickup(self, item.display_name, lines, col)
+	trigger_hit_flash(3)
 	return true
 
 

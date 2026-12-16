@@ -259,7 +259,7 @@ y_sort_enabled = true
 position = Vector2(360, 820)
 
 [node name="S1_Barrel_LaysGold" parent="Actors" instance=ExtResource("15_barrel")]
-position = Vector2(860, 710)
+position = Vector2(860, 755)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("21_lays"), ExtResource("32_gold")])
 
 [node name="S1_Crate_Coffee" parent="Actors" instance=ExtResource("16_crate")]
@@ -272,7 +272,7 @@ drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("32_gol
 drop_relic = true
 
 [node name="S2_Table_NubesMana" parent="Actors" instance=ExtResource("17_table")]
-position = Vector2(2420, 725)
+position = Vector2(2420, 760)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("23_nubes"), ExtResource("31_mana")])
 
 [node name="S2_Barrel_Tuna" parent="Actors" instance=ExtResource("15_barrel")]
@@ -280,11 +280,11 @@ position = Vector2(3340, 885)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("24_tuna")])
 
 [node name="S3_Barrel_DoritosGold" parent="Actors" instance=ExtResource("15_barrel")]
-position = Vector2(4300, 705)
+position = Vector2(4300, 755)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("22_doritos"), ExtResource("32_gold")])
 
 [node name="S3_Table_Relic" parent="Actors" instance=ExtResource("17_table")]
-position = Vector2(4980, 720)
+position = Vector2(4980, 765)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("31_mana")])
 drop_relic = true
 
@@ -293,7 +293,7 @@ position = Vector2(5400, 900)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("25_tea")])
 
 [node name="S4_Barrel_CoffeeGold" parent="Actors" instance=ExtResource("15_barrel")]
-position = Vector2(6380, 735)
+position = Vector2(6380, 760)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("27_coffee"), ExtResource("32_gold")])
 
 [node name="S4_Crate_Kalimotxo" parent="Actors" instance=ExtResource("16_crate")]
@@ -301,7 +301,7 @@ position = Vector2(7160, 895)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("28_kali")])
 
 [node name="S5_Barrel_ManaGold" parent="Actors" instance=ExtResource("15_barrel")]
-position = Vector2(8260, 710)
+position = Vector2(8260, 755)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("31_mana"), ExtResource("32_gold")])
 
 [node name="S5_Table_HerbalTea" parent="Actors" instance=ExtResource("17_table")]
@@ -309,7 +309,7 @@ position = Vector2(9120, 890)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("25_tea")])
 
 [node name="S6_Table_CokeGold" parent="Actors" instance=ExtResource("17_table")]
-position = Vector2(10060, 725)
+position = Vector2(10060, 760)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("26_coke"), ExtResource("32_gold")])
 
 [node name="S6_Barrel_Kalimotxo" parent="Actors" instance=ExtResource("15_barrel")]
@@ -317,16 +317,16 @@ position = Vector2(10980, 905)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("28_kali")])
 
 [node name="S6_Crate_Relic" parent="Actors" instance=ExtResource("16_crate")]
-position = Vector2(11320, 735)
+position = Vector2(11320, 765)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("32_gold")])
 drop_relic = true
 
 [node name="S7_Barrel_CocktailMana" parent="Actors" instance=ExtResource("15_barrel")]
-position = Vector2(12020, 725)
+position = Vector2(12020, 760)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("29_cocktail"), ExtResource("31_mana")])
 
 [node name="S7_Barrel_Relic" parent="Actors" instance=ExtResource("15_barrel")]
-position = Vector2(12620, 715)
+position = Vector2(12620, 755)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("32_gold")])
 drop_relic = true
 
@@ -335,11 +335,11 @@ position = Vector2(12880, 895)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("32_gold")])
 
 [node name="S7_Crate_Chuleton" parent="Actors" instance=ExtResource("16_crate")]
-position = Vector2(13220, 765)
+position = Vector2(13220, 775)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("30_chuleton")])
 
 [node name="S8_Barrel_Tuna" parent="Actors" instance=ExtResource("15_barrel")]
-position = Vector2(13720, 715)
+position = Vector2(13720, 755)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("24_tuna")])
 
 [node name="S8_Crate_ManaGold" parent="Actors" instance=ExtResource("16_crate")]
@@ -458,7 +458,7 @@ layer = 5
 
 [node name="ForegroundLayer" type="ParallaxLayer" parent="ForegroundParallax"]
 motion_scale = Vector2(1.2, 0)
-motion_mirroring = Vector2(1920, 0)
+motion_mirroring = Vector2(3840, 0)
 
 [node name="Fg1" type="Sprite2D" parent="ForegroundParallax/ForegroundLayer"]
 texture_filter = 1

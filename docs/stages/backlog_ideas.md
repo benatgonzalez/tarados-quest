@@ -35,3 +35,6 @@ Before building all 5 heroes and multiple stages, lock the architecture with:
 * **1 Greybox Lane:** Flat 2.5D walkbox (`480×270`), Z-sorting, 3-button combo + hitstop, Mana bar, 1 breakable barrel dropping `lays.tres`, and Batocera Linux export test.
 * **1 Full Hero:** **Ñat** (photo-to-Hi-Bit sprite pipeline proven end-to-end).
 * **1 Stage Segment:** Opening 2–3 waves of **Timed Tavern Street** with Basic Grunts + 1 Shielded Guard + 1 Ranged Clerk.
+
+## Hero Animation Follow-Ups
+- **Dedicated Running Animations (`run.png`):** Continuous forward dash-run (`Double-Tap + Hold Forward`) currently accelerates the hero cleanly using `dash`/`walk`; add dedicated 9-frame PixelLab `run.png` sprint strips for Ñat, JJ, Ari, Osko, and George in a future sprite polish pass.

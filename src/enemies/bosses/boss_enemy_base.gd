@@ -131,7 +131,11 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 			health.take_damage(data.damage)
 		trigger_hit_flash()
 		return
-	super._on_hurtbox_hit_received(attacker_hitbox, data)
+	var filtered: AttackData = data
+	if data != null and data.attack_name in [&"espresso_dash_thrust", &"shoulder_check_cleave", &"slide_tackle_slash", &"smoke_step_palm"]:
+		filtered = data.duplicate() as AttackData
+		filtered.causes_knockdown = false
+	super._on_hurtbox_hit_received(attacker_hitbox, filtered)
 
 
 func _on_health_died() -> void:

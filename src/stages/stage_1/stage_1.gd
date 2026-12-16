@@ -4,7 +4,7 @@ extends Node2D
 ## Stage 1: Timed Tavern Street (15,360 px / 8 screens: Monolith -> Ave -> Rancheria -> Fountain -> Basilica -> Pintxo Alley -> Hanging Bridge -> Plaza del Solar Boss).
 
 const STAGE_WIDTH: float = 15360.0
-const WALKBOX_MIN_Y: float = 660.0
+const WALKBOX_MIN_Y: float = 735.0
 const WALKBOX_MAX_Y: float = 1008.0
 const WALKBOX_PAD_X: float = 64.0
 const STAGE_TIMER_SECONDS: float = 420.0
@@ -297,8 +297,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _switch_active_hero() -> void:
 	if actors == null or HERO_SCENES.is_empty():
 		return
-	var spawn_pos: Vector2 = hero.position if hero != null else Vector2(360.0, 804.0)
+	var spawn_pos: Vector2 = hero.position if hero != null else Vector2(360.0, 820.0)
 	var old_facing: int = hero.facing if hero != null else 1
+	var prev_armor: int = int(hero.get("armor_level")) if hero != null else 0
+	var prev_oc: float = float(hero.get("overcharge_timer")) if hero != null else 0.0
 	if hero != null and is_instance_valid(hero):
 		hero.queue_free()
 
@@ -310,6 +312,10 @@ func _switch_active_hero() -> void:
 	next_hero.set("play_intro_on_ready", false)
 	actors.add_child(next_hero)
 	next_hero.set_facing(float(old_facing))
+	if prev_armor > 0 and next_hero.has_method("apply_armor_level"):
+		if prev_armor == 3:
+			next_hero.set("overcharge_timer", maxf(prev_oc, 1.0))
+		next_hero.call("apply_armor_level", prev_armor)
 	_sync_hero_walkbox(next_hero)
 	hero = next_hero
 	if hud != null:

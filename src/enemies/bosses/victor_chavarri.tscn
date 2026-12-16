@@ -26,7 +26,7 @@ enemy_id = &"victor_chavarri"
 uses_melee_slots = false
 melee_engage_dx = 134.0
 melee_engage_dy = 40.0
-base_move_speed = 230.0
+base_move_speed = 265.0
 boss_display_name = "VÍCTOR CHÁVARRI"
 boss_scale = Vector2(1.58, 1.58)
 

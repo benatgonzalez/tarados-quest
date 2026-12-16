@@ -212,11 +212,11 @@ func _init_attacks() -> void:
 	_atk_spinning_heel = _make_attack(&"spinning_heel_slash", 17, Vector2(280.0, 120.0), 0.30, 5, 68.0, 9.0, false, false)
 	_atk_ripper_finisher = _make_attack(&"ripper_finisher", 22, Vector2(560.0, 540.0), 0.38, 7, 72.0, 11.0, false, true)
 	_atk_fan_of_knives = _make_attack(&"fan_of_knives", 24, Vector2(300.0, 0.0), 0.28, 4, 92.0, 9.0, false, false)
-	_atk_slide_tackle = _make_attack(&"slide_tackle_slash", 20, Vector2(400.0, 360.0), 0.30, 5, 68.0, 9.0, false, false)
+	_atk_slide_tackle = _make_attack(&"slide_tackle_slash", 20, Vector2(420.0, 360.0), 0.30, 5, 68.0, 9.0, false, true)
 	_atk_dive_kick = _make_attack(&"dive_kick_slash", 18, Vector2(360.0, 240.0), 0.26, 5, 72.0, 9.0, false, true, -72.0, 280.0)
 	_atk_somersault_arc = _make_attack(&"somersault_arc", 19, Vector2(280.0, 720.0), 0.30, 5, 68.0, 9.0, false, false, -48.0, 340.0)
 	_atk_stray_pack = _make_attack(&"stray_pack_scatter", 32, Vector2(720.0, 620.0), 0.40, 6, 132.0, 0.0, false, true)
-	_atk_pyro_concert = _make_attack(&"du_hast_pyro_concert", 115, Vector2(820.0, 760.0), 0.56, 9, 3996.0, 0.0, true, true)
+	_atk_pyro_concert = _make_attack(&"du_hast_pyro_concert", 80, Vector2(820.0, 760.0), 0.56, 9, 3996.0, 0.0, true, true)
 
 
 func _make_attack(
@@ -311,7 +311,7 @@ func _physics_process(delta: float) -> void:
 		State.IDLE, State.MOVE:
 			_handle_free_state(delta, move_vec, atk_just_pressed, atk_pressed, atk_just_released, jump_just_pressed)
 		State.DASH:
-			_handle_dash_state(delta, atk_just_pressed, jump_just_pressed)
+			_handle_dash_state(delta, move_vec, atk_just_pressed, jump_just_pressed)
 		State.CHARGING:
 			_handle_charging_state(delta, atk_pressed, atk_just_released)
 		State.ATTACK:
@@ -462,7 +462,7 @@ func _start_dash(dir_x: int) -> void:
 	_play_anim("dash")
 
 
-func _handle_dash_state(delta: float, atk_just_pressed: bool, jump_just_pressed: bool) -> void:
+func _handle_dash_state(delta: float, move_vec: Vector2, atk_just_pressed: bool, jump_just_pressed: bool) -> void:
 	_state_timer -= delta
 	if armor_level == 3:
 		_afterimage_timer -= delta
@@ -476,6 +476,10 @@ func _handle_dash_state(delta: float, atk_just_pressed: bool, jump_just_pressed:
 		return
 	if atk_just_pressed:
 		perform_dash_attack()
+		return
+	var holding_forward: bool = absf(move_vec.x) > 0.2 and signf(move_vec.x) == float(facing)
+	if holding_forward:
+		apply_ground_movement(Vector2(float(facing), move_vec.y * 0.55), DASH_SPEED_MULT)
 		return
 	if _state_timer <= 0.0:
 		state = State.IDLE
@@ -686,10 +690,11 @@ func trigger_special() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.SPECIAL
-	_state_timer = 0.48
+	_state_timer = 0.72
 	_attack_lunge_vel = 0.0
-	invuln_timer = maxf(invuln_timer, 0.58)
+	invuln_timer = maxf(invuln_timer, 0.78)
 	_play_anim("special_35")
+	SuperCinemaOverlay.trigger(self, "STRAY PACK SCATTER!", Color(0.32, 0.96, 0.68, 1.0), false)
 	status_popup.emit("STRAY PACK SCATTER!", Color(0.32, 0.96, 0.68))
 	return true
 
@@ -717,12 +722,13 @@ func trigger_ultimate() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.ULTIMATE
-	_state_timer = 0.72
+	_state_timer = 1.28
 	_attack_lunge_vel = 0.0
-	invuln_timer = maxf(invuln_timer, 1.05)
+	invuln_timer = maxf(invuln_timer, 1.45)
 	_ult_pyro_pending = false
 	_ult_pyro_timer = 0.0
 	_play_anim("ultimate_solo")
+	SuperCinemaOverlay.trigger(self, "DU HAST!! PYRO CONCERT!!", Color(1.0, 0.45, 0.14, 1.0), true)
 	status_popup.emit("DU HAST!! PYRO CONCERT!", Color(1.0, 0.45, 0.14))
 	return true
 
@@ -738,7 +744,7 @@ func trigger_pyro_concert_flash() -> void:
 	if get_parent() != null:
 		HitSpark.spawn(get_parent(), global_position + Vector2(0.0, -152.0), true)
 	_ult_pyro_pending = true
-	_ult_pyro_timer = 0.16
+	_ult_pyro_timer = 0.72
 
 
 func _execute_pyro_concert_impact() -> void:
@@ -956,17 +962,18 @@ func collect_relic() -> void:
 	if armor_level == 3:
 		overcharge_timer = overcharge_duration
 		apply_armor_level(3)
+		HeroFeedbackVfx.play_level_up(self, "LV.3 RAMMSTEIN STAGE MODE!!", Color(1.0, 0.45, 0.14, 1.0))
 		status_popup.emit("LV.3 RAMMSTEIN STAGE MODE!!", Color(1.0, 0.45, 0.14))
 	elif armor_level == 1:
+		HeroFeedbackVfx.play_level_up(self, "LV.1 TXAPELA & BELT!", Color(0.32, 0.92, 0.52, 1.0))
 		status_popup.emit("LV.1 TXAPELA & BELT!", Color(0.32, 0.92, 0.52))
 	elif armor_level == 2:
+		HeroFeedbackVfx.play_level_up(self, "LV.2 IKURRINA CLOAK!", Color(0.98, 0.32, 0.34, 1.0))
 		status_popup.emit("LV.2 IKURRINA CLOAK!", Color(0.98, 0.32, 0.34))
 
 
 func collect_item(item: ItemData) -> bool:
 	if item == null or health == null or mana == null:
-		return false
-	if health.is_full() and mana.is_full():
 		return false
 
 	var hp_pct: float = item.hp_restore_pct
@@ -978,22 +985,26 @@ func collect_item(item: ItemData) -> bool:
 		_show_craving_emote()
 
 	var hp_gain: int = health.heal_percent(hp_pct)
+	var mp_before: float = mana.current_mana
 	if mana_pct > 0.0:
 		mana.add_mana_percent(mana_pct)
+	var mp_gain: int = roundi(mana.current_mana - mp_before)
 
+	var lines: Array[String] = []
+	if hp_gain > 0:
+		lines.append("+%d HP" % hp_gain)
+	if mp_gain > 0:
+		lines.append("+%d MP" % mp_gain)
 	if is_craving:
-		status_popup.emit(
-			"%s CRAVING! +%d%% HP / +%d%% MP" % [
-				item.display_name.to_upper(),
-				roundi(hp_pct * 100.0),
-				roundi(mana_pct * 100.0),
-			],
-			Color(0.88, 0.38, 0.98)
-		)
-	elif hp_gain > 0:
-		status_popup.emit("+%d HP (%s)" % [hp_gain, item.display_name], Color(0.4, 1.0, 0.45))
-	else:
-		status_popup.emit(item.display_name, Color(0.45, 0.85, 1.0))
+		lines.append("CRAVING BONUS!")
+	if lines.is_empty():
+		if get_tree() != null:
+			get_tree().call_group("stage_hud", "add_gold", 50)
+		lines.append("+50 BONUS GOLD")
+
+	var col: Color = Color(0.88, 0.38, 0.98, 1.0) if is_craving else Color(0.45, 1.0, 0.55, 1.0)
+	HeroFeedbackVfx.play_item_pickup(self, item.display_name, lines, col)
+	trigger_hit_flash(3)
 	return true
 
 

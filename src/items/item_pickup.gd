@@ -47,7 +47,7 @@ func _apply_item_visuals() -> void:
 			icon_sprite.position = Vector2(0.0, -26.0)
 			visual_pivot.add_child(icon_sprite)
 		var tex_w: float = maxf(16.0, float(item_data.icon.get_width()))
-		var target_scale: float = clampf(48.0 / tex_w, 1.0, 3.0)
+		var target_scale: float = clampf(68.0 / tex_w, 1.25, 3.5)
 		icon_sprite.scale = Vector2(target_scale, target_scale)
 		icon_sprite.texture = item_data.icon
 	elif item_data.id == &"lays":
@@ -69,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	if z_height > 0.0 or z_velocity > 0.0:
 		if _ground_vel != Vector2.ZERO:
 			position += _ground_vel * delta
-			position.y = clampf(position.y, 608.0, 996.0)
+			position.y = clampf(position.y, 735.0, 996.0)
 		z_height += z_velocity * delta
 		z_velocity -= POP_GRAVITY * delta
 		if z_height <= 0.0:
@@ -113,8 +113,7 @@ func try_collect_by(body: Node2D) -> bool:
 		_collected = true
 		if get_tree() != null:
 			get_tree().call_group("stage_hud", "add_gold", item_data.gold_value)
-		if hero.has_signal("status_popup"):
-			hero.emit_signal("status_popup", "+%d GOLD" % item_data.gold_value, Color(1.0, 0.88, 0.22))
+		HeroFeedbackVfx.play_item_pickup(hero, item_data.display_name, ["+%d GOLD" % item_data.gold_value], Color(1.0, 0.88, 0.22, 1.0))
 		queue_free()
 		return true
 	if hero.call("collect_item", item_data):

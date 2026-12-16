@@ -20,6 +20,7 @@ collision_layer = 4
 collision_mask = 1
 script = ExtResource("1_script")
 enemy_id = &"knife_duelist"
+enemy_scale = Vector2(1.44, 1.44)
 base_move_speed = 325.0
 
 [node name="GroundShadow" type="Polygon2D" parent="."]
@@ -31,7 +32,7 @@ polygon = PackedVector2Array(-58, -12, 58, -12, 68, 0, 58, 12, -58, 12, -68, 0)
 
 [node name="Sprite2D" type="Sprite2D" parent="VisualPivot"]
 texture_filter = 1
-scale = Vector2(1.42, 1.42)
+scale = Vector2(1.44, 1.44)
 texture = ExtResource("2_idle")
 centered = false
 offset = Vector2(-96, -192)
@@ -68,7 +69,7 @@ shape = SubResource("RectangleShape2D_body")
 
 [node name="HealthComponent" type="Node" parent="."]
 script = ExtResource("3_hp")
-max_hp = 140
+max_hp = 175
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 64
