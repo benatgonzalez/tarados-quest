@@ -124,4 +124,4 @@ func _trigger_impact() -> void:
 	HitstopManager.add_shake(0.28)
 	if get_parent() != null:
 		GROUND_DUST_SCRIPT.spawn(get_parent(), global_position, true)
-		HIT_SPARK_SCRIPT.spawn(get_parent(), global_position + Vector2(0.0, -24.0), Color(1.0, 0.72, 0.22, 1.0), 1.45)
+		HIT_SPARK_SCRIPT.spawn(get_parent(), global_position + Vector2(0.0, -24.0), true)
