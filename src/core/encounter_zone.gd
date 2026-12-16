@@ -7,6 +7,11 @@ signal zone_locked(zone: EncounterZone)
 signal zone_cleared(zone: EncounterZone)
 signal wave_started(zone: EncounterZone, wave_index: int)
 signal boss_awakened(zone: EncounterZone)
+signal boss_phase2_awakened(zone: EncounterZone)
+
+const EL_FORJADOR_SCENE: PackedScene = preload("res://src/enemies/bosses/el_forjador.tscn")
+const EL_FUNDIDOR_SCENE: PackedScene = preload("res://src/enemies/bosses/el_fundidor.tscn")
+const VICTOR_CHAVARRI_SCENE: PackedScene = preload("res://src/enemies/bosses/victor_chavarri.tscn")
 
 @export var zone_id: StringName = &"zone_1"
 @export var zone_title: String = "TAVERN ZONE"
@@ -30,6 +35,7 @@ var _current_wave_idx: int = 0
 var _wave_delay_timer: float = -1.0
 var _alive_enemies: Array[Node] = []
 var _hurry_up_active: bool = false
+var _boss_phase: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -51,9 +57,16 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if _wave_delay_timer < 0.0:
+		if is_boss_zone:
+			if _boss_phase == 1:
+				_boss_phase = 2
+				_wave_delay_timer = 0.65
+			else:
+				_complete_zone()
+			return
 		var total_waves: int = subwaves.size() if not subwaves.is_empty() else wave_enemy_counts.size()
 		var next_wave: int = _current_wave_idx + 1
-		if not is_boss_zone and next_wave < total_waves:
+		if next_wave < total_waves:
 			_wave_delay_timer = subwaves[next_wave].spawn_delay if (not subwaves.is_empty() and subwaves[next_wave] != null) else 0.55
 		else:
 			_complete_zone()
@@ -61,8 +74,12 @@ func _physics_process(delta: float) -> void:
 		_wave_delay_timer -= delta
 		if _wave_delay_timer <= 0.0:
 			_wave_delay_timer = -1.0
-			_current_wave_idx += 1
-			_spawn_wave(_current_wave_idx)
+			if is_boss_zone and _boss_phase == 2:
+				boss_phase2_awakened.emit(self)
+				_spawn_victor_chavarri()
+			else:
+				_current_wave_idx += 1
+				_spawn_wave(_current_wave_idx)
 
 
 func _has_player_crossed_trigger() -> bool:
@@ -81,6 +98,7 @@ func _activate_zone() -> void:
 	_wave_delay_timer = -1.0
 	zone_locked.emit(self)
 	if is_boss_zone:
+		_boss_phase = 1
 		boss_awakened.emit(self)
 		_spawn_boss_duo()
 	else:
@@ -133,48 +151,50 @@ func _spawn_wave(wave_idx: int) -> void:
 
 
 func _spawn_boss_duo() -> void:
-	if enemy_scene == null or actors_container == null:
+	if actors_container == null:
 		return
 	wave_started.emit(self, 0)
 	var specs: Array[Dictionary] = [
 		{
-			"title": "EL FORJADOR",
-			"pos": Vector2(lock_min_x + 740.0, 720.0),
-			"tint": Color(1.0, 0.84, 0.56, 1.0),
+			"scene": EL_FORJADOR_SCENE,
+			"pedestal_pos": Vector2(lock_min_x + 884.0, 622.0),
+			"land_pos": Vector2(lock_min_x + 710.0, 748.0),
+			"z_start": 162.0,
+			"callout": "¡EL FORJADOR!",
+			"color": Color(1.0, 0.72, 0.24, 1.0),
 		},
 		{
-			"title": "EL FUNDIDOR",
-			"pos": Vector2(lock_min_x + 1140.0, 845.0),
-			"tint": Color(0.95, 0.78, 0.48, 1.0),
+			"scene": EL_FUNDIDOR_SCENE,
+			"pedestal_pos": Vector2(lock_min_x + 1050.0, 622.0),
+			"land_pos": Vector2(lock_min_x + 1140.0, 868.0),
+			"z_start": 162.0,
+			"callout": "¡EL FUNDIDOR!",
+			"color": Color(0.45, 0.92, 0.85, 1.0),
 		},
 	]
 	for spec: Dictionary in specs:
-		var boss: FighterBase = enemy_scene.instantiate() as FighterBase
+		var boss_scene: PackedScene = spec["scene"] as PackedScene
+		if boss_scene == null:
+			continue
+		var boss: BossEnemyBase = boss_scene.instantiate() as BossEnemyBase
 		if boss == null:
 			continue
-		boss.position = spec["pos"] as Vector2
+		boss.position = spec["pedestal_pos"] as Vector2
 		actors_container.add_child(boss)
-		boss.scale = Vector2(1.3, 1.3)
-		boss.modulate = spec["tint"] as Color
 		boss.walkbox_min_x = lock_min_x + 64.0
 		boss.walkbox_max_x = lock_max_x - 64.0
 		boss.walkbox_min_y = 600.0
 		boss.walkbox_max_y = 1008.0
-		boss.move_speed_x = 320.0 if _hurry_up_active else 245.0
-		boss.set_facing(-1.0)
-		if boss.health != null:
-			boss.health.max_hp = boss_duo_hp
-			boss.health.reset()
-		var vp: Node2D = boss.get_node_or_null("VisualPivot") as Node2D
-		if vp != null:
-			var name_lbl: Label = Label.new()
-			name_lbl.text = String(spec["title"])
-			name_lbl.position = Vector2(-92.0, -214.0)
-			name_lbl.custom_minimum_size = Vector2(184.0, 26.0)
-			name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			name_lbl.add_theme_font_size_override("font_size", 18)
-			name_lbl.modulate = Color(1.0, 0.88, 0.35, 1.0)
-			vp.add_child(name_lbl)
+		if _hurry_up_active:
+			boss.set_hurry_up(true)
+		boss.begin_pedestal_drop(
+			spec["pedestal_pos"] as Vector2,
+			spec["land_pos"] as Vector2,
+			float(spec["z_start"]),
+			0.92,
+			String(spec["callout"]),
+			spec["color"] as Color
+		)
 		_alive_enemies.append(boss)
 
 	var escort_res: PackedScene = boss_escort_scene if boss_escort_scene != null else enemy_scene
@@ -198,6 +218,34 @@ func _spawn_boss_duo() -> void:
 			else:
 				escort.move_speed_x = 346.0
 		_alive_enemies.append(escort)
+
+
+func _spawn_victor_chavarri() -> void:
+	if actors_container == null or VICTOR_CHAVARRI_SCENE == null:
+		return
+	wave_started.emit(self, 1)
+	var victor: BossEnemyBase = VICTOR_CHAVARRI_SCENE.instantiate() as BossEnemyBase
+	if victor == null:
+		return
+	var pedestal_pos := Vector2(lock_min_x + 968.0, 622.0)
+	var land_pos := Vector2(lock_min_x + 1010.0, 792.0)
+	victor.position = pedestal_pos
+	actors_container.add_child(victor)
+	victor.walkbox_min_x = lock_min_x + 64.0
+	victor.walkbox_max_x = lock_max_x - 64.0
+	victor.walkbox_min_y = 600.0
+	victor.walkbox_max_y = 1008.0
+	if _hurry_up_active:
+		victor.set_hurry_up(true)
+	victor.begin_pedestal_drop(
+		pedestal_pos,
+		land_pos,
+		332.0,
+		1.02,
+		"¡AQUÍ MANDA CHÁVARRI!",
+		Color(1.0, 0.90, 0.25, 1.0)
+	)
+	_alive_enemies.append(victor)
 
 
 func _prune_alive_enemies() -> void:

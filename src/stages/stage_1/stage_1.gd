@@ -7,7 +7,11 @@ const STAGE_WIDTH: float = 9600.0
 const WALKBOX_MIN_Y: float = 600.0
 const WALKBOX_MAX_Y: float = 1008.0
 const WALKBOX_PAD_X: float = 64.0
-const STAGE_TIMER_SECONDS: float = 180.0
+const STAGE_TIMER_SECONDS: float = 420.0
+
+const FORJADOR_STATUE_TEX: Texture2D = preload("res://assets/sprites/bosses/el_forjador/master_idle.png")
+const FUNDIDOR_STATUE_TEX: Texture2D = preload("res://assets/sprites/bosses/el_fundidor/master_idle.png")
+const VICTOR_STATUE_TEX: Texture2D = preload("res://assets/sprites/bosses/victor_chavarri/master_idle.png")
 
 const GRUNT_SCENE: PackedScene = preload("res://src/enemies/greybox_grunt.tscn")
 const DEBUG_ENEMY_SCENES: Array[PackedScene] = [
@@ -16,6 +20,9 @@ const DEBUG_ENEMY_SCENES: Array[PackedScene] = [
 	preload("res://src/enemies/jabber_female.tscn"),
 	preload("res://src/enemies/knife_duelist.tscn"),
 	preload("res://src/enemies/local_police.tscn"),
+	preload("res://src/enemies/bosses/el_forjador.tscn"),
+	preload("res://src/enemies/bosses/el_fundidor.tscn"),
+	preload("res://src/enemies/bosses/victor_chavarri.tscn"),
 ]
 const PICKUP_SCENE: PackedScene = preload("res://src/items/item_pickup.tscn")
 const COFFEE_ITEM: ItemData = preload("res://data/items/coffee.tres")
@@ -38,8 +45,11 @@ var _active_zone: EncounterZone = null
 var _cam_tween: Tween = null
 var _stage_cleared: bool = false
 var _last_district: String = ""
+var _forjadores_statue_sprites: Array[Sprite2D] = []
+var _victor_statue_sprite: Sprite2D = null
 
 @onready var camera: Camera2D = $Camera2D
+@onready var street_layer: Node2D = $StreetLayer
 @onready var actors: Node2D = $Actors
 @onready var encounter_zones: Node2D = $EncounterZones
 @onready var hud: GreyboxHUD = $GreyboxHUD
@@ -66,6 +76,9 @@ func _ready() -> void:
 				zone.zone_locked.connect(_on_zone_locked)
 				zone.zone_cleared.connect(_on_zone_cleared)
 				zone.boss_awakened.connect(_on_boss_awakened)
+				zone.boss_phase2_awakened.connect(_on_boss_phase2_awakened)
+
+	_setup_monument_statues()
 
 	if hud != null:
 		if hero != null:
@@ -155,7 +168,61 @@ func _on_zone_cleared(zone: EncounterZone) -> void:
 		hud.show_go_arrow()
 
 
+func _setup_monument_statues() -> void:
+	if street_layer == null:
+		return
+	var monument_root := Node2D.new()
+	monument_root.name = "MonumentStatues"
+	monument_root.position = Vector2(8648.0, 580.0)
+	street_layer.add_child(monument_root)
+
+	var specs: Array[Dictionary] = [
+		{
+			"name": "VictorStatue",
+			"tex": VICTOR_STATUE_TEX,
+			"pos": Vector2(0.0, -290.0),
+			"scale": Vector2(-1.42, 1.42),
+			"tint": Color(0.78, 0.65, 0.30, 0.98),
+			"is_victor": true,
+		},
+		{
+			"name": "ForjadorStatue",
+			"tex": FORJADOR_STATUE_TEX,
+			"pos": Vector2(-84.0, -120.0),
+			"scale": Vector2(1.42, 1.42),
+			"tint": Color(0.56, 0.50, 0.36, 0.96),
+			"is_victor": false,
+		},
+		{
+			"name": "FundidorStatue",
+			"tex": FUNDIDOR_STATUE_TEX,
+			"pos": Vector2(82.0, -120.0),
+			"scale": Vector2(-1.38, 1.38),
+			"tint": Color(0.56, 0.50, 0.36, 0.96),
+			"is_victor": false,
+		},
+	]
+	for spec: Dictionary in specs:
+		var sp := Sprite2D.new()
+		sp.name = String(spec["name"])
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sp.texture = spec["tex"] as Texture2D
+		sp.centered = false
+		sp.offset = Vector2(-96, -192)
+		sp.position = spec["pos"] as Vector2
+		sp.scale = spec["scale"] as Vector2
+		sp.modulate = spec["tint"] as Color
+		monument_root.add_child(sp)
+		if bool(spec["is_victor"]):
+			_victor_statue_sprite = sp
+		else:
+			_forjadores_statue_sprites.append(sp)
+
+
 func _on_boss_awakened(_zone: EncounterZone) -> void:
+	for sp: Sprite2D in _forjadores_statue_sprites:
+		if sp != null and is_instance_valid(sp):
+			sp.visible = false
 	HitstopManager.add_shake(0.6)
 	if boss_awaken_sfx != null:
 		boss_awaken_sfx.play()
@@ -165,6 +232,20 @@ func _on_boss_awakened(_zone: EncounterZone) -> void:
 		flash_tw.tween_property(boss_flash_rect, "color:a", 0.0, 0.45)
 	if hud != null:
 		hud.show_stage_banner("LOS FERRONES AWAKEN!", 3.0, Color(1.0, 0.74, 0.28, 1.0))
+
+
+func _on_boss_phase2_awakened(_zone: EncounterZone) -> void:
+	if _victor_statue_sprite != null and is_instance_valid(_victor_statue_sprite):
+		_victor_statue_sprite.visible = false
+	HitstopManager.add_shake(0.75)
+	if boss_awaken_sfx != null:
+		boss_awaken_sfx.play()
+	if boss_flash_rect != null:
+		boss_flash_rect.color = Color(1.0, 0.90, 0.38, 0.65)
+		var flash_tw: Tween = create_tween()
+		flash_tw.tween_property(boss_flash_rect, "color:a", 0.0, 0.55)
+	if hud != null:
+		hud.show_stage_banner("VÍCTOR CHÁVARRI DESCENDS!", 3.2, Color(1.0, 0.92, 0.32, 1.0))
 
 
 func _on_stage_timer_expired() -> void:

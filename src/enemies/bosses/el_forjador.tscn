@@ -1,0 +1,100 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://src/enemies/bosses/el_forjador.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bosses/el_forjador/idle.png" id="2_idle"]
+[ext_resource type="Script" path="res://src/core/health_component.gd" id="3_hp"]
+[ext_resource type="Script" path="res://src/core/hurtbox.gd" id="4_hurt"]
+[ext_resource type="Script" path="res://src/core/hitbox.gd" id="5_hit"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
+size = Vector2(72, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
+size = Vector2(88, 44)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
+size = Vector2(126, 76)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_slam"]
+size = Vector2(270, 124)
+
+[node name="ElForjador" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_script")
+enemy_id = &"el_forjador"
+uses_melee_slots = false
+melee_engage_dx = 116.0
+melee_engage_dy = 42.0
+base_move_speed = 175.0
+boss_display_name = "EL FORJADOR"
+boss_scale = Vector2(1.56, 1.56)
+
+[node name="GroundShadow" type="Polygon2D" parent="."]
+scale = Vector2(0.88, 0.82)
+color = Color(0.0705882, 0.054902, 0.109804, 0.45)
+polygon = PackedVector2Array(-56, -12, 56, -12, 66, 0, 56, 12, -56, 12, -66, 0)
+
+[node name="VisualPivot" type="Node2D" parent="."]
+
+[node name="Sprite2D" type="Sprite2D" parent="VisualPivot"]
+texture_filter = 1
+scale = Vector2(1.56, 1.56)
+texture = ExtResource("2_idle")
+centered = false
+offset = Vector2(-96, -192)
+hframes = 9
+vframes = 1
+
+[node name="HpBarBg" type="ColorRect" parent="VisualPivot"]
+offset_left = -48.0
+offset_top = -274.0
+offset_right = 48.0
+offset_bottom = -258.0
+color = Color(0.1, 0.1, 0.1, 0.85)
+
+[node name="HpBarFill" type="ColorRect" parent="VisualPivot/HpBarBg"]
+offset_right = 96.0
+offset_bottom = 16.0
+color = Color(1, 0.68, 0.16, 1)
+
+[node name="GroundHitboxes" type="Node2D" parent="."]
+
+[node name="MeleeHitbox" type="Area2D" parent="GroundHitboxes"]
+position = Vector2(78, 0)
+collision_layer = 32
+collision_mask = 16
+script = ExtResource("5_hit")
+team = &"enemy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GroundHitboxes/MeleeHitbox"]
+shape = SubResource("RectangleShape2D_melee")
+disabled = true
+
+[node name="SlamHitbox" type="Area2D" parent="GroundHitboxes"]
+position = Vector2(28, 0)
+collision_layer = 32
+collision_mask = 16
+script = ExtResource("5_hit")
+team = &"enemy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="GroundHitboxes/SlamHitbox"]
+shape = SubResource("RectangleShape2D_slam")
+disabled = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_body")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("3_hp")
+max_hp = 340
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("4_hurt")
+team = &"enemy"
+body_height = 258.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("RectangleShape2D_hurt")
