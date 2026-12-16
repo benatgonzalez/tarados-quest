@@ -75,6 +75,20 @@ func bind_hero(hero: Node, slot_index: int = 0) -> void:
 	var idx: int = clampi(slot_index, 0, MAX_SLOTS - 1)
 	if idx >= _slots.size():
 		return
+	var prev_hero: Node = _heroes[idx]
+	if prev_hero != null and is_instance_valid(prev_hero) and prev_hero != hero:
+		var prev_hp: HealthComponent = prev_hero.get("health") as HealthComponent
+		if prev_hp != null and prev_hp.health_changed.is_connected(_on_health_changed.bind(idx)):
+			prev_hp.health_changed.disconnect(_on_health_changed.bind(idx))
+		var prev_mp: ManaComponent = prev_hero.get("mana") as ManaComponent
+		if prev_mp != null and prev_mp.mana_changed.is_connected(_on_mana_changed.bind(idx)):
+			prev_mp.mana_changed.disconnect(_on_mana_changed.bind(idx))
+		if prev_hero.has_signal("armor_level_changed"):
+			var prev_armor_cb: Callable = _on_armor_level_changed.bind(idx)
+			if prev_hero.is_connected("armor_level_changed", prev_armor_cb):
+				prev_hero.disconnect("armor_level_changed", prev_armor_cb)
+		if prev_hero.has_signal("status_popup") and prev_hero.is_connected("status_popup", _on_status_popup):
+			prev_hero.disconnect("status_popup", _on_status_popup)
 	_heroes[idx] = hero
 	if hero == null:
 		_set_slot_unbound(idx)

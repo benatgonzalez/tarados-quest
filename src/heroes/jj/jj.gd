@@ -1,0 +1,1067 @@
+class_name JjHero
+extends FighterBase
+
+## Playable Hero: JJ (Barbarian) — ~360 px Hi-Bit CPS-1 sprite (192x192 cells @ 2.25x scale),
+## highest Might guard-breaker, 0-Mana heavy axe combos, Herbal Tea craving (+15% HP & +15% MP),
+## Lv.0-Lv.3 armor evolution ("The Hair Transplant" Overcharge), and Nordic Rage Rampage Ultimate.
+
+signal armor_level_changed(level: int, overcharge_remaining: float)
+signal status_popup(text: String, color: Color)
+signal duo_callout_started(hero: FighterBase, world_pos: Vector2)
+signal duo_callout_ended(hero: FighterBase)
+
+enum State {
+	INTRO,
+	IDLE,
+	MOVE,
+	DASH,
+	CHARGING,
+	ATTACK,
+	AIR_ATTACK,
+	SPECIAL,
+	ULTIMATE,
+	DUO_CALLOUT,
+	HITSTUN,
+	KNOCKDOWN,
+	VICTORY,
+}
+
+const IDLE_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_idle.png")
+const WALK_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_walk.png")
+const ATTACK_1_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_attack_1.png")
+const ATTACK_2_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_attack_2.png")
+const ATTACK_3_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_attack_3.png")
+const SPECIAL_35_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_special_35.png")
+const ULTIMATE_SOLO_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_ultimate_solo.png")
+const JUMP_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_jump.png")
+const HURT_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_hurt.png")
+const KNOCKDOWN_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_knockdown.png")
+const VICTORY_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_victory.png")
+
+const SPRITE_BASE_SCALE: Vector2 = Vector2(2.25, 2.25)
+const SPRITE_BASE_OFFSET: Vector2 = Vector2(-96, -192)
+
+const IDLE_PERSONALITY_DELAY: float = 3.0
+const HOLD_ATTACK_THRESHOLD: float = 0.50
+const CHARGE_ENTER_DELAY: float = 0.12
+const DOUBLE_TAP_WINDOW: float = 0.25
+const DASH_DURATION: float = 0.24
+const DASH_SPEED_MULT: float = 1.60
+const JUMP_ATTACK_WINDOW: float = 0.08
+const DUO_HOLD_THRESHOLD: float = 0.35
+
+const SPECIAL_MANA_COST: float = 35.0
+const ULTIMATE_MANA_COST: float = 100.0
+
+const ARMOR_TINTS: Array[Color] = [
+	Color(1.0, 1.0, 1.0, 1.0),
+	Color(1.06, 0.98, 0.96, 1.0),
+	Color(1.12, 0.94, 0.90, 1.0),
+	Color(1.22, 0.88, 0.84, 1.0),
+]
+
+@export var player_index: int = 0
+@export var hero_id: StringName = &"jj"
+@export var stats: HeroStats = preload("res://data/heroes/jj_stats.tres")
+@export var portrait_texture: Texture2D = preload("res://assets/sprites/heroes/jj/portrait.png")
+@export var play_intro_on_ready: bool = true
+@export var overcharge_duration: float = 22.0
+
+var state: State = State.IDLE
+var armor_level: int = 0
+var overcharge_timer: float = 0.0
+
+var _state_timer: float = 0.0
+var _idle_timer: float = 0.0
+var _playing_idle_personality: bool = false
+var _combo_step: int = 0
+var _combo_buffered: bool = false
+var _combo_reset_timer: float = 0.0
+var _attack_hold_time: float = 0.0
+var _is_holding_attack: bool = false
+var _is_holding_power: bool = false
+var _power_hold_time: float = 0.0
+var _jump_window_timer: float = 0.0
+var _hitbox_active_window: float = 0.0
+var _active_hitbox: Hitbox = null
+var _pending_hitbox: Hitbox = null
+var _pending_attack_data: AttackData = null
+var _pending_hitbox_window: float = 0.0
+var _pending_strike_timer: float = 0.0
+var _pending_show_whirlwind: bool = false
+var _pending_heavy_shake: bool = false
+var _ult_rampage_pending: bool = false
+var _ult_rampage_timer: float = 0.0
+var _craving_timer: float = 0.0
+var _vfx_pulse_timer: float = 0.0
+var _squash_scale: Vector2 = Vector2.ONE
+var _base_sprite_scale: Vector2 = SPRITE_BASE_SCALE
+var _attack_lunge_vel: float = 0.0
+var _is_diving_slam: bool = false
+
+var _last_tap_dir: int = 0
+var _last_tap_timer: float = 0.0
+var _prev_move_x: int = 0
+
+var _atk_nordic_hack: AttackData
+var _atk_pommel_smash: AttackData
+var _atk_jarls_execution: AttackData
+var _atk_schedule_breaker: AttackData
+var _atk_shoulder_cleave: AttackData
+var _atk_diving_slam: AttackData
+var _atk_skyrim_uppercut: AttackData
+var _atk_dragon_shout: AttackData
+var _atk_nordic_rampage: AttackData
+
+@onready var sprite: Sprite2D = $VisualPivot/Sprite2D
+@onready var overcharge_aura: Node2D = $VisualPivot/OverchargeAura
+@onready var hair_transplant_overlay: Node2D = $VisualPivot/HairTransplantOverlay
+@onready var duo_rune_circle: Node2D = $VisualPivot/DuoRuneCircle
+@onready var whirlwind_ring: Polygon2D = $VisualPivot/WhirlwindRing
+@onready var craving_emote: Label = $CravingEmote
+@onready var anim_player: AnimationPlayer = $AnimationPlayer
+@onready var mana: ManaComponent = $ManaComponent
+@onready var melee_hitbox: Hitbox = $GroundHitboxes/MeleeHitbox
+@onready var special_hitbox: Hitbox = $GroundHitboxes/SpecialHitbox
+
+
+func _ready() -> void:
+	super._ready()
+	add_to_group("players")
+	use_procedural_weapon_smear = true
+	if stats != null:
+		hero_id = stats.hero_id
+		overcharge_duration = stats.overcharge_duration
+	_init_attacks()
+
+	if hurtbox != null:
+		hurtbox.hit_received.connect(_on_hurtbox_hit_received)
+	if health != null:
+		health.died.connect(_on_health_died)
+	if melee_hitbox != null:
+		melee_hitbox.hit_landed.connect(_on_hitbox_hit_landed)
+	if special_hitbox != null:
+		special_hitbox.hit_landed.connect(_on_hitbox_hit_landed)
+
+	apply_armor_level(armor_level)
+	if play_intro_on_ready:
+		play_intro()
+	else:
+		state = State.IDLE
+		_play_anim("idle")
+
+
+func _init_attacks() -> void:
+	# Damage baselines from docs/characters/jj.md (Stage 1 grunt = 100 HP, Might 5->6->7->9)
+	_atk_nordic_hack = _make_attack(&"nordic_hack", 18, Vector2(240.0, 0.0), 0.24, 5, 64.0, 8.0, false, false)
+	_atk_pommel_smash = _make_attack(&"pommel_smash", 22, Vector2(210.0, 0.0), 0.36, 6, 64.0, 9.0, false, false)
+	_atk_jarls_execution = _make_attack(&"jarls_execution", 32, Vector2(540.0, 620.0), 0.40, 8, 72.0, 12.0, false, true)
+	_atk_schedule_breaker = _make_attack(&"schedule_breaker", 44, Vector2(620.0, 560.0), 0.44, 9, 76.0, 14.0, true, true)
+	_atk_shoulder_cleave = _make_attack(&"shoulder_check_cleave", 26, Vector2(440.0, 320.0), 0.30, 6, 64.0, 10.0, false, false)
+	_atk_diving_slam = _make_attack(&"diving_axe_slam", 24, Vector2(360.0, 260.0), 0.28, 6, 72.0, 10.0, false, true, -72.0, 280.0)
+	_atk_skyrim_uppercut = _make_attack(&"skyrim_uppercut", 22, Vector2(300.0, 740.0), 0.32, 6, 64.0, 10.0, false, false, -48.0, 340.0)
+	_atk_dragon_shout = _make_attack(&"dragon_shout_whirlwind", 38, Vector2(720.0, 640.0), 0.42, 7, 132.0, 0.0, false, true)
+	_atk_nordic_rampage = _make_attack(&"nordic_rage_rampage", 130, Vector2(860.0, 780.0), 0.60, 10, 3996.0, 0.0, true, true)
+
+
+func _make_attack(
+	atk_name: StringName,
+	dmg: int,
+	kb: Vector2,
+	stun: float,
+	stop_frames: int,
+	z_tol: float,
+	mp_gain: float,
+	guard_break: bool,
+	knockdown: bool,
+	z_min: float = 0.0,
+	z_max: float = 480.0
+) -> AttackData:
+	var data: AttackData = AttackData.new()
+	data.attack_name = atk_name
+	data.damage = dmg
+	data.knockback = kb
+	data.hitstun = stun
+	data.hitstop_frames = stop_frames
+	data.z_tolerance = z_tol
+	data.mana_gain = mp_gain
+	data.is_guard_break = guard_break
+	data.causes_knockdown = knockdown
+	data.z_height_min = z_min
+	data.z_height_max = z_max
+	return data
+
+
+func _physics_process(delta: float) -> void:
+	_tick_overcharge(delta)
+	_tick_craving_emote(delta)
+	if tick_common_timers(delta):
+		return
+
+	if _last_tap_timer > 0.0:
+		_last_tap_timer = maxf(0.0, _last_tap_timer - delta)
+	if _jump_window_timer > 0.0:
+		_jump_window_timer = maxf(0.0, _jump_window_timer - delta)
+	if _combo_reset_timer > 0.0:
+		_combo_reset_timer = maxf(0.0, _combo_reset_timer - delta)
+		if _combo_reset_timer <= 0.0 and state != State.ATTACK:
+			_combo_step = 0
+
+	if _pending_hitbox != null:
+		_pending_strike_timer -= delta
+		if _pending_strike_timer <= 0.0:
+			_fire_pending_hitbox()
+
+	if _hitbox_active_window > 0.0:
+		_hitbox_active_window = maxf(0.0, _hitbox_active_window - delta)
+		if _hitbox_active_window <= 0.0:
+			_end_active_hitbox()
+
+	if _ult_rampage_pending:
+		_ult_rampage_timer -= delta
+		if _ult_rampage_timer <= 0.0:
+			_execute_nordic_rampage_impact()
+
+	if state == State.INTRO:
+		_state_timer -= delta
+		if _state_timer <= 0.0:
+			state = State.IDLE
+			_play_anim("idle")
+		_sync_vfx(delta)
+		return
+
+	if state == State.VICTORY:
+		velocity = Vector2.ZERO
+		_sync_vfx(delta)
+		return
+
+	var move_vec: Vector2 = InputRouter.get_move_vector(player_index)
+	var atk_just_pressed: bool = InputRouter.is_action_just_pressed(player_index, "attack")
+	var atk_pressed: bool = InputRouter.is_action_pressed(player_index, "attack")
+	var atk_just_released: bool = InputRouter.is_action_just_released(player_index, "attack")
+	var jump_just_pressed: bool = InputRouter.is_action_just_pressed(player_index, "jump")
+	var power_just_pressed: bool = InputRouter.is_action_just_pressed(player_index, "power")
+	var power_pressed: bool = InputRouter.is_action_pressed(player_index, "power")
+	var power_just_released: bool = InputRouter.is_action_just_released(player_index, "power")
+
+	if _handle_power_input(delta, power_just_pressed, power_pressed, power_just_released):
+		move_and_slide()
+		clamp_to_walkbox()
+		update_jump_physics(delta)
+		_sync_vfx(delta)
+		return
+
+	match state:
+		State.IDLE, State.MOVE:
+			_handle_free_state(delta, move_vec, atk_just_pressed, atk_pressed, atk_just_released, jump_just_pressed)
+		State.DASH:
+			_handle_dash_state(delta, atk_just_pressed, jump_just_pressed)
+		State.CHARGING:
+			_handle_charging_state(delta, atk_pressed, atk_just_released)
+		State.ATTACK:
+			_handle_attack_state(delta, atk_just_pressed)
+		State.AIR_ATTACK:
+			_handle_air_attack_state(delta, move_vec)
+		State.SPECIAL, State.ULTIMATE:
+			_handle_power_state(delta)
+		State.DUO_CALLOUT:
+			velocity = Vector2.ZERO
+			if not power_pressed or power_just_released:
+				end_duo_callout()
+		State.HITSTUN:
+			_handle_hitstun_state(delta)
+		State.KNOCKDOWN:
+			_handle_knockdown_state(delta)
+
+	move_and_slide()
+	clamp_to_walkbox()
+	update_jump_physics(delta)
+	_sync_vfx(delta)
+
+
+func _handle_power_input(
+	delta: float,
+	power_just_pressed: bool,
+	power_pressed: bool,
+	power_just_released: bool
+) -> bool:
+	if state in [State.HITSTUN, State.KNOCKDOWN, State.SPECIAL, State.ULTIMATE]:
+		_is_holding_power = false
+		return false
+
+	if state == State.DUO_CALLOUT:
+		return false
+
+	if power_just_pressed and mana != null:
+		if mana.can_spend(ULTIMATE_MANA_COST):
+			_is_holding_power = true
+			_power_hold_time = 0.0
+			return false
+		elif mana.can_spend(SPECIAL_MANA_COST):
+			return trigger_special()
+
+	if _is_holding_power:
+		if power_pressed:
+			_power_hold_time += delta
+			if _power_hold_time >= DUO_HOLD_THRESHOLD:
+				_is_holding_power = false
+				start_duo_callout()
+				return true
+		if power_just_released or not power_pressed:
+			_is_holding_power = false
+			if mana != null and mana.can_spend(ULTIMATE_MANA_COST):
+				return trigger_ultimate()
+	return false
+
+
+func _handle_free_state(
+	delta: float,
+	move_vec: Vector2,
+	atk_just_pressed: bool,
+	atk_pressed: bool,
+	atk_just_released: bool,
+	jump_just_pressed: bool
+) -> void:
+	var has_any_input: bool = move_vec.length() > 0.05 or atk_just_pressed or atk_pressed or jump_just_pressed
+	if has_any_input:
+		_idle_timer = 0.0
+		_playing_idle_personality = false
+
+	apply_ground_movement(move_vec, 1.0)
+	if absf(move_vec.x) > 0.1:
+		set_facing(move_vec.x)
+
+	var cur_x_dir: int = 0
+	if move_vec.x > 0.5:
+		cur_x_dir = 1
+	elif move_vec.x < -0.5:
+		cur_x_dir = -1
+
+	if cur_x_dir != 0 and _prev_move_x == 0 and is_grounded():
+		if _last_tap_dir == cur_x_dir and _last_tap_timer > 0.0:
+			_start_dash(cur_x_dir)
+			_prev_move_x = cur_x_dir
+			return
+		_last_tap_dir = cur_x_dir
+		_last_tap_timer = DOUBLE_TAP_WINDOW
+	_prev_move_x = cur_x_dir
+
+	if jump_just_pressed and is_grounded():
+		if atk_just_pressed:
+			perform_anti_air_attack()
+			return
+		if jump():
+			_apply_squash(Vector2(0.88, 1.14))
+		_jump_window_timer = JUMP_ATTACK_WINDOW
+
+	if not is_grounded():
+		if atk_just_pressed:
+			if _jump_window_timer > 0.0 and z_height < 64.0:
+				perform_anti_air_attack()
+			else:
+				perform_air_attack()
+			return
+		state = State.MOVE
+		_play_anim("jump_rise" if z_velocity > 0.0 else "jump_fall")
+		return
+
+	if atk_just_pressed:
+		_is_holding_attack = true
+		_attack_hold_time = 0.0
+
+	if _is_holding_attack:
+		if atk_pressed:
+			_attack_hold_time += delta
+			if _attack_hold_time >= CHARGE_ENTER_DELAY:
+				state = State.CHARGING
+				velocity = Vector2.ZERO
+				_play_anim("attack_hold_charge")
+				return
+		if atk_just_released or not atk_pressed:
+			_is_holding_attack = false
+			perform_combo_step(0)
+			return
+
+	if move_vec.length() > 0.05:
+		state = State.MOVE
+		_play_anim("walk")
+	else:
+		state = State.IDLE
+		_idle_timer += delta
+		if _idle_timer >= IDLE_PERSONALITY_DELAY:
+			if not _playing_idle_personality:
+				_playing_idle_personality = true
+				_play_anim("idle_personality")
+		elif not _playing_idle_personality:
+			_play_anim("idle")
+
+
+func _start_dash(dir_x: int) -> void:
+	state = State.DASH
+	_idle_timer = 0.0
+	_playing_idle_personality = false
+	_state_timer = DASH_DURATION
+	set_facing(float(dir_x))
+	apply_ground_movement(Vector2(float(dir_x), 0.0), DASH_SPEED_MULT)
+	_play_anim("dash")
+
+
+func _handle_dash_state(delta: float, atk_just_pressed: bool, jump_just_pressed: bool) -> void:
+	_state_timer -= delta
+	if jump_just_pressed and is_grounded():
+		if jump():
+			_apply_squash(Vector2(0.88, 1.14))
+		state = State.MOVE
+		return
+	if atk_just_pressed:
+		perform_dash_attack()
+		return
+	if _state_timer <= 0.0:
+		state = State.IDLE
+		velocity = Vector2.ZERO
+
+
+func _handle_charging_state(delta: float, atk_pressed: bool, atk_just_released: bool) -> void:
+	velocity = Vector2.ZERO
+	if atk_pressed:
+		_attack_hold_time += delta
+		if sprite != null and _attack_hold_time >= 0.20:
+			var is_ready: bool = _attack_hold_time >= HOLD_ATTACK_THRESHOLD
+			var amp_x: float = 5.0 if is_ready else 2.0
+			var amp_y: float = 2.0 if is_ready else 1.0
+			sprite.position = Vector2(
+				sin(_attack_hold_time * 92.0) * amp_x,
+				cos(_attack_hold_time * 116.0) * amp_y
+			).round()
+	if atk_just_released or not atk_pressed:
+		_is_holding_attack = false
+		if sprite != null:
+			sprite.position = Vector2.ZERO
+		if _attack_hold_time >= HOLD_ATTACK_THRESHOLD:
+			perform_hold_attack()
+		else:
+			perform_combo_step(0)
+
+
+func _handle_attack_state(delta: float, atk_just_pressed: bool) -> void:
+	velocity = Vector2(_attack_lunge_vel, 0.0)
+	_attack_lunge_vel = move_toward(_attack_lunge_vel, 0.0, 1750.0 * delta)
+	_state_timer -= delta
+	if atk_just_pressed and _combo_step < 2:
+		_combo_buffered = true
+	if _state_timer <= 0.0:
+		_end_active_hitbox()
+		if _combo_buffered and _combo_step < 2:
+			_combo_buffered = false
+			perform_combo_step(_combo_step + 1)
+		else:
+			_combo_buffered = false
+			_combo_reset_timer = 0.40
+			_attack_lunge_vel = 0.0
+			velocity = Vector2.ZERO
+			state = State.IDLE
+
+
+func _handle_air_attack_state(delta: float, move_vec: Vector2) -> void:
+	apply_ground_movement(move_vec, 0.9)
+	_state_timer -= delta
+	if is_grounded() or _state_timer <= 0.0:
+		_end_active_hitbox()
+		state = State.IDLE
+
+
+func _handle_power_state(delta: float) -> void:
+	velocity = Vector2(_attack_lunge_vel, 0.0)
+	_attack_lunge_vel = move_toward(_attack_lunge_vel, 0.0, 1400.0 * delta)
+	_state_timer -= delta
+	if _state_timer <= 0.0:
+		_end_active_hitbox()
+		_attack_lunge_vel = 0.0
+		velocity = Vector2.ZERO
+		state = State.IDLE
+
+
+func _handle_hitstun_state(delta: float) -> void:
+	velocity = knockback_velocity
+	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 1680.0 * delta)
+	hitstun_timer -= delta
+	if hitstun_timer <= 0.0:
+		state = State.IDLE
+		velocity = Vector2.ZERO
+
+
+func _handle_knockdown_state(delta: float) -> void:
+	velocity = knockback_velocity
+	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 1120.0 * delta)
+	if is_grounded():
+		knockdown_timer -= delta
+		if knockdown_timer <= 0.24:
+			_play_anim("getup")
+		if knockdown_timer <= 0.0:
+			is_knocked_down = false
+			invuln_timer = 0.5
+			state = State.IDLE
+
+
+# ---------------------------------------------------------------------------
+# Moveset Implementations (10/10 Moves from docs/characters/jj.md)
+# ---------------------------------------------------------------------------
+
+func perform_combo_step(step: int) -> void:
+	_combo_step = clampi(step, 0, 2)
+	_combo_buffered = false
+	_is_holding_attack = false
+	_idle_timer = 0.0
+	_playing_idle_personality = false
+	state = State.ATTACK
+	velocity = Vector2.ZERO
+
+	var spd: float = stats.get_combo_speed_mult(armor_level) if stats != null else 1.0
+	match _combo_step:
+		0:
+			# Nordic Hack — heavy horizontal axe chop
+			_state_timer = 0.30 / spd
+			_attack_lunge_vel = float(facing) * 180.0
+			_play_anim("attack_1")
+			_activate_hitbox_scaled(melee_hitbox, _atk_nordic_hack, 0.111, 0.12, 0.14)
+		1:
+			# Pommel Smash — iron axe haft thrust (high stun)
+			_state_timer = 0.32 / spd
+			_attack_lunge_vel = float(facing) * 260.0
+			_play_anim("attack_2")
+			_activate_hitbox_scaled(melee_hitbox, _atk_pommel_smash, 0.111, 0.13, 0.10)
+		2:
+			# Jarl's Execution — massive two-handed overhead slam (knockdown)
+			_state_timer = 0.44 / spd
+			_attack_lunge_vel = float(facing) * 220.0
+			_play_anim("attack_3")
+			_activate_hitbox_scaled(melee_hitbox, _atk_jarls_execution, 0.111, 0.16, 0.18, false, true)
+
+
+func perform_hold_attack() -> void:
+	# Schedule Breaker — Guard Break downward cleave
+	_is_holding_attack = false
+	_combo_step = 0
+	_idle_timer = 0.0
+	_playing_idle_personality = false
+	state = State.ATTACK
+	_state_timer = 0.44
+	_attack_lunge_vel = float(facing) * 320.0
+	velocity = Vector2(_attack_lunge_vel, 0.0)
+	_play_anim("attack_hold_release")
+	_activate_hitbox_scaled(melee_hitbox, _atk_schedule_breaker, 0.111, 0.18, 0.14, false, true)
+	status_popup.emit("SCHEDULE BREAKER!", Color(1.0, 0.42, 0.25))
+
+
+func perform_dash_attack() -> void:
+	# Shoulder-Check Cleave
+	_is_holding_attack = false
+	_combo_step = 0
+	_idle_timer = 0.0
+	state = State.ATTACK
+	_state_timer = 0.32
+	_attack_lunge_vel = float(facing) * (stats.get_move_speed(armor_level) if stats != null else 412.0) * 1.55
+	velocity = Vector2(_attack_lunge_vel, 0.0)
+	_play_anim("attack_dash")
+	_activate_hitbox_scaled(melee_hitbox, _atk_shoulder_cleave, 0.111, 0.16, 0.08)
+
+
+func perform_air_attack() -> void:
+	# Diving Axe Slam
+	_is_holding_attack = false
+	_idle_timer = 0.0
+	_is_diving_slam = true
+	state = State.AIR_ATTACK
+	_state_timer = 0.34
+	z_velocity = minf(z_velocity, -860.0)
+	_play_anim("attack_air")
+	_activate_hitbox_scaled(melee_hitbox, _atk_diving_slam, 0.111, 0.22, 0.06, false, true)
+
+
+func perform_anti_air_attack() -> void:
+	# Skyrim Uppercut
+	_is_holding_attack = false
+	_idle_timer = 0.0
+	_is_diving_slam = false
+	state = State.AIR_ATTACK
+	_state_timer = 0.32
+	z_velocity = maxf(z_velocity, 740.0)
+	_apply_squash(Vector2(0.88, 1.16))
+	_play_anim("attack_anti_air")
+	_activate_hitbox_scaled(melee_hitbox, _atk_skyrim_uppercut, 0.111, 0.18, 0.08)
+
+
+func trigger_special() -> bool:
+	# Dragon Shout Whirlwind (35% Mana) — 360° knockback + i-frames
+	if mana == null or not mana.spend(SPECIAL_MANA_COST):
+		return false
+	_end_active_hitbox()
+	_is_holding_attack = false
+	_idle_timer = 0.0
+	state = State.SPECIAL
+	_state_timer = 0.56
+	_attack_lunge_vel = 0.0
+	invuln_timer = maxf(invuln_timer, 0.62)
+	_play_anim("special_35")
+	status_popup.emit("FUS RO! WHIRLWIND!", Color(1.0, 0.35, 0.25))
+	return true
+
+
+func trigger_whirlwind_impact() -> void:
+	_activate_hitbox_scaled(special_hitbox, _atk_dragon_shout, 0.111, 0.24, 0.0, true, true)
+	_apply_squash(Vector2(1.18, 0.86))
+	HitstopManager.add_shake(0.38)
+	if get_parent() != null:
+		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 140.0, -140.0), true)
+		HitSpark.spawn(get_parent(), global_position + Vector2(-float(facing) * 140.0, -140.0), true)
+
+
+func trigger_ultimate() -> bool:
+	# Nordic Rage Rampage (100% Mana) — Freeze-frame sundial snap + crimson whirlwind screen-clearer
+	if mana == null or not mana.spend(ULTIMATE_MANA_COST):
+		return false
+	_end_active_hitbox()
+	_is_holding_attack = false
+	_idle_timer = 0.0
+	state = State.ULTIMATE
+	_state_timer = 0.78
+	_attack_lunge_vel = float(facing) * 480.0
+	invuln_timer = maxf(invuln_timer, 1.10)
+	_ult_rampage_pending = false
+	_ult_rampage_timer = 0.0
+	_play_anim("ultimate_solo")
+	status_popup.emit("NORDIC RAGE RAMPAGE!", Color(1.0, 0.24, 0.22))
+	return true
+
+
+func trigger_rampage_flash() -> void:
+	HitstopManager.trigger_global_freeze(8)
+	HitstopManager.add_shake(0.45)
+	_apply_squash(Vector2(0.90, 1.14))
+	if whirlwind_ring != null:
+		whirlwind_ring.visible = true
+	if get_parent() != null:
+		HitSpark.spawn(get_parent(), global_position + Vector2(0.0, -240.0), true)
+	_ult_rampage_pending = true
+	_ult_rampage_timer = 0.18
+
+
+func _execute_nordic_rampage_impact() -> void:
+	if not _ult_rampage_pending:
+		return
+	_ult_rampage_pending = false
+
+	var ult_data: AttackData = _build_scaled_attack(_atk_nordic_rampage, 0.085)
+	HitstopManager.add_shake(0.75)
+	_apply_squash(Vector2(1.22, 0.84))
+
+	if get_tree() != null:
+		for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+			if not is_instance_valid(enemy):
+				continue
+			if get_parent() != null and enemy is Node2D:
+				HitSpark.spawn(get_parent(), (enemy as Node2D).global_position + Vector2(0.0, -140.0), true)
+			var enemy_hurtbox: Hurtbox = enemy.get_node_or_null("Hurtbox") as Hurtbox
+			if enemy_hurtbox != null:
+				enemy_hurtbox.invulnerable = false
+				enemy_hurtbox.receive_hit(special_hitbox, ult_data)
+			elif enemy is FighterBase:
+				var fb: FighterBase = enemy as FighterBase
+				if fb.health != null:
+					fb.health.take_damage(ult_data.damage)
+
+	status_popup.emit("WE ARE BEHIND SCHEDULE!!", Color(1.0, 0.28, 0.24))
+
+
+func start_duo_callout() -> void:
+	if state == State.DUO_CALLOUT:
+		return
+	_end_active_hitbox()
+	_is_holding_attack = false
+	_idle_timer = 0.0
+	state = State.DUO_CALLOUT
+	velocity = Vector2.ZERO
+	_play_anim("duo_callout")
+	if duo_rune_circle != null:
+		duo_rune_circle.visible = true
+	duo_callout_started.emit(self, global_position)
+	status_popup.emit("DUO CALL-OUT! HURRY UP!", Color(1.0, 0.32, 0.26))
+
+
+func end_duo_callout() -> void:
+	if duo_rune_circle != null:
+		duo_rune_circle.visible = false
+	if state == State.DUO_CALLOUT:
+		state = State.IDLE
+		_play_anim("idle")
+	duo_callout_ended.emit(self)
+
+
+# ---------------------------------------------------------------------------
+# Personality Loops (Intro / Idle 3s / Victory)
+# ---------------------------------------------------------------------------
+
+func play_intro() -> void:
+	state = State.INTRO
+	_state_timer = 0.72
+	_idle_timer = 0.0
+	_playing_idle_personality = false
+	_play_anim("intro")
+	status_popup.emit("WE'RE BEHIND SCHEDULE!", Color(1.0, 0.55, 0.35))
+
+
+func play_victory() -> void:
+	_end_active_hitbox()
+	state = State.VICTORY
+	velocity = Vector2.ZERO
+	_play_anim("victory")
+	status_popup.emit("NEXT STAGE, MOVE IT!", Color(1.0, 0.78, 0.32))
+
+
+# ---------------------------------------------------------------------------
+# Armor Progression (Lv. 0 -> Lv. 3 "The Hair Transplant") & Herbal Tea Craving
+# ---------------------------------------------------------------------------
+
+func apply_armor_level(new_level: int) -> void:
+	armor_level = clampi(new_level, 0, 3)
+	var active_anim: StringName = StringName(anim_player.current_animation) if anim_player != null else &"idle"
+	_apply_sprite_sheet_for_anim(active_anim)
+	if sprite != null and armor_level < ARMOR_TINTS.size():
+		sprite.modulate = ARMOR_TINTS[armor_level]
+	if stats != null:
+		move_speed_x = stats.get_move_speed(armor_level)
+		if mana != null:
+			mana.arcana_stat = stats.get_arcana(armor_level)
+		if health != null:
+			var prev_max: int = health.max_hp
+			var new_max: int = stats.get_max_hp(armor_level)
+			health.max_hp = new_max
+			if new_max > prev_max:
+				health.current_hp = mini(new_max, health.current_hp + (new_max - prev_max))
+			else:
+				health.current_hp = mini(new_max, health.current_hp)
+			health.health_changed.emit(health.current_hp, health.max_hp)
+	if overcharge_aura != null:
+		overcharge_aura.visible = (armor_level == 3)
+	if hair_transplant_overlay != null:
+		hair_transplant_overlay.visible = (armor_level == 3)
+	armor_level_changed.emit(armor_level, overcharge_timer)
+
+
+func collect_relic() -> void:
+	if armor_level < 3:
+		apply_armor_level(armor_level + 1)
+	if armor_level == 3:
+		overcharge_timer = overcharge_duration
+		apply_armor_level(3)
+		status_popup.emit("LV.3 THE HAIR TRANSPLANT!!", Color(1.0, 0.28, 0.25))
+	else:
+		status_popup.emit("NORDIC ARMOR LV.%d!" % armor_level, Color(1.0, 0.62, 0.32))
+
+
+func collect_item(item: ItemData) -> bool:
+	if item == null or health == null or mana == null:
+		return false
+	if health.is_full() and mana.is_full():
+		return false
+
+	var hp_pct: float = item.hp_restore_pct
+	var mana_pct: float = item.mana_restore_pct
+	var is_craving: bool = (stats != null and item.id == stats.craving_item_id) or (hero_id in item.favorite_heroes)
+	if is_craving:
+		hp_pct += item.bonus_hp_pct
+		mana_pct += item.bonus_mana_pct
+		_show_craving_emote()
+
+	var hp_gain: int = health.heal_percent(hp_pct)
+	if mana_pct > 0.0:
+		mana.add_mana_percent(mana_pct)
+
+	if is_craving:
+		status_popup.emit(
+			"%s CRAVING! +%d%% HP / +%d%% MP" % [
+				item.display_name.to_upper(),
+				roundi(hp_pct * 100.0),
+				roundi(mana_pct * 100.0),
+			],
+			Color(0.55, 1.0, 0.62)
+		)
+	elif hp_gain > 0:
+		status_popup.emit("+%d HP (%s)" % [hp_gain, item.display_name], Color(0.4, 1.0, 0.45))
+	else:
+		status_popup.emit(item.display_name, Color(0.45, 0.85, 1.0))
+	return true
+
+
+func _show_craving_emote() -> void:
+	_craving_timer = 1.4
+	if craving_emote != null:
+		craving_emote.visible = true
+		craving_emote.position.y = -396.0
+
+
+func _tick_craving_emote(delta: float) -> void:
+	if _craving_timer <= 0.0:
+		return
+	_craving_timer = maxf(0.0, _craving_timer - delta)
+	if craving_emote != null:
+		craving_emote.position.y = -396.0 - (1.4 - _craving_timer) * 24.0
+		if _craving_timer <= 0.0:
+			craving_emote.visible = false
+
+
+func _tick_overcharge(delta: float) -> void:
+	if armor_level != 3:
+		return
+	overcharge_timer = maxf(0.0, overcharge_timer - delta)
+	armor_level_changed.emit(armor_level, overcharge_timer)
+	if overcharge_timer <= 0.0:
+		apply_armor_level(2)
+		status_popup.emit("HAIR TRANSPLANT ENDED -> LV.2", Color(0.92, 0.86, 0.82))
+
+
+# ---------------------------------------------------------------------------
+# Combat Helpers & Damage Scaling
+# ---------------------------------------------------------------------------
+
+func _build_scaled_attack(base_data: AttackData, per_point: float) -> AttackData:
+	var copy: AttackData = base_data.duplicate() as AttackData
+	if stats != null:
+		copy.damage = stats.scale_physical_damage(base_data.damage, armor_level, -1, per_point)
+	return copy
+
+
+func preview_scaled_damage(base_data: AttackData, per_point: float = 0.111) -> int:
+	return _build_scaled_attack(base_data, per_point).damage
+
+
+func trigger_weapon_smear(data: AttackData) -> void:
+	if not use_procedural_weapon_smear or weapon_smear == null or data == null:
+		return
+	if data.attack_name in [&"dragon_shout_whirlwind", &"nordic_rage_rampage"]:
+		return
+	var tint: Color = Color(0.92, 0.94, 0.98, 0.9)
+	var radius: float = 128.0
+	var offset: Vector2 = Vector2(78.0, -158.0)
+	if data.is_guard_break or armor_level == 3:
+		tint = Color(1.0, 0.28, 0.22, 0.95)
+		radius = 158.0
+		offset = Vector2(86.0, -162.0)
+	elif data.causes_knockdown:
+		tint = Color(1.0, 0.62, 0.24, 0.94)
+		radius = 152.0
+		offset = Vector2(84.0, -156.0)
+	var sweep_down: bool = data.attack_name != &"skyrim_uppercut" and data.attack_name != &"shoulder_check_cleave"
+	weapon_smear.call("play_smear", tint, radius, 0.13, offset, sweep_down)
+
+
+func _activate_hitbox_scaled(
+	box: Hitbox,
+	base_data: AttackData,
+	per_point: float,
+	active_window: float,
+	strike_delay: float = 0.0,
+	show_whirlwind: bool = false,
+	heavy_shake: bool = false
+) -> void:
+	if box == null or base_data == null:
+		return
+	var scaled: AttackData = _build_scaled_attack(base_data, per_point)
+	if strike_delay <= 0.0:
+		_pending_hitbox = null
+		_pending_attack_data = null
+		_active_hitbox = box
+		_hitbox_active_window = active_window
+		box.activate(scaled)
+		trigger_weapon_smear(scaled)
+		if show_whirlwind and whirlwind_ring != null:
+			whirlwind_ring.visible = true
+		if heavy_shake:
+			HitstopManager.add_shake(0.28)
+			spawn_ground_dust(true)
+	else:
+		_pending_hitbox = box
+		_pending_attack_data = scaled
+		_pending_hitbox_window = active_window
+		_pending_strike_timer = strike_delay
+		_pending_show_whirlwind = show_whirlwind
+		_pending_heavy_shake = heavy_shake
+
+
+func _fire_pending_hitbox() -> void:
+	var box: Hitbox = _pending_hitbox
+	var data: AttackData = _pending_attack_data
+	var win: float = _pending_hitbox_window
+	var show_whirlwind: bool = _pending_show_whirlwind
+	var heavy_shake: bool = _pending_heavy_shake
+	_pending_hitbox = null
+	_pending_attack_data = null
+	_pending_strike_timer = 0.0
+	_pending_show_whirlwind = false
+	_pending_heavy_shake = false
+	if box != null and data != null:
+		_active_hitbox = box
+		_hitbox_active_window = win
+		box.activate(data)
+		trigger_weapon_smear(data)
+		_apply_squash(Vector2(1.16, 0.86) if heavy_shake else Vector2(1.10, 0.92))
+		if show_whirlwind and whirlwind_ring != null:
+			whirlwind_ring.visible = true
+		if heavy_shake:
+			HitstopManager.add_shake(0.30)
+			spawn_ground_dust(true)
+
+
+func _end_active_hitbox() -> void:
+	_pending_hitbox = null
+	_pending_attack_data = null
+	_pending_strike_timer = 0.0
+	_pending_show_whirlwind = false
+	_pending_heavy_shake = false
+	if _active_hitbox != null:
+		_active_hitbox.deactivate()
+		_active_hitbox = null
+	if whirlwind_ring != null:
+		whirlwind_ring.visible = false
+
+
+func _on_hitbox_hit_landed(target_node: Node2D, data: AttackData) -> void:
+	if data.mana_gain > 0.0 and mana != null:
+		mana.add_mana(data.mana_gain, true)
+	var actors: Array = [self]
+	if target_node is FighterBase:
+		actors.append(target_node)
+	HitstopManager.trigger_hitstop(data.hitstop_frames, actors)
+
+
+func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void:
+	if state in [State.KNOCKDOWN, State.INTRO, State.VICTORY] or invuln_timer > 0.0:
+		return
+	_end_active_hitbox()
+	_attack_lunge_vel = 0.0
+	_is_holding_attack = false
+	_is_diving_slam = false
+	_apply_squash(Vector2(1.16, 0.86))
+	if state == State.DUO_CALLOUT:
+		end_duo_callout()
+	if health != null:
+		health.take_damage(data.damage)
+	if mana != null:
+		mana.add_mana(7.0, false)
+	trigger_hit_flash()
+
+	var dir_x: float = 1.0
+	if attacker_hitbox != null and attacker_hitbox.owner_fighter != null:
+		dir_x = 1.0 if global_position.x >= attacker_hitbox.owner_fighter.global_position.x else -1.0
+
+	if data.causes_knockdown or (health != null and health.is_dead()):
+		state = State.KNOCKDOWN
+		is_knocked_down = true
+		knockdown_timer = 0.68
+		knockback_velocity = Vector2(dir_x * data.knockback.x, 0.0)
+		z_velocity = maxf(480.0, data.knockback.y)
+		_play_anim("knockdown")
+	else:
+		state = State.HITSTUN
+		hitstun_timer = data.hitstun
+		knockback_velocity = Vector2(dir_x * data.knockback.x, 0.0)
+		_play_anim("hurt")
+
+
+func _on_health_died() -> void:
+	overcharge_timer = 0.0
+	apply_armor_level(0)
+	if health != null:
+		health.reset()
+	invuln_timer = 1.2
+	is_knocked_down = false
+	state = State.IDLE
+	_play_anim("idle")
+	status_popup.emit("KO -> LV.0!", Color(1.0, 0.35, 0.35))
+
+
+func on_landed() -> void:
+	super.on_landed()
+	if _is_diving_slam:
+		_is_diving_slam = false
+		spawn_ground_dust(true)
+		HitstopManager.add_shake(0.24)
+		_apply_squash(Vector2(1.22, 0.80))
+	else:
+		_apply_squash(Vector2(1.16, 0.86))
+	if state in [State.IDLE, State.MOVE]:
+		_play_anim("land")
+
+
+func _apply_sprite_sheet_for_anim(anim_name: StringName) -> void:
+	if sprite == null:
+		return
+	var tex: Texture2D = IDLE_STRIP_LV0
+	match anim_name:
+		&"idle", &"idle_personality", &"duo_callout":
+			tex = IDLE_STRIP_LV0
+		&"walk", &"dash", &"intro":
+			tex = WALK_STRIP_LV0
+		&"attack_1", &"attack_dash", &"attack_anti_air":
+			tex = ATTACK_1_STRIP_LV0
+		&"attack_2":
+			tex = ATTACK_2_STRIP_LV0
+		&"attack_3", &"attack_hold_charge", &"attack_hold_release", &"attack_air":
+			tex = ATTACK_3_STRIP_LV0
+		&"special_35":
+			tex = SPECIAL_35_STRIP_LV0
+		&"ultimate_solo":
+			tex = ULTIMATE_SOLO_STRIP_LV0
+		&"jump_rise", &"jump_fall", &"land":
+			tex = JUMP_STRIP_LV0
+		&"hurt":
+			tex = HURT_STRIP_LV0
+		&"knockdown", &"getup":
+			tex = KNOCKDOWN_STRIP_LV0
+		&"victory":
+			tex = VICTORY_STRIP_LV0
+		_:
+			tex = IDLE_STRIP_LV0
+
+	if sprite.texture != tex or sprite.hframes != 9 or sprite.vframes != 1 or sprite.offset != SPRITE_BASE_OFFSET or _base_sprite_scale != SPRITE_BASE_SCALE:
+		sprite.texture = tex
+		sprite.hframes = 9
+		sprite.vframes = 1
+		sprite.offset = SPRITE_BASE_OFFSET
+		_base_sprite_scale = SPRITE_BASE_SCALE
+		sprite.scale = _base_sprite_scale * _squash_scale
+		sprite.frame = 0
+
+
+func _apply_squash(target: Vector2) -> void:
+	_squash_scale = target
+	if sprite != null:
+		sprite.scale = _base_sprite_scale * _squash_scale
+
+
+func _play_anim(anim_name: StringName) -> void:
+	_apply_sprite_sheet_for_anim(anim_name)
+	if anim_player != null and anim_player.has_animation(anim_name):
+		if anim_player.current_animation != anim_name:
+			anim_player.play(anim_name)
+
+
+func _sync_vfx(delta: float) -> void:
+	if state != State.CHARGING and sprite != null and sprite.position != Vector2.ZERO:
+		sprite.position = Vector2.ZERO
+	if _squash_scale != Vector2.ONE:
+		_squash_scale = _squash_scale.lerp(Vector2.ONE, minf(1.0, 14.0 * delta))
+		if _squash_scale.distance_squared_to(Vector2.ONE) < 0.0001:
+			_squash_scale = Vector2.ONE
+		if sprite != null:
+			sprite.scale = _base_sprite_scale * _squash_scale
+	if duo_rune_circle != null and duo_rune_circle.visible:
+		duo_rune_circle.rotation += delta * 2.6
+	if whirlwind_ring != null and whirlwind_ring.visible:
+		whirlwind_ring.rotation += delta * 14.0
+	if overcharge_aura != null and overcharge_aura.visible:
+		_vfx_pulse_timer += delta
+		var pulse: float = 0.55 + 0.35 * sin(_vfx_pulse_timer * 8.5)
+		overcharge_aura.modulate = Color(1.0, 0.28, 0.22, pulse)
+		if hair_transplant_overlay != null:
+			hair_transplant_overlay.position.y = -342.0 + sin(_vfx_pulse_timer * 10.0) * 3.0

@@ -1,21 +1,35 @@
 class_name GreyboxStage
 extends Node2D
 
-## Phase 1 Greybox playground verifying 2.5D movement, y_sort, combat, barrel/coffee drops, and Ñat playtest controls.
+## Phase 1 Greybox playground verifying 2.5D movement, y_sort, combat, barrel/craving drops,
+## and live hero switching (Tab / F5: JJ <-> Ñat) with F1-F4 debug keys.
 
 const GRUNT_SCENE: PackedScene = preload("res://src/enemies/greybox_grunt.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://src/items/item_pickup.tscn")
 const COFFEE_ITEM: ItemData = preload("res://data/items/coffee.tres")
+const HERBAL_TEA_ITEM: ItemData = preload("res://data/items/herbal_tea.tres")
+const HERO_SCENES: Array[PackedScene] = [
+	preload("res://src/heroes/jj/jj.tscn"),
+	preload("res://src/heroes/nat/nat.tscn"),
+]
+
+var _active_hero_idx: int = 0
+var hero: FighterBase = null
 
 @onready var camera: Camera2D = $Camera2D
 @onready var actors: Node2D = $Actors
-@onready var hero: NatHero = $Actors/NatHero
 @onready var hud: GreyboxHUD = $GreyboxHUD
 
 
 func _ready() -> void:
 	if camera != null:
 		HitstopManager.register_camera(camera)
+	hero = actors.get_node_or_null("JjHero") as FighterBase
+	if hero == null:
+		hero = actors.get_node_or_null("NatHero") as FighterBase
+		_active_hero_idx = 1
+	else:
+		_active_hero_idx = 0
 	if hud != null and hero != null:
 		hud.bind_hero(hero)
 
@@ -34,36 +48,73 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif key_ev.physical_keycode == KEY_F3:
 		_set_zero_mana()
 	elif key_ev.physical_keycode == KEY_F4:
-		_spawn_grunt_and_coffee()
+		_spawn_grunt_and_craving()
+	elif key_ev.physical_keycode == KEY_F5 or key_ev.physical_keycode == KEY_TAB:
+		_switch_active_hero()
+
+
+func _switch_active_hero() -> void:
+	if actors == null or HERO_SCENES.is_empty():
+		return
+	var spawn_pos: Vector2 = hero.position if hero != null else Vector2(444.0, 804.0)
+	var old_facing: int = hero.facing if hero != null else 1
+	if hero != null and is_instance_valid(hero):
+		hero.queue_free()
+
+	_active_hero_idx = (_active_hero_idx + 1) % HERO_SCENES.size()
+	var next_hero: FighterBase = HERO_SCENES[_active_hero_idx].instantiate() as FighterBase
+	if next_hero == null:
+		return
+	next_hero.position = spawn_pos
+	next_hero.set("play_intro_on_ready", false)
+	actors.add_child(next_hero)
+	next_hero.set_facing(float(old_facing))
+	hero = next_hero
+	if hud != null:
+		hud.bind_hero(hero)
+	if hero.has_signal("status_popup"):
+		var label_name: String = String(hero.get("hero_id")).to_upper()
+		hero.emit_signal("status_popup", "SWITCHED -> %s (TAB/F5)" % label_name, Color(0.95, 0.9, 0.4))
 
 
 func _cycle_armor_level() -> void:
-	if hero == null:
+	if hero == null or not hero.has_method("apply_armor_level"):
 		return
-	var next_lvl: int = (hero.armor_level + 1) % 4
+	var cur_lvl: int = int(hero.get("armor_level"))
+	var next_lvl: int = (cur_lvl + 1) % 4
 	if next_lvl == 3:
-		hero.overcharge_timer = hero.overcharge_duration
-		hero.set_armor_level(3)
-		hero.status_popup.emit("LV.3 OVERCHARGE (DEBUG)", Color(1.0, 0.92, 0.25))
+		hero.set("overcharge_timer", float(hero.get("overcharge_duration")))
+		hero.call("apply_armor_level", 3)
+		if hero.has_signal("status_popup"):
+			hero.emit_signal("status_popup", "LV.3 OVERCHARGE (DEBUG)", Color(1.0, 0.92, 0.25))
 	else:
-		hero.overcharge_timer = 0.0
-		hero.set_armor_level(next_lvl)
-		hero.status_popup.emit("ARMOR LV.%d (DEBUG)" % next_lvl, Color(1.0, 0.85, 0.35))
+		hero.set("overcharge_timer", 0.0)
+		hero.call("apply_armor_level", next_lvl)
+		if hero.has_signal("status_popup"):
+			hero.emit_signal("status_popup", "ARMOR LV.%d (DEBUG)" % next_lvl, Color(1.0, 0.85, 0.35))
 
 
 func _set_full_mana() -> void:
-	if hero != null and hero.mana != null:
-		hero.mana.add_mana_percent(1.0)
-		hero.status_popup.emit("MP 100% (DEBUG)", Color(0.45, 0.85, 1.0))
+	if hero == null:
+		return
+	var hero_mana: ManaComponent = hero.get("mana") as ManaComponent
+	if hero_mana != null:
+		hero_mana.add_mana_percent(1.0)
+		if hero.has_signal("status_popup"):
+			hero.emit_signal("status_popup", "MP 100% (DEBUG)", Color(0.45, 0.85, 1.0))
 
 
 func _set_zero_mana() -> void:
-	if hero != null and hero.mana != null:
-		hero.mana.reset()
-		hero.status_popup.emit("MP 0% (DEBUG)", Color(0.95, 0.78, 0.45))
+	if hero == null:
+		return
+	var hero_mana: ManaComponent = hero.get("mana") as ManaComponent
+	if hero_mana != null:
+		hero_mana.reset()
+		if hero.has_signal("status_popup"):
+			hero.emit_signal("status_popup", "MP 0% (DEBUG)", Color(0.95, 0.78, 0.45))
 
 
-func _spawn_grunt_and_coffee() -> void:
+func _spawn_grunt_and_craving() -> void:
 	if actors == null or hero == null:
 		return
 	var grunt: GreyboxGrunt = GRUNT_SCENE.instantiate() as GreyboxGrunt
@@ -72,12 +123,16 @@ func _spawn_grunt_and_coffee() -> void:
 		grunt.position = Vector2(clampf(hero.position.x + grunt_dx, 96.0, 1824.0), hero.position.y)
 		actors.add_child(grunt)
 
-	var coffee: ItemPickup = PICKUP_SCENE.instantiate() as ItemPickup
-	if coffee != null:
-		coffee.item_data = COFFEE_ITEM
-		coffee.enable_despawn = false
+	var is_jj: bool = StringName(hero.get("hero_id")) == &"jj"
+	var item_res: ItemData = HERBAL_TEA_ITEM if is_jj else COFFEE_ITEM
+	var pickup: ItemPickup = PICKUP_SCENE.instantiate() as ItemPickup
+	if pickup != null:
+		pickup.item_data = item_res
+		pickup.enable_despawn = false
 		var item_dx: float = 126.0 if hero.position.x < 1560.0 else -126.0
-		coffee.position = Vector2(clampf(hero.position.x + item_dx, 72.0, 1848.0), hero.position.y)
-		actors.add_child(coffee)
+		pickup.position = Vector2(clampf(hero.position.x + item_dx, 72.0, 1848.0), hero.position.y)
+		actors.add_child(pickup)
 
-	hero.status_popup.emit("SPAWNED GRUNT + COFFEE", Color(0.6, 1.0, 0.6))
+	if hero.has_signal("status_popup"):
+		var craving_name: String = item_res.display_name.to_upper()
+		hero.emit_signal("status_popup", "SPAWNED GRUNT + %s" % craving_name, Color(0.6, 1.0, 0.6))
