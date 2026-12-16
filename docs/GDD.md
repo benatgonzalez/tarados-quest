@@ -6,7 +6,7 @@
 ## 2. Technical & Visual Targets
 * **Engine:** Godot 4.x (`Compatibility` / OpenGL 3 renderer) for rock-solid native Linux x86_64 exports on Batocera hardware.
 * **Native Resolution:** `1920 × 1080` (16:9 Full HD native for the Batocera cabinet, `canvas_items` stretch mode, `keep` aspect, `Nearest` texture filter with Mipmaps OFF, Compatibility OpenGL 3 renderer, fixed `60 FPS`, pixel snapping ON) while keeping a crisp 1991 Capcom CPS-1 / *Knights of the Round* Hi-Bit pixel-art aesthetic.
-* **Sprite Scale:** Standing hero heights are ~35–40% of 1080p screen height (`360 px` to `435 px`), proportional to their real-life heights, packed into `640 × 480 px` uniform cells (bottom-center foot anchor; keep strip/sheet textures under `4096 px` wide for safe OpenGL 3 compatibility).
+* **Sprite Scale:** Standing hero heights are ~33–40% of 1080p screen height (`360 px` to `435 px`), proportional to their real-life heights, built on `192 × 192 px` PixelLab cells scaled `2.25×` in-engine (`1728 × 192 px` 9-frame horizontal strips, bottom-center foot anchor at `(96, 191)`, organized under `assets/sprites/heroes/<id>/lv0..lv3/`; keep every texture strictly under `4096 px` wide for safe OpenGL 3 compatibility).
 * **Perspective:** Classic 2.5D arcade belt-scroller with X (horizontal), Y (vertical jump height), and Z (lane depth sorting via `y_sort_enabled`).
 * **Framerate:** Locked `60 FPS` gameplay logic with crisp pixel snapping and hitstop frames on heavy impacts.
 

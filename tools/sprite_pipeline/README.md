@@ -1,5 +1,8 @@
 # Tarados Quest — Photo-to-Hi-Bit Sprite Pipeline
 
+> [!NOTE]
+> **Legacy `480 × 270` Docs:** The `480 × 270` (`160 × 128`) pipeline documented below is **archived/legacy**. All current `1920 × 1080` hero & enemy sprites use **PhotoCraft MCP + PixelLab MCP** (`192 × 192` cells @ `2.25×`, `1728 × 192` 9-frame strips) via [`tools/pixellab_pack.py`](../pixellab_pack.py) and [`tools/sprite_processor.py`](../sprite_processor.py) as specified in `.agent/skills/hibit-sprite-pipeline/SKILL.md`.
+
 Repeatable pipeline for turning real-life hero reference photos/concept renders into `480 × 270` Hi-Bit pixel art spritesheets with locked palettes, uniform cell grids, exact bottom-center foot anchors, and Nearest/no-mipmap Godot imports.
 
 ## Standards
