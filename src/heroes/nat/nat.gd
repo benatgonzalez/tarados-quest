@@ -93,6 +93,9 @@ var _ult_shatter_pending: bool = false
 var _ult_shatter_timer: float = 0.0
 var _craving_timer: float = 0.0
 var _step_trail_timer: float = 0.0
+var _squash_scale: Vector2 = Vector2.ONE
+var _base_sprite_scale: Vector2 = Vector2.ONE
+var _attack_lunge_vel: float = 0.0
 
 var _last_tap_dir: int = 0
 var _last_tap_timer: float = 0.0
@@ -353,7 +356,8 @@ func _handle_free_state(
 		if atk_just_pressed:
 			perform_anti_air_attack()
 			return
-		jump()
+		if jump():
+			_apply_squash(Vector2(0.88, 1.14))
 		_jump_window_timer = JUMP_ATTACK_WINDOW
 
 	if not is_grounded():
@@ -411,7 +415,8 @@ func _start_dash(dir_x: int) -> void:
 func _handle_dash_state(delta: float, atk_just_pressed: bool, jump_just_pressed: bool) -> void:
 	_state_timer -= delta
 	if jump_just_pressed and is_grounded():
-		jump()
+		if jump():
+			_apply_squash(Vector2(0.88, 1.14))
 		state = State.MOVE
 		return
 	if atk_just_pressed:
@@ -436,6 +441,8 @@ func _handle_charging_state(delta: float, atk_pressed: bool, atk_just_released: 
 
 
 func _handle_attack_state(delta: float, atk_just_pressed: bool) -> void:
+	velocity = Vector2(_attack_lunge_vel, 0.0)
+	_attack_lunge_vel = move_toward(_attack_lunge_vel, 0.0, 1800.0 * delta)
 	_state_timer -= delta
 	if atk_just_pressed and _combo_step < 2:
 		_combo_buffered = true
@@ -447,6 +454,7 @@ func _handle_attack_state(delta: float, atk_just_pressed: bool) -> void:
 		else:
 			_combo_buffered = false
 			_combo_reset_timer = 0.36
+			_attack_lunge_vel = 0.0
 			velocity = Vector2.ZERO
 			state = State.IDLE
 
@@ -506,22 +514,26 @@ func perform_combo_step(step: int) -> void:
 	match _combo_step:
 		0:
 			last_attack_used_fallback = false
-			_state_timer = 0.20 / spd
+			_state_timer = 0.22 / spd
+			_attack_lunge_vel = float(facing) * 240.0
 			_play_anim("attack_1")
 			_activate_hitbox_scaled(melee_hitbox, _atk_poke, false, 0.10, 0.12, 0.025)
 		1:
 			last_attack_used_fallback = false
-			_state_timer = 0.22 / spd
+			_state_timer = 0.26 / spd
+			_attack_lunge_vel = float(facing) * 320.0
 			_play_anim("attack_2")
 			_activate_hitbox_scaled(melee_hitbox, _atk_sweep, false, 0.10, 0.13, 0.06)
 		2:
 			if mana != null and mana.spend(TRIFORCE_PULSE_COST):
 				last_attack_used_fallback = false
-				_state_timer = 0.28 / spd
+				_state_timer = 0.30 / spd
+				_attack_lunge_vel = float(facing) * 280.0
 				_play_anim("attack_3")
 			else:
 				last_attack_used_fallback = true
 				_state_timer = 0.26 / spd
+				_attack_lunge_vel = float(facing) * 280.0
 				_play_anim("attack_3_fallback")
 				_activate_hitbox_scaled(melee_hitbox, _atk_whack_fallback, false, 0.165, 0.14, 0.08)
 				status_popup.emit("0 MP -> STAFF WHACK", Color(0.95, 0.85, 0.65))
@@ -533,15 +545,17 @@ func perform_hold_attack() -> void:
 	_idle_timer = 0.0
 	_playing_idle_personality = false
 	state = State.ATTACK
+	_attack_lunge_vel = 0.0
 	velocity = Vector2.ZERO
 
 	if mana != null and mana.spend(LIGHT_BEAM_COST):
 		last_attack_used_fallback = false
-		_state_timer = 0.34
+		_state_timer = 0.36
 		_play_anim("attack_hold_release")
 	else:
 		last_attack_used_fallback = true
 		_state_timer = 0.28
+		_attack_lunge_vel = float(facing) * 260.0
 		_play_anim("attack_hold_fallback")
 		_activate_hitbox_scaled(melee_hitbox, _atk_thrust_fallback, false, 0.165, 0.15, 0.08)
 		status_popup.emit("0 MP -> STAFF THRUST", Color(0.95, 0.85, 0.65))
@@ -554,7 +568,8 @@ func perform_dash_attack() -> void:
 	state = State.ATTACK
 	_state_timer = 0.24
 	last_attack_used_fallback = false
-	velocity = Vector2(float(facing) * (stats.get_move_speed(armor_level) if stats != null else 440.0) * 1.45, 0.0)
+	_attack_lunge_vel = float(facing) * (stats.get_move_speed(armor_level) if stats != null else 440.0) * 1.45
+	velocity = Vector2(_attack_lunge_vel, 0.0)
 	_play_anim("attack_dash")
 	_activate_hitbox_scaled(melee_hitbox, _atk_dash_thrust, false, 0.165, 0.16, 0.04)
 
@@ -575,6 +590,7 @@ func perform_anti_air_attack() -> void:
 	state = State.AIR_ATTACK
 	_state_timer = 0.28
 	z_velocity = maxf(z_velocity, 700.0)
+	_apply_squash(Vector2(0.88, 1.14))
 
 	if mana != null and mana.spend(RISING_UPPER_COST):
 		last_attack_used_fallback = false
@@ -594,10 +610,11 @@ func trigger_special() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.SPECIAL
-	_state_timer = 0.32
+	_state_timer = 0.36
 	invuln_timer = maxf(invuln_timer, 0.45)
 	_play_anim("special_35")
 	_activate_hitbox_scaled(special_hitbox, _atk_sanctuary_nova, true, 0.10, 0.20, 0.08, false, true)
+	_apply_squash(Vector2(1.18, 0.85))
 	HitstopManager.add_shake(0.24)
 	status_popup.emit("SANCTUARY NOVA!", Color(1.0, 0.88, 0.35))
 	return true
@@ -862,6 +879,7 @@ func _fire_pending_hitbox() -> void:
 		_active_hitbox = box
 		_hitbox_active_window = win
 		box.activate(data)
+		_apply_squash(Vector2(1.18, 0.85) if show_nova else Vector2(1.10, 0.93))
 		if show_beam and beam_visual != null:
 			beam_visual.visible = true
 		if show_nova and nova_ring != null:
@@ -896,7 +914,9 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 	if state in [State.KNOCKDOWN, State.INTRO, State.VICTORY] or invuln_timer > 0.0:
 		return
 	_end_active_hitbox()
+	_attack_lunge_vel = 0.0
 	_is_holding_attack = false
+	_apply_squash(Vector2(1.15, 0.88))
 	if state == State.DUO_CALLOUT:
 		end_duo_callout()
 	if health != null:
@@ -937,6 +957,7 @@ func _on_health_died() -> void:
 
 func on_landed() -> void:
 	super.on_landed()
+	_apply_squash(Vector2(1.16, 0.86))
 	if state in [State.IDLE, State.MOVE]:
 		_play_anim("land")
 
@@ -952,6 +973,7 @@ func spawn_triforce_pulse_vfx() -> Node2D:
 	vfx.global_position = spawn_pos.round()
 	var scaled: AttackData = _build_scaled_attack(_atk_pulse, true, 0.10)
 	vfx.setup(self, facing, scaled, _on_hitbox_hit_landed)
+	_apply_squash(Vector2(1.10, 0.93))
 	return vfx
 
 
@@ -966,6 +988,8 @@ func spawn_sacred_light_beam_vfx() -> Node2D:
 	vfx.global_position = spawn_pos.round()
 	var scaled: AttackData = _build_scaled_attack(_atk_light_beam, true, 0.10)
 	vfx.setup(self, facing, scaled, _on_hitbox_hit_landed)
+	_attack_lunge_vel = -float(facing) * 180.0
+	_apply_squash(Vector2(1.12, 0.91))
 	return vfx
 
 
@@ -1003,7 +1027,8 @@ func _apply_sprite_sheet_for_anim(anim_name: StringName) -> void:
 			sprite.hframes = h_frames
 			sprite.vframes = v_frames
 			sprite.offset = Vector2(-320, -480)
-			sprite.scale = Vector2.ONE
+			_base_sprite_scale = Vector2.ONE
+			sprite.scale = _base_sprite_scale * _squash_scale
 			sprite.frame = 0
 	else:
 		var sheet: Texture2D = ARMOR_SHEETS[armor_level] if armor_level < ARMOR_SHEETS.size() else ARMOR_SHEETS[0]
@@ -1012,8 +1037,15 @@ func _apply_sprite_sheet_for_anim(anim_name: StringName) -> void:
 			sprite.hframes = 8
 			sprite.vframes = 7
 			sprite.offset = Vector2(-128, -192)
-			sprite.scale = Vector2(3, 3)
+			_base_sprite_scale = Vector2(3, 3)
+			sprite.scale = _base_sprite_scale * _squash_scale
 			sprite.frame = 0
+
+
+func _apply_squash(target: Vector2) -> void:
+	_squash_scale = target
+	if sprite != null:
+		sprite.scale = _base_sprite_scale * _squash_scale
 
 
 func _play_anim(anim_name: StringName) -> void:
@@ -1024,6 +1056,12 @@ func _play_anim(anim_name: StringName) -> void:
 
 
 func _sync_vfx(delta: float) -> void:
+	if _squash_scale != Vector2.ONE:
+		_squash_scale = _squash_scale.lerp(Vector2.ONE, minf(1.0, 14.0 * delta))
+		if _squash_scale.distance_squared_to(Vector2.ONE) < 0.0001:
+			_squash_scale = Vector2.ONE
+		if sprite != null:
+			sprite.scale = _base_sprite_scale * _squash_scale
 	if duo_rune_circle != null and duo_rune_circle.visible:
 		duo_rune_circle.rotation += delta * 2.4
 	if overcharge_aura != null and overcharge_aura.visible:
