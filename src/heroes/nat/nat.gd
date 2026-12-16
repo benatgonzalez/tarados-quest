@@ -32,6 +32,8 @@ const WALK_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_l
 const COMBO_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_combo.png")
 const MAGIC_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_magic.png")
 const UTILITY_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_utility.png")
+const TRIFORCE_PULSE_VFX: PackedScene = preload("res://src/vfx/triforce_pulse.tscn")
+const SACRED_LIGHT_BEAM_VFX: PackedScene = preload("res://src/vfx/sacred_light_beam.tscn")
 
 const ARMOR_SHEETS: Array[Texture2D] = [
 	preload("res://assets/sprites/heroes/nat/nat_lv0_sheet.png"),
@@ -110,6 +112,7 @@ var _atk_sanctuary_nova: AttackData
 var _atk_fashionably_late: AttackData
 
 @onready var sprite: Sprite2D = $VisualPivot/Sprite2D
+@onready var cast_point: Marker2D = $VisualPivot/CastPoint
 @onready var overcharge_aura: Node2D = $VisualPivot/OverchargeAura
 @onready var duo_rune_circle: Node2D = $VisualPivot/DuoRuneCircle
 @onready var beam_visual: ColorRect = $VisualPivot/BeamVisual
@@ -516,7 +519,6 @@ func perform_combo_step(step: int) -> void:
 				last_attack_used_fallback = false
 				_state_timer = 0.28 / spd
 				_play_anim("attack_3")
-				_activate_hitbox_scaled(melee_hitbox, _atk_pulse, true, 0.10, 0.15, 0.08)
 			else:
 				last_attack_used_fallback = true
 				_state_timer = 0.26 / spd
@@ -537,7 +539,6 @@ func perform_hold_attack() -> void:
 		last_attack_used_fallback = false
 		_state_timer = 0.34
 		_play_anim("attack_hold_release")
-		_activate_hitbox_scaled(beam_hitbox, _atk_light_beam, true, 0.10, 0.20, 0.08, true, false)
 	else:
 		last_attack_used_fallback = true
 		_state_timer = 0.28
@@ -938,6 +939,34 @@ func on_landed() -> void:
 	super.on_landed()
 	if state in [State.IDLE, State.MOVE]:
 		_play_anim("land")
+
+
+func spawn_triforce_pulse_vfx() -> Node2D:
+	if get_parent() == null or TRIFORCE_PULSE_VFX == null:
+		return null
+	var vfx: TriforcePulseVFX = TRIFORCE_PULSE_VFX.instantiate() as TriforcePulseVFX
+	if vfx == null:
+		return null
+	var spawn_pos: Vector2 = cast_point.global_position if cast_point != null else (global_position + Vector2(float(facing) * 166.0, -296.0))
+	get_parent().add_child(vfx)
+	vfx.global_position = spawn_pos.round()
+	var scaled: AttackData = _build_scaled_attack(_atk_pulse, true, 0.10)
+	vfx.setup(self, facing, scaled, _on_hitbox_hit_landed)
+	return vfx
+
+
+func spawn_sacred_light_beam_vfx() -> Node2D:
+	if get_parent() == null or SACRED_LIGHT_BEAM_VFX == null:
+		return null
+	var vfx: SacredLightBeamVFX = SACRED_LIGHT_BEAM_VFX.instantiate() as SacredLightBeamVFX
+	if vfx == null:
+		return null
+	var spawn_pos: Vector2 = cast_point.global_position if cast_point != null else (global_position + Vector2(float(facing) * 166.0, -296.0))
+	get_parent().add_child(vfx)
+	vfx.global_position = spawn_pos.round()
+	var scaled: AttackData = _build_scaled_attack(_atk_light_beam, true, 0.10)
+	vfx.setup(self, facing, scaled, _on_hitbox_hit_landed)
+	return vfx
 
 
 func _apply_sprite_sheet_for_anim(anim_name: StringName) -> void:

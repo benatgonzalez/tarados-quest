@@ -232,6 +232,20 @@ func _run_suite() -> void:
 	nat.play_victory()
 	_assert_true(nat.state == NatHero.State.VICTORY and nat.anim_player.current_animation == "victory", "Victory pose should play")
 
+	# 11. Verify CastPoint and additive VFX scenes (TriforcePulse & SacredLightBeam)
+	_assert_true(nat.cast_point != null, "Nat should have CastPoint Marker2D")
+	nat.set_facing(-1.0)
+	_assert_true(nat.cast_point.global_position.x < nat.global_position.x, "CastPoint should flip left when facing -1")
+	nat.set_facing(1.0)
+	var pulse_vfx: Node2D = nat.spawn_triforce_pulse_vfx()
+	_assert_true(pulse_vfx != null and pulse_vfx.get_node_or_null("Hitbox") != null, "TriforcePulseVFX should spawn with Hitbox")
+	if pulse_vfx != null:
+		pulse_vfx.queue_free()
+	var beam_vfx: Node2D = nat.spawn_sacred_light_beam_vfx()
+	_assert_true(beam_vfx != null and beam_vfx.get_node_or_null("Hitbox") != null, "SacredLightBeamVFX should spawn with Hitbox")
+	if beam_vfx != null:
+		beam_vfx.queue_free()
+
 	if _failures.is_empty():
 		print("ALL NAT VERIFICATION CHECKS PASSED.")
 		get_tree().quit(0)

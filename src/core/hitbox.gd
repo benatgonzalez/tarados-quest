@@ -37,7 +37,9 @@ func activate(data: AttackData) -> void:
 	_hit_targets.clear()
 	active = true
 	monitoring = true
+	set_deferred("monitoring", true)
 	_set_shapes_disabled(false, false)
+	_set_shapes_disabled(false, true)
 	if owner_fighter is FighterBase:
 		(owner_fighter as FighterBase).trigger_weapon_smear(data)
 	_scan_overlaps()
