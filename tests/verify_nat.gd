@@ -141,8 +141,8 @@ func _run_suite() -> void:
 	)
 	nat._play_anim(&"special_35")
 	_assert_true(
-		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_nova.png",
-		"Lv.0 special_35 should use nat_lv0_nova.png, got: %s" % nat.sprite.texture.resource_path
+		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_nova_pixellab.png",
+		"Lv.0 special_35 should use nat_lv0_nova_pixellab.png, got: %s" % nat.sprite.texture.resource_path
 	)
 	nat._play_anim(&"attack_hold_release")
 	_assert_true(
@@ -161,16 +161,32 @@ func _run_suite() -> void:
 	)
 
 	for lvl in range(4):
-		nat.apply_armor_level(lvl)
+		nat.set_armor_level(lvl)
+		nat._play_anim(&"idle")
 		if lvl == 0:
 			_assert_true(
 				nat.sprite.texture.resource_path.begins_with("res://assets/sprites/heroes/nat/nat_lv0_"),
-				"Lv.0 should use new 1080p strip, got: %s" % nat.sprite.texture.resource_path
+				"Lv.0 idle should use 1080p strip, got: %s" % nat.sprite.texture.resource_path
+			)
+		elif lvl == 1:
+			_assert_true(
+				nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv1/master_idle.png",
+				"Lv.1 idle should use PixelLab lv1/master_idle.png, got: %s" % nat.sprite.texture.resource_path
 			)
 		else:
 			_assert_true(
-				nat.sprite.texture.resource_path == expected_sheets[lvl],
-				"Lv.%d texture mismatch: %s" % [lvl, nat.sprite.texture.resource_path]
+				nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv2/master_idle.png",
+				"Lv.%d idle should use PixelLab lv2/master_idle.png, got: %s" % [lvl, nat.sprite.texture.resource_path]
+			)
+		if lvl == 3:
+			_assert_true(
+				nat.overcharge_aura.visible and is_equal_approx(float(nat._overcharge_material.get_shader_parameter("overcharge_amount")), 1.0),
+				"Lv.3 Overcharge should activate overcharge_aura and shader aura"
+			)
+		else:
+			_assert_true(
+				not nat.overcharge_aura.visible and is_equal_approx(float(nat._overcharge_material.get_shader_parameter("overcharge_amount")), 0.0),
+				"Lv.%d should disable Overcharge aura" % lvl
 			)
 		_assert_within_pct(nat.preview_scaled_damage(nat._atk_poke, false, 0.165), expected_table["poke"][lvl], 0.05, "Lv.%d Staff Poke" % lvl)
 		_assert_within_pct(nat.preview_scaled_damage(nat._atk_sweep, false, 0.165), expected_table["sweep"][lvl], 0.05, "Lv.%d Golden Sweep" % lvl)
@@ -201,6 +217,15 @@ func _run_suite() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_assert_true(grunt.health.current_hp == 88, "Live Staff Poke should drop 100 HP grunt to 88 HP, got %d" % grunt.health.current_hp)
+	nat._end_active_hitbox()
+	nat.state = NatHero.State.IDLE
+
+	# Verify seamless hot-swap mid-attack preserves frame/hitbox without interrupting state
+	nat.set_armor_level(0)
+	nat.perform_combo_step(0)
+	nat.sprite.frame = 2
+	nat.set_armor_level(2)
+	_assert_true(nat.state == NatHero.State.ATTACK and nat.sprite.frame == 2, "Hot-swap mid-attack should preserve state and frame")
 	nat._end_active_hitbox()
 	nat.state = NatHero.State.IDLE
 

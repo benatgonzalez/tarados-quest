@@ -43,11 +43,11 @@ func _cycle_armor_level() -> void:
 	var next_lvl: int = (hero.armor_level + 1) % 4
 	if next_lvl == 3:
 		hero.overcharge_timer = hero.overcharge_duration
-		hero.apply_armor_level(3)
+		hero.set_armor_level(3)
 		hero.status_popup.emit("LV.3 OVERCHARGE (DEBUG)", Color(1.0, 0.92, 0.25))
 	else:
 		hero.overcharge_timer = 0.0
-		hero.apply_armor_level(next_lvl)
+		hero.set_armor_level(next_lvl)
 		hero.status_popup.emit("ARMOR LV.%d (DEBUG)" % next_lvl, Color(1.0, 0.85, 0.35))
 
 

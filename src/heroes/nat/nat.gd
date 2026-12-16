@@ -33,8 +33,12 @@ const COMBO_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_
 const MAGIC_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_magic.png")
 const UTILITY_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_utility.png")
 const NOVA_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_nova.png")
+const NOVA_PIXELLAB_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_nova_pixellab.png")
 const BEAM_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_beam.png")
 const TIMESTOP_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_timestop.png")
+const MASTER_IDLE_LV1: Texture2D = preload("res://assets/sprites/heroes/nat/lv1/master_idle.png")
+const MASTER_IDLE_LV2: Texture2D = preload("res://assets/sprites/heroes/nat/lv2/master_idle.png")
+const OVERCHARGE_AURA_SHADER: Shader = preload("res://src/vfx/overcharge_aura.gdshader")
 const TRIFORCE_PULSE_VFX: PackedScene = preload("res://src/vfx/triforce_pulse.tscn")
 const SACRED_LIGHT_BEAM_VFX: PackedScene = preload("res://src/vfx/sacred_light_beam.tscn")
 
@@ -100,6 +104,12 @@ var _squash_scale: Vector2 = Vector2.ONE
 var _base_sprite_scale: Vector2 = Vector2.ONE
 var _attack_lunge_vel: float = 0.0
 var _time_stop_overlay: TimeStopOverlay = null
+var _overcharge_material: ShaderMaterial = null
+var _halo_sprite: Sprite2D = null
+var _eye_glow: Node2D = null
+var _gold_sparks: CPUParticles2D = null
+var _espresso_steam: CPUParticles2D = null
+var _overcharge_pulse_time: float = 0.0
 
 var _last_tap_dir: int = 0
 var _last_tap_timer: float = 0.0
@@ -136,6 +146,7 @@ func _ready() -> void:
 	super._ready()
 	add_to_group("players")
 	use_procedural_weapon_smear = false
+	_setup_overcharge_vfx()
 	_time_stop_overlay = TimeStopOverlay.new()
 	add_child(_time_stop_overlay)
 	if stats != null:
@@ -626,8 +637,8 @@ func trigger_special() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.SPECIAL
-	_state_timer = 0.52
-	invuln_timer = maxf(invuln_timer, 0.56)
+	_state_timer = 0.55
+	invuln_timer = maxf(invuln_timer, 0.60)
 	_play_anim("special_35")
 	status_popup.emit("SANCTUARY NOVA!", Color(1.0, 0.88, 0.35))
 	return true
@@ -767,10 +778,10 @@ func play_victory() -> void:
 # Armor Progression (Lv. 0 -> Lv. 3 Overcharge) & Coffee Craving
 # ---------------------------------------------------------------------------
 
-func apply_armor_level(new_level: int) -> void:
+func set_armor_level(new_level: int) -> void:
 	armor_level = clampi(new_level, 0, 3)
-	var active_anim: StringName = StringName(anim_player.current_animation) if anim_player != null else &"idle"
-	_apply_sprite_sheet_for_anim(active_anim)
+	var active_anim: StringName = StringName(anim_player.current_animation) if (anim_player != null and anim_player.is_playing()) else &"idle"
+	_apply_sprite_sheet_for_anim(active_anim, true)
 	if stats != null:
 		move_speed_x = stats.get_move_speed(armor_level)
 		if mana != null:
@@ -784,9 +795,152 @@ func apply_armor_level(new_level: int) -> void:
 			else:
 				health.current_hp = mini(new_max, health.current_hp)
 			health.health_changed.emit(health.current_hp, health.max_hp)
-	if overcharge_aura != null:
-		overcharge_aura.visible = (armor_level == 3)
+	_sync_overcharge_state()
 	armor_level_changed.emit(armor_level, overcharge_timer)
+
+
+func apply_armor_level(new_level: int) -> void:
+	set_armor_level(new_level)
+
+
+func _setup_overcharge_vfx() -> void:
+	if sprite != null and OVERCHARGE_AURA_SHADER != null:
+		_overcharge_material = ShaderMaterial.new()
+		_overcharge_material.shader = OVERCHARGE_AURA_SHADER
+		_overcharge_material.set_shader_parameter("flash_amount", 0.0)
+		_overcharge_material.set_shader_parameter("flash_color", Color.WHITE)
+		_overcharge_material.set_shader_parameter("overcharge_amount", 0.0)
+		_overcharge_material.set_shader_parameter("pulse_time", 0.0)
+		sprite.material = _overcharge_material
+		_hit_flash_material = _overcharge_material
+
+	if overcharge_aura == null:
+		return
+	overcharge_aura.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var old_halo: Node = overcharge_aura.get_node_or_null("HaloPoly")
+	if old_halo is CanvasItem:
+		(old_halo as CanvasItem).visible = false
+
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+
+	# Floating pixel-art Triforce Halo
+	_halo_sprite = Sprite2D.new()
+	_halo_sprite.name = "TriforceHalo"
+	_halo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_halo_sprite.texture = _create_triforce_halo_texture()
+	_halo_sprite.material = add_mat
+	_halo_sprite.position = Vector2(0.0, -448.0)
+	_halo_sprite.scale = Vector2(3.0, 3.0)
+	overcharge_aura.add_child(_halo_sprite)
+
+	# Glowing golden eyes aligned with 192x192@2.25x idle head
+	_eye_glow = Node2D.new()
+	_eye_glow.name = "GoldenEyes"
+	_eye_glow.z_index = 2
+	for eye_x: float in [14.0, 31.0]:
+		var eye_rect := ColorRect.new()
+		eye_rect.color = Color(1.0, 0.96, 0.55, 0.95)
+		eye_rect.material = add_mat
+		eye_rect.size = Vector2(6.0, 4.0)
+		eye_rect.position = Vector2(eye_x - 3.0, -376.0)
+		_eye_glow.add_child(eye_rect)
+	overcharge_aura.add_child(_eye_glow)
+
+	var spark_tex: ImageTexture = _create_pixel_particle_texture(Color(1.0, 1.0, 1.0, 1.0), 6)
+	_gold_sparks = CPUParticles2D.new()
+	_gold_sparks.name = "OverchargeSparks"
+	_gold_sparks.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_gold_sparks.material = add_mat
+	_gold_sparks.texture = spark_tex
+	_gold_sparks.position = Vector2(0.0, -180.0)
+	_gold_sparks.amount = 22
+	_gold_sparks.lifetime = 0.85
+	_gold_sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_gold_sparks.emission_rect_extents = Vector2(76.0, 150.0)
+	_gold_sparks.direction = Vector2(0.0, -1.0)
+	_gold_sparks.spread = 22.0
+	_gold_sparks.gravity = Vector2(0.0, -60.0)
+	_gold_sparks.initial_velocity_min = 65.0
+	_gold_sparks.initial_velocity_max = 155.0
+	_gold_sparks.scale_amount_min = 0.8
+	_gold_sparks.scale_amount_max = 1.6
+	var spark_ramp := Gradient.new()
+	spark_ramp.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+	spark_ramp.colors = PackedColorArray([
+		Color(1.0, 1.0, 0.85, 0.95),
+		Color(1.0, 0.86, 0.25, 0.9),
+		Color(1.0, 0.55, 0.08, 0.0),
+	])
+	_gold_sparks.color_ramp = spark_ramp
+	overcharge_aura.add_child(_gold_sparks)
+
+	# Rising Espresso Steam wisps
+	_espresso_steam = CPUParticles2D.new()
+	_espresso_steam.name = "EspressoSteam"
+	_espresso_steam.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_espresso_steam.texture = spark_tex
+	_espresso_steam.position = Vector2(0.0, -240.0)
+	_espresso_steam.amount = 14
+	_espresso_steam.lifetime = 1.15
+	_espresso_steam.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_espresso_steam.emission_rect_extents = Vector2(58.0, 96.0)
+	_espresso_steam.direction = Vector2(0.15, -1.0).normalized()
+	_espresso_steam.spread = 18.0
+	_espresso_steam.gravity = Vector2(0.0, -45.0)
+	_espresso_steam.initial_velocity_min = 50.0
+	_espresso_steam.initial_velocity_max = 110.0
+	_espresso_steam.scale_amount_min = 1.2
+	_espresso_steam.scale_amount_max = 2.4
+	var steam_ramp := Gradient.new()
+	steam_ramp.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	steam_ramp.colors = PackedColorArray([
+		Color(0.86, 0.68, 0.45, 0.55),
+		Color(1.0, 0.92, 0.72, 0.4),
+		Color(1.0, 0.95, 0.85, 0.0),
+	])
+	_espresso_steam.color_ramp = steam_ramp
+	overcharge_aura.add_child(_espresso_steam)
+
+
+func _create_pixel_particle_texture(col: Color, px_size: int) -> ImageTexture:
+	var img: Image = Image.create(px_size, px_size, false, Image.FORMAT_RGBA8)
+	img.fill(col)
+	return ImageTexture.create_from_image(img)
+
+
+func _create_triforce_halo_texture() -> ImageTexture:
+	var w: int = 24
+	var h: int = 18
+	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var gold: Color = Color(1.0, 0.88, 0.25, 1.0)
+	var bright: Color = Color(1.0, 0.98, 0.72, 1.0)
+	var draw_tri := func(cx: int, top_y: int, tri_h: int) -> void:
+		for dy in range(tri_h):
+			var half_w: int = int(floor(float(dy) * 0.75))
+			for dx in range(-half_w, half_w + 1):
+				var px: int = cx + dx
+				var py: int = top_y + dy
+				if px >= 0 and px < w and py >= 0 and py < h:
+					var is_edge: bool = (abs(dx) == half_w or dy == 0 or dy == tri_h - 1)
+					img.set_pixel(px, py, bright if is_edge else gold)
+	draw_tri.call(12, 1, 7)
+	draw_tri.call(7, 9, 7)
+	draw_tri.call(17, 9, 7)
+	return ImageTexture.create_from_image(img)
+
+
+func _sync_overcharge_state() -> void:
+	var active: bool = (armor_level == 3)
+	if overcharge_aura != null:
+		overcharge_aura.visible = active
+	if _gold_sparks != null:
+		_gold_sparks.emitting = active
+	if _espresso_steam != null:
+		_espresso_steam.emitting = active
+	if _overcharge_material != null:
+		_overcharge_material.set_shader_parameter("overcharge_amount", 1.0 if active else 0.0)
 
 
 func collect_relic() -> void:
@@ -1029,67 +1183,71 @@ func spawn_sacred_light_beam_vfx() -> Node2D:
 	return vfx
 
 
-func _apply_sprite_sheet_for_anim(anim_name: StringName) -> void:
+func _apply_sprite_sheet_for_anim(anim_name: StringName, preserve_frame: bool = false) -> void:
 	if sprite == null:
 		return
-	if armor_level == 0:
-		var tex: Texture2D = IDLE_STRIP_LV0
-		var h_frames: int = 4
-		var v_frames: int = 1
-		var target_offset: Vector2 = Vector2(-320, -480)
-		if anim_name in [&"walk", &"dash", &"intro"]:
-			tex = WALK_STRIP_LV0
-			h_frames = 4
-			v_frames = 2
-		elif anim_name in [&"attack_1", &"attack_2", &"attack_dash", &"attack_air"]:
-			tex = COMBO_STRIP_LV0
-			h_frames = 6
-			v_frames = 1
-		elif anim_name == &"special_35":
-			tex = NOVA_STRIP_LV0
-			h_frames = 6
-			v_frames = 1
-			target_offset = Vector2(-320, -560)
-		elif anim_name in [&"attack_hold_charge", &"attack_hold_release", &"attack_hold_fallback"]:
-			tex = BEAM_STRIP_LV0
-			h_frames = 6
-			v_frames = 1
-		elif anim_name == &"ultimate_solo":
-			tex = TIMESTOP_STRIP_LV0
-			h_frames = 6
-			v_frames = 1
-			target_offset = Vector2(-320, -560)
-		elif anim_name in [
-			&"attack_3", &"attack_3_fallback",
-			&"attack_anti_air", &"attack_anti_air_fallback",
-			&"duo_callout",
-		]:
-			tex = MAGIC_STRIP_LV0
-			h_frames = 6
-			v_frames = 1
-		elif anim_name in [&"jump_rise", &"jump_fall", &"land", &"hurt", &"knockdown", &"getup", &"victory"]:
-			tex = UTILITY_STRIP_LV0
-			h_frames = 6
-			v_frames = 1
+	var tex: Texture2D = IDLE_STRIP_LV0
+	var h_frames: int = 4
+	var v_frames: int = 1
+	var target_offset: Vector2 = Vector2(-320, -480)
+	var target_scale: Vector2 = Vector2.ONE
 
-		if sprite.texture != tex or sprite.hframes != h_frames or sprite.vframes != v_frames or sprite.offset != target_offset:
-			sprite.texture = tex
-			sprite.hframes = h_frames
-			sprite.vframes = v_frames
-			sprite.offset = target_offset
-			_base_sprite_scale = Vector2.ONE
-			sprite.scale = _base_sprite_scale * _squash_scale
-			sprite.frame = 0
-	else:
-		var sheet: Texture2D = ARMOR_SHEETS[armor_level] if armor_level < ARMOR_SHEETS.size() else ARMOR_SHEETS[0]
-		if sprite.texture != sheet:
-			sprite.texture = sheet
-			sprite.hframes = 8
-			sprite.vframes = 7
-			sprite.offset = Vector2(-128, -192)
-			_base_sprite_scale = Vector2(3, 3)
-			sprite.scale = _base_sprite_scale * _squash_scale
-			sprite.frame = 0
+	if armor_level >= 1 and anim_name in [&"idle", &"idle_personality"]:
+		tex = MASTER_IDLE_LV1 if armor_level == 1 else MASTER_IDLE_LV2
+		h_frames = 1
+		v_frames = 1
+		target_offset = Vector2(-96, -192)
+		target_scale = Vector2(2.25, 2.25)
+	elif anim_name in [&"walk", &"dash", &"intro"]:
+		tex = WALK_STRIP_LV0
+		h_frames = 4
+		v_frames = 2
+	elif anim_name in [&"attack_1", &"attack_2", &"attack_dash", &"attack_air"]:
+		tex = COMBO_STRIP_LV0
+		h_frames = 6
+		v_frames = 1
+	elif anim_name == &"special_35":
+		tex = NOVA_PIXELLAB_STRIP_LV0
+		h_frames = 9
+		v_frames = 1
+		target_offset = Vector2(-96, -192)
+		target_scale = Vector2(2.0, 2.0)
+	elif anim_name in [&"attack_hold_charge", &"attack_hold_release", &"attack_hold_fallback"]:
+		tex = BEAM_STRIP_LV0
+		h_frames = 6
+		v_frames = 1
+	elif anim_name == &"ultimate_solo":
+		tex = TIMESTOP_STRIP_LV0
+		h_frames = 6
+		v_frames = 1
+		target_offset = Vector2(-320, -560)
+	elif anim_name in [
+		&"attack_3", &"attack_3_fallback",
+		&"attack_anti_air", &"attack_anti_air_fallback",
+		&"duo_callout",
+	]:
+		tex = MAGIC_STRIP_LV0
+		h_frames = 6
+		v_frames = 1
+	elif anim_name in [&"jump_rise", &"jump_fall", &"land", &"hurt", &"knockdown", &"getup", &"victory"]:
+		tex = UTILITY_STRIP_LV0
+		h_frames = 6
+		v_frames = 1
+
+	if _eye_glow != null:
+		_eye_glow.visible = (armor_level == 3 and anim_name in [&"idle", &"idle_personality"])
+
+	if sprite.texture != tex or sprite.hframes != h_frames or sprite.vframes != v_frames or sprite.offset != target_offset or _base_sprite_scale != target_scale:
+		var prev_frame: int = sprite.frame
+		var total_frames: int = maxi(1, h_frames * v_frames)
+		sprite.frame = 0
+		sprite.texture = tex
+		sprite.hframes = h_frames
+		sprite.vframes = v_frames
+		sprite.offset = target_offset
+		_base_sprite_scale = target_scale
+		sprite.scale = _base_sprite_scale * _squash_scale
+		sprite.frame = clampi(prev_frame, 0, total_frames - 1) if preserve_frame else 0
 
 
 func _apply_squash(target: Vector2) -> void:
@@ -1100,6 +1258,11 @@ func _apply_squash(target: Vector2) -> void:
 
 func _play_anim(anim_name: StringName) -> void:
 	_apply_sprite_sheet_for_anim(anim_name)
+	if sprite != null and sprite.hframes * sprite.vframes <= 1:
+		if anim_player != null and anim_player.is_playing():
+			anim_player.stop(true)
+		sprite.frame = 0
+		return
 	if anim_player != null and anim_player.has_animation(anim_name):
 		if anim_player.current_animation != anim_name:
 			anim_player.play(anim_name)
@@ -1117,6 +1280,12 @@ func _sync_vfx(delta: float) -> void:
 	if duo_rune_circle != null and duo_rune_circle.visible:
 		duo_rune_circle.rotation += delta * 2.4
 	if overcharge_aura != null and overcharge_aura.visible:
-		_step_trail_timer += delta
-		var pulse: float = 0.55 + 0.35 * sin(_step_trail_timer * 7.5)
-		overcharge_aura.modulate = Color(1.0, 0.94, 0.65, pulse)
+		_overcharge_pulse_time += delta
+		var pulse: float = 0.72 + 0.28 * sin(_overcharge_pulse_time * 7.5)
+		if _overcharge_material != null:
+			_overcharge_material.set_shader_parameter("pulse_time", _overcharge_pulse_time)
+		if _halo_sprite != null:
+			_halo_sprite.position.y = -448.0 + sin(_overcharge_pulse_time * 3.6) * 8.0
+			_halo_sprite.modulate = Color(1.0, 0.96, 0.65, pulse)
+		if _eye_glow != null:
+			_eye_glow.modulate = Color(1.0, 0.95, 0.5, 0.65 + 0.35 * sin(_overcharge_pulse_time * 10.0))
