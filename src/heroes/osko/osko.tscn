@@ -9,16 +9,16 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/heroes/osko/lv0/idle.png" id="7_idle"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(82, 42)
+size = Vector2(54, 28)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hurt"]
-size = Vector2(96, 56)
+size = Vector2(62, 36)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
-size = Vector2(216, 118)
+size = Vector2(140, 76)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_special"]
-size = Vector2(440, 268)
+size = Vector2(286, 174)
 
 [sub_resource type="Animation" id="Animation_idle"]
 resource_name = "idle"
@@ -583,6 +583,7 @@ script = ExtResource("1_osko")
 stats = ExtResource("6_stats")
 
 [node name="GroundShadow" type="Polygon2D" parent="."]
+scale = Vector2(0.65, 0.65)
 color = Color(0.0705882, 0.054902, 0.109804, 0.45)
 polygon = PackedVector2Array(-68, -12, 68, -12, 80, 0, 68, 12, -68, 12, -80, 0)
 
@@ -592,7 +593,8 @@ polygon = PackedVector2Array(-68, -12, 68, -12, 80, 0, 68, 12, -68, 12, -80, 0)
 visible = false
 
 [node name="VoidAura" type="Polygon2D" parent="VisualPivot/OverchargeAura"]
-position = Vector2(0, -180)
+position = Vector2(0, -116)
+scale = Vector2(0.65, 0.65)
 color = Color(0.24, 1, 0.56, 0.25)
 polygon = PackedVector2Array(-108, 150, -122, -28, -78, -176, 0, -214, 78, -176, 122, -28, 108, 150)
 
@@ -600,12 +602,13 @@ polygon = PackedVector2Array(-108, 150, -122, -28, -78, -176, 0, -214, 78, -176,
 visible = false
 
 [node name="RuneRing" type="Polygon2D" parent="VisualPivot/DuoRuneCircle"]
+scale = Vector2(0.65, 0.65)
 color = Color(0.68, 0.28, 1, 0.38)
 polygon = PackedVector2Array(-138, -32, 0, -64, 138, -32, 164, 0, 138, 32, 0, 64, -138, 32, -164, 0)
 
 [node name="Sprite2D" type="Sprite2D" parent="VisualPivot"]
 texture_filter = 1
-scale = Vector2(2.25, 2.25)
+scale = Vector2(1.42, 1.42)
 texture = ExtResource("7_idle")
 centered = false
 offset = Vector2(-96, -192)
@@ -613,16 +616,16 @@ hframes = 9
 vframes = 1
 
 [node name="CastPoint" type="Marker2D" parent="VisualPivot"]
-position = Vector2(110, -236)
+position = Vector2(70, -149)
 
 [node name="CravingEmote" type="Label" parent="."]
 visible = false
-offset_left = -132.0
-offset_top = -422.0
-offset_right = 132.0
-offset_bottom = -374.0
+offset_left = -104.0
+offset_top = -270.0
+offset_right = 104.0
+offset_bottom = -236.0
 theme_override_colors/font_color = Color(1, 0.56, 0.92, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 20
 text = "NUBES! +15% MP"
 horizontal_alignment = 1
 
@@ -634,7 +637,7 @@ libraries = {
 [node name="GroundHitboxes" type="Node2D" parent="."]
 
 [node name="MeleeHitbox" type="Area2D" parent="GroundHitboxes"]
-position = Vector2(132, 0)
+position = Vector2(86, 0)
 collision_layer = 8
 collision_mask = 192
 script = ExtResource("5_hit")
@@ -671,7 +674,7 @@ collision_layer = 16
 collision_mask = 0
 script = ExtResource("4_hurt")
 team = &"player"
-body_height = 385.0
+body_height = 243.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 shape = SubResource("RectangleShape2D_hurt")

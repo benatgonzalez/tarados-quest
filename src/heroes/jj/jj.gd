@@ -86,7 +86,7 @@ const TIER_SHEETS: Array[Dictionary] = [
 ]
 
 const OVERCHARGE_AURA_SHADER: Shader = preload("res://src/vfx/overcharge_aura.gdshader")
-const SPRITE_BASE_SCALE: Vector2 = Vector2(2.25, 2.25)
+const SPRITE_BASE_SCALE: Vector2 = Vector2(1.42, 1.42)
 const SPRITE_BASE_OFFSET: Vector2 = Vector2(-96, -192)
 const CRIMSON_AURA_COLOR: Color = Color(1.0, 0.24, 0.18, 1.0)
 
@@ -656,8 +656,8 @@ func trigger_whirlwind_impact() -> void:
 	_apply_squash(Vector2(1.18, 0.86))
 	HitstopManager.add_shake(0.38)
 	if get_parent() != null:
-		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 140.0, -140.0), true)
-		HitSpark.spawn(get_parent(), global_position + Vector2(-float(facing) * 140.0, -140.0), true)
+		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 90.0, -90.0), true)
+		HitSpark.spawn(get_parent(), global_position + Vector2(-float(facing) * 90.0, -90.0), true)
 
 
 func trigger_ultimate() -> bool:
@@ -685,7 +685,7 @@ func trigger_rampage_flash() -> void:
 	if whirlwind_ring != null:
 		whirlwind_ring.visible = true
 	if get_parent() != null:
-		HitSpark.spawn(get_parent(), global_position + Vector2(0.0, -240.0), true)
+		HitSpark.spawn(get_parent(), global_position + Vector2(0.0, -152.0), true)
 	_ult_rampage_pending = true
 	_ult_rampage_timer = 0.18
 
@@ -704,7 +704,7 @@ func _execute_nordic_rampage_impact() -> void:
 			if not is_instance_valid(enemy):
 				continue
 			if get_parent() != null and enemy is Node2D:
-				HitSpark.spawn(get_parent(), (enemy as Node2D).global_position + Vector2(0.0, -140.0), true)
+				HitSpark.spawn(get_parent(), (enemy as Node2D).global_position + Vector2(0.0, -90.0), true)
 			var enemy_hurtbox: Hurtbox = enemy.get_node_or_null("Hurtbox") as Hurtbox
 			if enemy_hurtbox != null:
 				enemy_hurtbox.invulnerable = false
@@ -904,7 +904,7 @@ func _show_craving_emote() -> void:
 	_craving_timer = 1.4
 	if craving_emote != null:
 		craving_emote.visible = true
-		craving_emote.position.y = -396.0
+		craving_emote.position.y = -250.0
 
 
 func _tick_craving_emote(delta: float) -> void:
@@ -912,7 +912,7 @@ func _tick_craving_emote(delta: float) -> void:
 		return
 	_craving_timer = maxf(0.0, _craving_timer - delta)
 	if craving_emote != null:
-		craving_emote.position.y = -396.0 - (1.4 - _craving_timer) * 24.0
+		craving_emote.position.y = -250.0 - (1.4 - _craving_timer) * 18.0
 		if _craving_timer <= 0.0:
 			craving_emote.visible = false
 

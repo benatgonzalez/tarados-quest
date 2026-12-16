@@ -44,10 +44,10 @@ func _apply_item_visuals() -> void:
 			icon_sprite = Sprite2D.new()
 			icon_sprite.name = "IconSprite"
 			icon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			icon_sprite.position = Vector2(0.0, -38.0)
+			icon_sprite.position = Vector2(0.0, -26.0)
 			visual_pivot.add_child(icon_sprite)
 		var tex_w: float = maxf(16.0, float(item_data.icon.get_width()))
-		var target_scale: float = clampf(72.0 / tex_w, 1.5, 4.5)
+		var target_scale: float = clampf(48.0 / tex_w, 1.0, 3.0)
 		icon_sprite.scale = Vector2(target_scale, target_scale)
 		icon_sprite.texture = item_data.icon
 	elif item_data.id == &"lays":

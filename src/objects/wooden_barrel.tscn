@@ -7,16 +7,17 @@
 [ext_resource type="Script" path="res://src/core/hurtbox.gd" id="5_hurt"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_barrel"]
-size = Vector2(100, 56)
+size = Vector2(66, 38)
 
 [node name="WoodenBarrel" type="Node2D"]
 script = ExtResource("1_prop")
 prop_name = "Wine Barrel"
 intact_texture = ExtResource("2_intact")
 shattered_texture = ExtResource("3_shattered")
-sprite_scale = Vector2(2.4, 2.4)
+sprite_scale = Vector2(1.55, 1.55)
 
 [node name="GroundShadow" type="Polygon2D" parent="."]
+scale = Vector2(0.65, 0.65)
 color = Color(0.07, 0.055, 0.11, 0.45)
 polygon = PackedVector2Array(-52, -12, 52, -12, 62, 0, 52, 12, -52, 12, -62, 0)
 
@@ -35,7 +36,7 @@ collision_layer = 128
 collision_mask = 0
 script = ExtResource("5_hurt")
 team = &"prop"
-body_height = 144.0
+body_height = 96.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 shape = SubResource("RectangleShape2D_barrel")

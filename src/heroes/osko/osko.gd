@@ -90,7 +90,7 @@ const OVERCHARGE_AURA_SHADER: Shader = preload("res://src/vfx/overcharge_aura.gd
 const DARK_BOLT_VFX: PackedScene = preload("res://src/vfx/osko_dark_bolt.tscn")
 const VOID_VORTEX_VFX: PackedScene = preload("res://src/vfx/osko_void_vortex.tscn")
 
-const SPRITE_BASE_SCALE: Vector2 = Vector2(2.25, 2.25)
+const SPRITE_BASE_SCALE: Vector2 = Vector2(1.42, 1.42)
 const SPRITE_BASE_OFFSET: Vector2 = Vector2(-96, -192)
 const LV1_VIOLET_AURA: Color = Color(0.68, 0.34, 1.0, 1.0)
 const LV2_GOLD_AURA: Color = Color(0.95, 0.72, 0.24, 1.0)
@@ -762,7 +762,7 @@ func trigger_smoke_monster_flash() -> void:
 	HitstopManager.trigger_global_freeze(8)
 	HitstopManager.add_shake(0.42)
 	_apply_squash(Vector2(0.90, 1.14))
-	_spawn_dark_hit_spark(global_position + Vector2(0.0, -240.0), true)
+	_spawn_dark_hit_spark(global_position + Vector2(0.0, -152.0), true)
 	_ult_eclipse_pending = true
 	_ult_eclipse_timer = 0.22
 
@@ -908,18 +908,18 @@ func _setup_overcharge_vfx() -> void:
 	_eye_glow = Node2D.new()
 	_eye_glow.name = "EmeraldEyes"
 	_eye_glow.z_index = 10
-	for eye_x: float in [16.0, 29.0]:
+	for eye_x: float in [10.0, 18.0]:
 		var eye_halo := ColorRect.new()
 		eye_halo.color = Color(0.18, 1.0, 0.48, 0.72)
 		eye_halo.material = add_mat
-		eye_halo.size = Vector2(12.0, 7.0)
-		eye_halo.position = Vector2(eye_x - 6.0, -342.0 - 3.5)
+		eye_halo.size = Vector2(8.0, 5.0)
+		eye_halo.position = Vector2(eye_x - 4.0, -216.0 - 2.5)
 		_eye_glow.add_child(eye_halo)
 
 		var eye_core := ColorRect.new()
 		eye_core.color = Color(0.75, 1.0, 0.85, 1.0)
-		eye_core.size = Vector2(6.0, 4.0)
-		eye_core.position = Vector2(eye_x - 3.0, -342.0 - 2.0)
+		eye_core.size = Vector2(4.0, 3.0)
+		eye_core.position = Vector2(eye_x - 2.0, -216.0 - 1.5)
 		_eye_glow.add_child(eye_core)
 	overcharge_aura.add_child(_eye_glow)
 
@@ -1080,7 +1080,7 @@ func _show_craving_emote() -> void:
 	_craving_timer = 1.4
 	if craving_emote != null:
 		craving_emote.visible = true
-		craving_emote.position.y = -422.0
+		craving_emote.position.y = -266.0
 
 
 func _tick_craving_emote(delta: float) -> void:
@@ -1088,7 +1088,7 @@ func _tick_craving_emote(delta: float) -> void:
 		return
 	_craving_timer = maxf(0.0, _craving_timer - delta)
 	if craving_emote != null:
-		craving_emote.position.y = -422.0 - (1.4 - _craving_timer) * 24.0
+		craving_emote.position.y = -266.0 - (1.4 - _craving_timer) * 18.0
 		if _craving_timer <= 0.0:
 			craving_emote.visible = false
 
@@ -1254,11 +1254,11 @@ func _spawn_dark_hit_spark(world_pos: Vector2, heavy: bool) -> void:
 
 func trigger_melee_strike_vfx(step: int) -> void:
 	if step == 0:
-		_spawn_dark_hit_spark(global_position + Vector2(float(facing) * 180.0, -220.0), false)
+		_spawn_dark_hit_spark(global_position + Vector2(float(facing) * 114.0, -140.0), false)
 		_apply_squash(Vector2(1.10, 0.92))
 		HitstopManager.add_shake(0.08)
 	elif step == 1:
-		_spawn_dark_hit_spark(global_position + Vector2(float(facing) * 185.0, -210.0), true)
+		_spawn_dark_hit_spark(global_position + Vector2(float(facing) * 118.0, -132.0), true)
 		_apply_squash(Vector2(1.14, 0.90))
 		HitstopManager.add_shake(0.14)
 
@@ -1269,7 +1269,7 @@ func spawn_dark_bolt_vfx(bolt_variant: StringName = &"shadow_orb") -> Node2D:
 	var vfx: OskoDarkBoltVFX = DARK_BOLT_VFX.instantiate() as OskoDarkBoltVFX
 	if vfx == null:
 		return null
-	var spawn_pos: Vector2 = cast_point.global_position if cast_point != null else (global_position + Vector2(float(facing) * 156.0, -236.0))
+	var spawn_pos: Vector2 = cast_point.global_position if cast_point != null else (global_position + Vector2(float(facing) * 98.0, -149.0))
 	get_parent().add_child(vfx)
 	vfx.global_position = spawn_pos.round()
 	var base_atk: AttackData = _atk_candy_blast

@@ -137,7 +137,7 @@ func _handle_chase_state() -> void:
 	var dy: float = target_hero.global_position.y - global_position.y
 	set_facing(dx)
 
-	if absf(dx) <= 136.0 and absf(dy) <= 40.0:
+	if absf(dx) <= 92.0 and absf(dy) <= 32.0:
 		state = State.WINDUP
 		_state_timer = 0.35
 		velocity = Vector2.ZERO
@@ -146,9 +146,9 @@ func _handle_chase_state() -> void:
 		return
 
 	var move_dir: Vector2 = Vector2.ZERO
-	if absf(dx) > 120.0:
+	if absf(dx) > 80.0:
 		move_dir.x = signf(dx)
-	if absf(dy) > 32.0:
+	if absf(dy) > 26.0:
 		move_dir.y = signf(dy)
 	apply_ground_movement(move_dir, 1.0)
 
@@ -262,7 +262,7 @@ func _on_health_changed(current: int, maximum: int) -> void:
 	if hp_bar_fill == null or maximum <= 0:
 		return
 	var ratio: float = clampf(float(current) / float(maximum), 0.0, 1.0)
-	hp_bar_fill.size.x = roundf(96.0 * ratio)
+	hp_bar_fill.size.x = roundf(62.0 * ratio)
 
 
 func _on_health_died() -> void:

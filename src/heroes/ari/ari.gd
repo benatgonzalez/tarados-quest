@@ -90,7 +90,7 @@ const TIER_SHEETS: Array[Dictionary] = [
 ]
 
 const OVERCHARGE_AURA_SHADER: Shader = preload("res://src/vfx/overcharge_aura.gdshader")
-const SPRITE_BASE_SCALE: Vector2 = Vector2(2.25, 2.25)
+const SPRITE_BASE_SCALE: Vector2 = Vector2(1.42, 1.42)
 const SPRITE_BASE_OFFSET: Vector2 = Vector2(-96, -192)
 const LV3_PYRO_AURA: Color = Color(1.0, 0.48, 0.14, 1.0)
 
@@ -631,7 +631,7 @@ func _spawn_fan_of_knives() -> void:
 	var scaled_total: AttackData = _build_scaled_attack(_atk_fan_of_knives, 0.18)
 	var per_knife: AttackData = scaled_total.duplicate() as AttackData
 	per_knife.damage = maxi(8, roundi(float(scaled_total.damage) / 3.0))
-	var spawn_origin: Vector2 = global_position + Vector2(float(facing) * 72.0, -148.0 - z_height)
+	var spawn_origin: Vector2 = global_position + Vector2(float(facing) * 46.0, -94.0 - z_height)
 	for angle: float in [-7.0, 0.0, 7.0]:
 		var knife := ThrowingKnifeProjectile.new()
 		parent_node.add_child(knife)
@@ -705,8 +705,8 @@ func trigger_stray_pack_impact() -> void:
 	_apply_squash(Vector2(1.18, 0.86))
 	HitstopManager.add_shake(0.34)
 	if get_parent() != null:
-		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 128.0, -120.0), true)
-		HitSpark.spawn(get_parent(), global_position + Vector2(-float(facing) * 128.0, -120.0), true)
+		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 82.0, -78.0), true)
+		HitSpark.spawn(get_parent(), global_position + Vector2(-float(facing) * 82.0, -78.0), true)
 
 
 func trigger_ultimate() -> bool:
@@ -736,7 +736,7 @@ func trigger_pyro_concert_flash() -> void:
 		_stage_dark_rect.visible = true
 		_stage_dark_rect.color = Color(0.02, 0.02, 0.04, 0.72)
 	if get_parent() != null:
-		HitSpark.spawn(get_parent(), global_position + Vector2(0.0, -240.0), true)
+		HitSpark.spawn(get_parent(), global_position + Vector2(0.0, -152.0), true)
 	_ult_pyro_pending = true
 	_ult_pyro_timer = 0.16
 
@@ -756,8 +756,8 @@ func _execute_pyro_concert_impact() -> void:
 				continue
 			if get_parent() != null and enemy is Node2D:
 				var e_pos: Vector2 = (enemy as Node2D).global_position
-				HitSpark.spawn(get_parent(), e_pos + Vector2(0.0, -120.0), true)
-				HitSpark.spawn(get_parent(), e_pos + Vector2(0.0, -260.0), true)
+				HitSpark.spawn(get_parent(), e_pos + Vector2(0.0, -78.0), true)
+				HitSpark.spawn(get_parent(), e_pos + Vector2(0.0, -164.0), true)
 			var enemy_hurtbox: Hurtbox = enemy.get_node_or_null("Hurtbox") as Hurtbox
 			if enemy_hurtbox != null:
 				enemy_hurtbox.invulnerable = false
@@ -1001,7 +1001,7 @@ func _show_craving_emote() -> void:
 	_craving_timer = 1.4
 	if craving_emote != null:
 		craving_emote.visible = true
-		craving_emote.position.y = -402.0
+		craving_emote.position.y = -254.0
 
 
 func _tick_craving_emote(delta: float) -> void:
@@ -1009,7 +1009,7 @@ func _tick_craving_emote(delta: float) -> void:
 		return
 	_craving_timer = maxf(0.0, _craving_timer - delta)
 	if craving_emote != null:
-		craving_emote.position.y = -402.0 - (1.4 - _craving_timer) * 24.0
+		craving_emote.position.y = -254.0 - (1.4 - _craving_timer) * 18.0
 		if _craving_timer <= 0.0:
 			craving_emote.visible = false
 

@@ -4,7 +4,7 @@
 [ext_resource type="Resource" path="res://data/items/lays.tres" id="2_lays"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_pickup"]
-size = Vector2(80, 56)
+size = Vector2(56, 40)
 
 [node name="ItemPickup" type="Area2D"]
 collision_layer = 256
@@ -13,6 +13,7 @@ script = ExtResource("1_pickup")
 item_data = ExtResource("2_lays")
 
 [node name="FloorShadow" type="Polygon2D" parent="."]
+scale = Vector2(0.68, 0.68)
 color = Color(1, 1, 1, 0.35)
 polygon = PackedVector2Array(-36, -8, 36, -8, 40, 0, 36, 8, -36, 8, -40, 0)
 

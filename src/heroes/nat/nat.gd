@@ -702,7 +702,7 @@ func trigger_super_flash() -> void:
 	HitstopManager.add_shake(0.30)
 	_apply_squash(Vector2(0.92, 1.10))
 	if get_parent() != null:
-		HitSpark.spawn(get_parent(), global_position + Vector2(-float(facing) * 20.0, -420.0), true)
+		HitSpark.spawn(get_parent(), global_position + Vector2(-float(facing) * 13.0, -265.0), true)
 
 
 func trigger_time_stop_snap() -> void:
@@ -856,40 +856,40 @@ func _setup_overcharge_vfx() -> void:
 	_halo_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_halo_sprite.texture = _create_triforce_halo_texture()
 	_halo_sprite.material = add_mat
-	_halo_sprite.position = Vector2(0.0, -448.0)
-	_halo_sprite.scale = Vector2(3.0, 3.0)
+	_halo_sprite.position = Vector2(0.0, -282.0)
+	_halo_sprite.scale = Vector2(1.9, 1.9)
 	overcharge_aura.add_child(_halo_sprite)
 
-	# Glowing golden eyes aligned with 192x192@2.25x idle head
+	# Glowing golden eyes aligned with 192x192@1.42x idle head
 	_eye_glow = Node2D.new()
 	_eye_glow.name = "GoldenEyes"
 	_eye_glow.z_index = 10
-	for eye_x: float in [11.0, 31.0]:
+	for eye_x: float in [7.0, 20.0]:
 		var eye_halo := ColorRect.new()
 		eye_halo.color = Color(1.0, 0.85, 0.22, 0.72)
 		eye_halo.material = add_mat
-		eye_halo.size = Vector2(16.0, 9.0)
-		eye_halo.position = Vector2(eye_x - 8.0, -374.0 - 4.5)
+		eye_halo.size = Vector2(10.0, 6.0)
+		eye_halo.position = Vector2(eye_x - 5.0, -236.0 - 3.0)
 		_eye_glow.add_child(eye_halo)
 
 		var eye_core := ColorRect.new()
 		eye_core.color = Color(1.0, 0.98, 0.78, 1.0)
-		eye_core.size = Vector2(8.0, 5.0)
-		eye_core.position = Vector2(eye_x - 4.0, -374.0 - 2.5)
+		eye_core.size = Vector2(5.0, 3.0)
+		eye_core.position = Vector2(eye_x - 2.5, -236.0 - 1.5)
 		_eye_glow.add_child(eye_core)
 	overcharge_aura.add_child(_eye_glow)
 
-	var spark_tex: ImageTexture = _create_pixel_particle_texture(Color(1.0, 1.0, 1.0, 1.0), 6)
+	var spark_tex: ImageTexture = _create_pixel_particle_texture(Color(1.0, 1.0, 1.0, 1.0), 4)
 	_gold_sparks = CPUParticles2D.new()
 	_gold_sparks.name = "OverchargeSparks"
 	_gold_sparks.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_gold_sparks.material = add_mat
 	_gold_sparks.texture = spark_tex
-	_gold_sparks.position = Vector2(0.0, -180.0)
+	_gold_sparks.position = Vector2(0.0, -114.0)
 	_gold_sparks.amount = 22
 	_gold_sparks.lifetime = 0.85
 	_gold_sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_gold_sparks.emission_rect_extents = Vector2(76.0, 150.0)
+	_gold_sparks.emission_rect_extents = Vector2(48.0, 96.0)
 	_gold_sparks.direction = Vector2(0.0, -1.0)
 	_gold_sparks.spread = 22.0
 	_gold_sparks.gravity = Vector2(0.0, -60.0)
@@ -912,11 +912,11 @@ func _setup_overcharge_vfx() -> void:
 	_espresso_steam.name = "EspressoSteam"
 	_espresso_steam.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_espresso_steam.texture = spark_tex
-	_espresso_steam.position = Vector2(0.0, -240.0)
+	_espresso_steam.position = Vector2(0.0, -152.0)
 	_espresso_steam.amount = 14
 	_espresso_steam.lifetime = 1.15
 	_espresso_steam.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_espresso_steam.emission_rect_extents = Vector2(58.0, 96.0)
+	_espresso_steam.emission_rect_extents = Vector2(36.0, 62.0)
 	_espresso_steam.direction = Vector2(0.15, -1.0).normalized()
 	_espresso_steam.spread = 18.0
 	_espresso_steam.gravity = Vector2(0.0, -45.0)
@@ -1017,7 +1017,7 @@ func _show_craving_emote() -> void:
 	_craving_timer = 1.4
 	if craving_emote != null:
 		craving_emote.visible = true
-		craving_emote.position.y = -444.0
+		craving_emote.position.y = -280.0
 
 
 func _tick_craving_emote(delta: float) -> void:
@@ -1025,7 +1025,7 @@ func _tick_craving_emote(delta: float) -> void:
 		return
 	_craving_timer = maxf(0.0, _craving_timer - delta)
 	if craving_emote != null:
-		craving_emote.position.y = -444.0 - (1.4 - _craving_timer) * 24.0
+		craving_emote.position.y = -280.0 - (1.4 - _craving_timer) * 18.0
 		if _craving_timer <= 0.0:
 			craving_emote.visible = false
 
@@ -1189,11 +1189,11 @@ func on_landed() -> void:
 func trigger_melee_strike_vfx(step: int) -> void:
 	if get_parent() != null:
 		if step == 0:
-			HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 185.0, -255.0), false)
+			HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 116.0, -160.0), false)
 			_apply_squash(Vector2(1.10, 0.92))
 			HitstopManager.add_shake(0.08)
 		elif step == 1:
-			HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 175.0, -220.0), true)
+			HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 110.0, -138.0), true)
 			_apply_squash(Vector2(1.13, 0.90))
 			HitstopManager.add_shake(0.14)
 
@@ -1204,7 +1204,7 @@ func spawn_triforce_pulse_vfx() -> Node2D:
 	var vfx: TriforcePulseVFX = TRIFORCE_PULSE_VFX.instantiate() as TriforcePulseVFX
 	if vfx == null:
 		return null
-	var spawn_pos: Vector2 = cast_point.global_position if cast_point != null else (global_position + Vector2(float(facing) * 166.0, -296.0))
+	var spawn_pos: Vector2 = cast_point.global_position if cast_point != null else (global_position + Vector2(float(facing) * 105.0, -187.0))
 	get_parent().add_child(vfx)
 	vfx.global_position = spawn_pos.round()
 	var scaled: AttackData = _build_scaled_attack(_atk_pulse, true, 0.10)
@@ -1221,7 +1221,7 @@ func spawn_sacred_light_beam_vfx() -> Node2D:
 	var vfx: SacredLightBeamVFX = SACRED_LIGHT_BEAM_VFX.instantiate() as SacredLightBeamVFX
 	if vfx == null:
 		return null
-	var spawn_pos: Vector2 = cast_point.global_position if cast_point != null else (global_position + Vector2(float(facing) * 166.0, -296.0))
+	var spawn_pos: Vector2 = cast_point.global_position if cast_point != null else (global_position + Vector2(float(facing) * 105.0, -187.0))
 	get_parent().add_child(vfx)
 	vfx.global_position = spawn_pos.round()
 	var scaled: AttackData = _build_scaled_attack(_atk_light_beam, true, 0.10)
@@ -1267,7 +1267,7 @@ func _apply_sprite_sheet_for_anim(anim_name: StringName, preserve_frame: bool = 
 
 	var tex: Texture2D = sheets.get(sheet_key, sheets[&"idle"]) as Texture2D
 	var target_offset: Vector2 = Vector2(-96, -192)
-	var target_scale: Vector2 = Vector2(2.25, 2.25)
+	var target_scale: Vector2 = Vector2(1.42, 1.42)
 
 	if _eye_glow != null:
 		_eye_glow.visible = (armor_level == 3 and anim_name in [&"idle", &"idle_personality"])
@@ -1314,7 +1314,7 @@ func _sync_vfx(delta: float) -> void:
 		if _overcharge_material != null:
 			_overcharge_material.set_shader_parameter("pulse_time", _overcharge_pulse_time)
 		if _halo_sprite != null:
-			_halo_sprite.position.y = -448.0 + sin(_overcharge_pulse_time * 3.6) * 8.0
+			_halo_sprite.position.y = -282.0 + sin(_overcharge_pulse_time * 3.6) * 5.0
 			_halo_sprite.modulate = Color(1.0, 0.96, 0.65, pulse)
 		if _eye_glow != null:
 			var breath_y: float = 4.0 if (sprite != null and sprite.frame >= 3 and sprite.frame <= 6) else 0.0

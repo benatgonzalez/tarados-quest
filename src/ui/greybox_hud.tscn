@@ -4,6 +4,7 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/go_chime.wav" id="2_chime"]
 
 [node name="GreyboxHUD" type="CanvasLayer"]
+layer = 20
 script = ExtResource("1_hud")
 
 [node name="Root" type="Control" parent="."]
@@ -167,6 +168,33 @@ offset_right = 450.0
 offset_bottom = 142.0
 theme_override_font_sizes/font_size = 15
 text = "OC 22.0s"
+
+[node name="InsertCoinBadge" type="ColorRect" parent="Root/PlayerBar/P1Slot"]
+visible = false
+layout_mode = 0
+offset_left = 152.0
+offset_top = 42.0
+offset_right = 450.0
+offset_bottom = 114.0
+color = Color(0.58, 0.14, 0.12, 0.92)
+
+[node name="BadgeInner" type="ColorRect" parent="Root/PlayerBar/P1Slot/InsertCoinBadge"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 294.0
+offset_bottom = 68.0
+color = Color(0.08, 0.06, 0.12, 0.95)
+
+[node name="CoinLabel" type="Label" parent="Root/PlayerBar/P1Slot/InsertCoinBadge"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 14.0
+offset_right = 292.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 30
+text = "INSERT COIN"
+horizontal_alignment = 1
 
 [node name="StageTopPanel" type="ColorRect" parent="Root"]
 visible = false

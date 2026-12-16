@@ -15,7 +15,8 @@ signal boss_awakened(zone: EncounterZone)
 @export var lock_max_x: float = 3840.0
 @export var wave_enemy_counts: Array[int] = [2, 2]
 @export var is_boss_zone: bool = false
-@export var boss_duo_hp: int = 240
+@export var boss_duo_hp: int = 260
+@export var boss_escort_count: int = 2
 @export var enemy_scene: PackedScene = preload("res://src/enemies/greybox_grunt.tscn")
 
 var actors_container: Node2D = null
@@ -143,13 +144,31 @@ func _spawn_boss_duo() -> void:
 		if vp != null:
 			var name_lbl: Label = Label.new()
 			name_lbl.text = String(spec["title"])
-			name_lbl.position = Vector2(-92.0, -312.0)
+			name_lbl.position = Vector2(-92.0, -214.0)
 			name_lbl.custom_minimum_size = Vector2(184.0, 26.0)
 			name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			name_lbl.add_theme_font_size_override("font_size", 18)
 			name_lbl.modulate = Color(1.0, 0.88, 0.35, 1.0)
 			vp.add_child(name_lbl)
 		_alive_enemies.append(boss)
+
+	for i in range(boss_escort_count):
+		var escort: FighterBase = enemy_scene.instantiate() as FighterBase
+		if escort == null:
+			continue
+		var from_right: bool = (i % 2 == 0)
+		var spawn_x: float = (lock_max_x + 48.0) if from_right else (lock_min_x - 48.0)
+		var lane_y: float = 690.0 if i == 0 else 900.0
+		escort.position = Vector2(spawn_x, lane_y)
+		actors_container.add_child(escort)
+		escort.walkbox_min_x = lock_min_x + 56.0
+		escort.walkbox_max_x = lock_max_x - 56.0
+		escort.walkbox_min_y = 600.0
+		escort.walkbox_max_y = 1008.0
+		escort.set_facing(-1.0 if from_right else 1.0)
+		if _hurry_up_active:
+			escort.move_speed_x = 346.0
+		_alive_enemies.append(escort)
 
 
 func _prune_alive_enemies() -> void:

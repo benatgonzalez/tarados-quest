@@ -119,7 +119,7 @@ func _spawn_debris(count: int, heavy: bool) -> void:
 	var particles: CPUParticles2D = CPUParticles2D.new()
 	particles.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	particles.texture = _get_splinter_texture()
-	particles.global_position = global_position + Vector2(0.0, -56.0)
+	particles.global_position = global_position + Vector2(0.0, -36.0)
 	particles.z_index = 40
 	particles.one_shot = true
 	particles.explosiveness = 1.0

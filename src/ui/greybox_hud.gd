@@ -67,6 +67,8 @@ func _build_player_slots() -> void:
 			"oc_bg": slot_root.get_node("OverchargeBg") as ColorRect,
 			"oc_fill": slot_root.get_node("OverchargeBg/OverchargeFill") as ColorRect,
 			"oc_label": slot_root.get_node("OverchargeLabel") as Label,
+			"insert_coin": slot_root.get_node("InsertCoinBadge") as ColorRect,
+			"insert_coin_label": slot_root.get_node("InsertCoinBadge/CoinLabel") as Label,
 		}
 		(slot_refs["tag"] as Label).text = "P%d" % (i + 1)
 		_slots.append(slot_refs)
@@ -77,18 +79,20 @@ func _set_slot_unbound(slot_index: int) -> void:
 	if slot_index < 0 or slot_index >= _slots.size():
 		return
 	var s: Dictionary = _slots[slot_index]
-	(s["root"] as ColorRect).modulate = Color(1.0, 1.0, 1.0, 0.55)
+	(s["root"] as ColorRect).modulate = Color(1.0, 1.0, 1.0, 0.86)
 	(s["frame"] as ColorRect).color = Color(0.28, 0.3, 0.38, 0.9)
 	(s["portrait"] as TextureRect).texture = null
-	(s["name"] as Label).text = "PRESS START"
+	(s["name"] as Label).text = "P%d READY" % (slot_index + 1)
 	(s["armor"] as Label).text = "LV.-"
 	(s["armor"] as Label).modulate = Color(0.7, 0.72, 0.78, 1.0)
 	(s["hp_fill"] as ColorRect).size.x = 0.0
-	(s["hp_label"] as Label).text = "HP ---"
+	(s["hp_label"] as Label).text = ""
 	(s["mana_fill"] as ColorRect).size.x = 0.0
-	(s["mana_label"] as Label).text = "MP ---"
+	(s["mana_label"] as Label).text = ""
 	(s["oc_bg"] as ColorRect).visible = false
 	(s["oc_label"] as Label).visible = false
+	if s.get("insert_coin") != null:
+		(s["insert_coin"] as ColorRect).visible = true
 
 
 func bind_hero(hero: Node, slot_index: int = 0) -> void:
@@ -117,6 +121,8 @@ func bind_hero(hero: Node, slot_index: int = 0) -> void:
 	var s: Dictionary = _slots[idx]
 	(s["root"] as ColorRect).modulate = Color.WHITE
 	(s["frame"] as ColorRect).color = Color(0.86, 0.68, 0.24, 1.0)
+	if s.get("insert_coin") != null:
+		(s["insert_coin"] as ColorRect).visible = false
 
 	var portrait_tex: Texture2D = hero.get("portrait_texture") as Texture2D
 	(s["portrait"] as TextureRect).texture = portrait_tex
@@ -264,6 +270,10 @@ func _process(delta: float) -> void:
 	for i in range(mini(_heroes.size(), _slots.size())):
 		var hero: Node = _heroes[i]
 		if hero == null or not is_instance_valid(hero):
+			var coin_lbl: Label = _slots[i].get("insert_coin_label") as Label
+			if coin_lbl != null:
+				var coin_on: bool = int(Time.get_ticks_msec() / 420) % 2 == 0
+				coin_lbl.modulate = Color(1.0, 0.88, 0.24, 1.0) if coin_on else Color(0.85, 0.42, 0.14, 0.55)
 			continue
 		var hero_mana: ManaComponent = hero.get("mana") as ManaComponent
 		var mana_fill: ColorRect = _slots[i]["mana_fill"] as ColorRect

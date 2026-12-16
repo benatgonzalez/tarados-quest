@@ -1,11 +1,11 @@
-[gd_scene load_steps=34 format=3]
+[gd_scene load_steps=35 format=3]
 
 [ext_resource type="Script" path="res://src/stages/stage_1/stage_1.gd" id="1_stage"]
-[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/sky_01.png" id="2_sky1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/sky_01_clean.png" id="2_sky1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/sky_02.png" id="3_sky2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/mid_03.png" id="4_mid3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/mid_01.png" id="5_mid1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/mid_02.png" id="6_mid2"]
+[ext_resource type="Script" path="res://src/objects/tavern_sign.gd" id="6_sign"]
 [ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/street_s1_monolith.png" id="7_s1"]
 [ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/street_s2_rancheria.png" id="8_s2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/street_01.png" id="9_s3"]
@@ -80,14 +80,14 @@ centered = false
 texture_filter = 1
 position = Vector2(3840, -36)
 scale = Vector2(3, 3)
-texture = ExtResource("6_mid2")
+texture = ExtResource("4_mid3")
 centered = false
 
 [node name="Mid4" type="Sprite2D" parent="ParallaxBackground/MidgroundLayer"]
 texture_filter = 1
 position = Vector2(5760, -36)
 scale = Vector2(3, 3)
-texture = ExtResource("6_mid2")
+texture = ExtResource("5_mid1")
 centered = false
 
 [node name="StreetLayer" type="Node2D" parent="."]
@@ -126,6 +126,40 @@ scale = Vector2(3, 3)
 texture = ExtResource("11_s5")
 centered = false
 
+[node name="TavernSigns" type="Node2D" parent="StreetLayer"]
+
+[node name="Sign_Ziaboga" type="Node2D" parent="StreetLayer/TavernSigns"]
+position = Vector2(4170, 342)
+script = ExtResource("6_sign")
+sign_text = "ZIABOGA"
+sign_width = 216.0
+sign_height = 50.0
+font_size = 24
+
+[node name="Sign_Boxer" type="Node2D" parent="StreetLayer/TavernSigns"]
+position = Vector2(4785, 342)
+script = ExtResource("6_sign")
+sign_text = "BOXER"
+sign_width = 196.0
+sign_height = 50.0
+font_size = 24
+
+[node name="Sign_PortuZaharra" type="Node2D" parent="StreetLayer/TavernSigns"]
+position = Vector2(5405, 342)
+script = ExtResource("6_sign")
+sign_text = "PORTU ZAHARRA"
+sign_width = 286.0
+sign_height = 50.0
+font_size = 22
+
+[node name="Sign_Estropo" type="Node2D" parent="StreetLayer/TavernSigns"]
+position = Vector2(6160, 356)
+script = ExtResource("6_sign")
+sign_text = "ESTROPO"
+sign_width = 220.0
+sign_height = 50.0
+font_size = 24
+
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(960, 540)
 limit_left = 0
@@ -153,9 +187,19 @@ drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("27_cof
 position = Vector2(1580, 720)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("23_nubes"), ExtResource("31_mana")])
 
+[node name="S1_Crate_Relic" parent="Actors" instance=ExtResource("16_crate")]
+position = Vector2(1740, 880)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("32_gold")])
+drop_relic = true
+
 [node name="S2_Barrel_DoritosGold" parent="Actors" instance=ExtResource("15_barrel")]
 position = Vector2(2320, 675)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("22_doritos"), ExtResource("32_gold")])
+
+[node name="S2_Table_Relic" parent="Actors" instance=ExtResource("17_table")]
+position = Vector2(3080, 695)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("31_mana")])
+drop_relic = true
 
 [node name="S2_Crate_HerbalTea" parent="Actors" instance=ExtResource("16_crate")]
 position = Vector2(3420, 880)
@@ -177,6 +221,11 @@ drop_relic = true
 [node name="S4_Barrel_CocktailMana" parent="Actors" instance=ExtResource("15_barrel")]
 position = Vector2(6240, 685)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("29_cocktail"), ExtResource("31_mana")])
+
+[node name="S4_Barrel_Relic" parent="Actors" instance=ExtResource("15_barrel")]
+position = Vector2(6860, 680)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("32_gold")])
+drop_relic = true
 
 [node name="S4_Table_Gold" parent="Actors" instance=ExtResource("17_table")]
 position = Vector2(7040, 885)
@@ -204,7 +253,7 @@ zone_title = "PLAZA RANCHERIA"
 trigger_x = 2760.0
 lock_min_x = 1920.0
 lock_max_x = 3840.0
-wave_enemy_counts = Array[int]([2, 2])
+wave_enemy_counts = Array[int]([4, 4, 3])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone1_Rancheria"]
 shape = SubResource("RectangleShape2D_zone")
@@ -217,7 +266,7 @@ zone_title = "PINTXO ALLEY"
 trigger_x = 4680.0
 lock_min_x = 3840.0
 lock_max_x = 5760.0
-wave_enemy_counts = Array[int]([3, 2])
+wave_enemy_counts = Array[int]([5, 5, 4])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone2_PintxoAlley"]
 shape = SubResource("RectangleShape2D_zone")
@@ -230,7 +279,7 @@ zone_title = "HANGING BRIDGE"
 trigger_x = 6600.0
 lock_min_x = 5760.0
 lock_max_x = 7680.0
-wave_enemy_counts = Array[int]([3, 3])
+wave_enemy_counts = Array[int]([5, 6, 5])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone3_BridgePromenade"]
 shape = SubResource("RectangleShape2D_zone")
@@ -245,7 +294,8 @@ lock_min_x = 7680.0
 lock_max_x = 9600.0
 wave_enemy_counts = Array[int]([2])
 is_boss_zone = true
-boss_duo_hp = 240
+boss_duo_hp = 260
+boss_escort_count = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone4_IronworkerBoss"]
 shape = SubResource("RectangleShape2D_zone")
@@ -275,7 +325,7 @@ stream = ExtResource("20_awaken")
 volume_db = -3.0
 
 [node name="BossFlashLayer" type="CanvasLayer" parent="."]
-layer = 8
+layer = 15
 
 [node name="FlashRect" type="ColorRect" parent="BossFlashLayer"]
 anchors_preset = 15

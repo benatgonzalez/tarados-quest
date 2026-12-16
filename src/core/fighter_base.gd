@@ -164,16 +164,16 @@ func trigger_weapon_smear(data: AttackData) -> void:
 		return
 	var is_enemy: bool = hurtbox != null and hurtbox.team == &"enemy"
 	var tint: Color = Color(0.8, 0.96, 1.0, 0.9)
-	var radius: float = 120.0
-	var offset: Vector2 = Vector2(72.0, -168.0)
+	var radius: float = 78.0
+	var offset: Vector2 = Vector2(46.0, -108.0)
 	if is_enemy:
 		tint = Color(1.0, 0.48, 0.28, 0.9)
-		radius = 96.0
-		offset = Vector2(60.0, -148.0)
+		radius = 62.0
+		offset = Vector2(38.0, -96.0)
 	elif data.is_guard_break or data.causes_knockdown:
 		tint = Color(1.0, 0.9, 0.3, 0.95)
-		radius = 148.0
-		offset = Vector2(80.0, -168.0)
+		radius = 96.0
+		offset = Vector2(52.0, -108.0)
 	var sweep_down: bool = data.attack_name != &"combo_2" and data.attack_name != &"golden_sweep"
 	weapon_smear.call("play_smear", tint, radius, 0.12, offset, sweep_down)
 
