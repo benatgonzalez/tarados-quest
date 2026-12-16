@@ -131,6 +131,7 @@ var _atk_fashionably_late: AttackData
 func _ready() -> void:
 	super._ready()
 	add_to_group("players")
+	use_procedural_weapon_smear = false
 	if stats != null:
 		hero_id = stats.hero_id
 		overcharge_duration = stats.overcharge_duration
@@ -515,25 +516,25 @@ func perform_combo_step(step: int) -> void:
 		0:
 			last_attack_used_fallback = false
 			_state_timer = 0.22 / spd
-			_attack_lunge_vel = float(facing) * 240.0
+			_attack_lunge_vel = 0.0
 			_play_anim("attack_1")
 			_activate_hitbox_scaled(melee_hitbox, _atk_poke, false, 0.10, 0.12, 0.025)
 		1:
 			last_attack_used_fallback = false
 			_state_timer = 0.26 / spd
-			_attack_lunge_vel = float(facing) * 320.0
+			_attack_lunge_vel = 0.0
 			_play_anim("attack_2")
 			_activate_hitbox_scaled(melee_hitbox, _atk_sweep, false, 0.10, 0.13, 0.06)
 		2:
 			if mana != null and mana.spend(TRIFORCE_PULSE_COST):
 				last_attack_used_fallback = false
 				_state_timer = 0.30 / spd
-				_attack_lunge_vel = float(facing) * 280.0
+				_attack_lunge_vel = 0.0
 				_play_anim("attack_3")
 			else:
 				last_attack_used_fallback = true
 				_state_timer = 0.26 / spd
-				_attack_lunge_vel = float(facing) * 280.0
+				_attack_lunge_vel = 0.0
 				_play_anim("attack_3_fallback")
 				_activate_hitbox_scaled(melee_hitbox, _atk_whack_fallback, false, 0.165, 0.14, 0.08)
 				status_popup.emit("0 MP -> STAFF WHACK", Color(0.95, 0.85, 0.65))
@@ -555,7 +556,7 @@ func perform_hold_attack() -> void:
 	else:
 		last_attack_used_fallback = true
 		_state_timer = 0.28
-		_attack_lunge_vel = float(facing) * 260.0
+		_attack_lunge_vel = 0.0
 		_play_anim("attack_hold_fallback")
 		_activate_hitbox_scaled(melee_hitbox, _atk_thrust_fallback, false, 0.165, 0.15, 0.08)
 		status_popup.emit("0 MP -> STAFF THRUST", Color(0.95, 0.85, 0.65))
@@ -988,7 +989,6 @@ func spawn_sacred_light_beam_vfx() -> Node2D:
 	vfx.global_position = spawn_pos.round()
 	var scaled: AttackData = _build_scaled_attack(_atk_light_beam, true, 0.10)
 	vfx.setup(self, facing, scaled, _on_hitbox_hit_landed)
-	_attack_lunge_vel = -float(facing) * 180.0
 	_apply_squash(Vector2(1.12, 0.91))
 	return vfx
 

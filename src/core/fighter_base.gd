@@ -26,6 +26,7 @@ const _FLASH_EXCLUDED_NODES: Array[String] = [
 @export var walkbox_max_x: float = 1856.0
 @export var walkbox_min_y: float = 600.0
 @export var walkbox_max_y: float = 1008.0
+@export var use_procedural_weapon_smear: bool = true
 
 var z_height: float = 0.0
 var z_velocity: float = 0.0
@@ -157,7 +158,7 @@ func trigger_hit_flash(frames: int = 3) -> void:
 
 
 func trigger_weapon_smear(data: AttackData) -> void:
-	if weapon_smear == null or data == null:
+	if not use_procedural_weapon_smear or weapon_smear == null or data == null:
 		return
 	if data.attack_name in [&"special_35", &"sanctuary_nova", &"solo_ultimate", &"fashionably_late"]:
 		return
