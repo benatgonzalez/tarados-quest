@@ -119,74 +119,36 @@ func _run_suite() -> void:
 	]
 
 	_assert_true(nat.portrait_texture != null and nat.portrait_texture.get_size() == Vector2(128, 128), "Nat portrait_texture should be 128x128")
-	nat._play_anim(&"idle")
-	_assert_true(
-		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_idle.png",
-		"Lv.0 idle should use Strip 1 nat_lv0_idle.png, got: %s" % nat.sprite.texture.resource_path
-	)
-	nat._play_anim(&"walk")
-	_assert_true(
-		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_walk.png",
-		"Lv.0 walk should use Strip 1 nat_lv0_walk.png, got: %s" % nat.sprite.texture.resource_path
-	)
-	nat._play_anim(&"attack_1")
-	_assert_true(
-		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_combo.png",
-		"Lv.0 attack_1 should use Strip 2 nat_lv0_combo.png, got: %s" % nat.sprite.texture.resource_path
-	)
-	nat._play_anim(&"attack_3")
-	_assert_true(
-		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_magic.png",
-		"Lv.0 attack_3 should use nat_lv0_magic.png, got: %s" % nat.sprite.texture.resource_path
-	)
-	nat._play_anim(&"special_35")
-	_assert_true(
-		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv0/special_35.png",
-		"Lv.0 special_35 should use lv0/special_35.png, got: %s" % nat.sprite.texture.resource_path
-	)
-	nat._play_anim(&"attack_hold_release")
-	_assert_true(
-		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_beam.png",
-		"Lv.0 attack_hold_release should use nat_lv0_beam.png, got: %s" % nat.sprite.texture.resource_path
-	)
-	nat._play_anim(&"ultimate_solo")
-	_assert_true(
-		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_timestop.png",
-		"Lv.0 ultimate_solo should use nat_lv0_timestop.png, got: %s" % nat.sprite.texture.resource_path
-	)
-	nat._play_anim(&"jump_rise")
-	_assert_true(
-		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_utility.png",
-		"Lv.0 jump_rise should use Strip 4 nat_lv0_utility.png, got: %s" % nat.sprite.texture.resource_path
-	)
-
+	var expected_tier_folder := ["lv0", "lv1", "lv2", "lv2"]
+	var tier_anims := [
+		["idle", "idle.png"],
+		["walk", "walk.png"],
+		["attack_1", "attack_1.png"],
+		["attack_2", "attack_2.png"],
+		["attack_3", "attack_3.png"],
+		["attack_hold_release", "attack_hold.png"],
+		["special_35", "special_35.png"],
+		["ultimate_solo", "ultimate_solo.png"],
+		["jump_rise", "jump.png"],
+		["hurt", "hurt.png"],
+		["knockdown", "knockdown.png"],
+		["victory", "victory.png"],
+	]
 	for lvl in range(4):
 		nat.set_armor_level(lvl)
-		nat._play_anim(&"idle")
-		if lvl == 0:
+		var folder: String = expected_tier_folder[lvl]
+		for pair: Array in tier_anims:
+			var anim_n: String = pair[0]
+			var file_n: String = pair[1]
+			nat._play_anim(StringName(anim_n))
+			var exp_path := "res://assets/sprites/heroes/nat/%s/%s" % [folder, file_n]
 			_assert_true(
-				nat.sprite.texture.resource_path.begins_with("res://assets/sprites/heroes/nat/nat_lv0_"),
-				"Lv.0 idle should use 1080p strip, got: %s" % nat.sprite.texture.resource_path
+				nat.sprite.texture.resource_path == exp_path,
+				"Lv.%d %s should use %s, got: %s" % [lvl, anim_n, exp_path, nat.sprite.texture.resource_path]
 			)
-		elif lvl == 1:
 			_assert_true(
-				nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv1/idle.png",
-				"Lv.1 idle should use PixelLab lv1/idle.png, got: %s" % nat.sprite.texture.resource_path
-			)
-			nat._play_anim(&"walk")
-			_assert_true(
-				nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv1/walk.png",
-				"Lv.1 walk should use PixelLab lv1/walk.png, got: %s" % nat.sprite.texture.resource_path
-			)
-		else:
-			_assert_true(
-				nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv2/idle.png",
-				"Lv.%d idle should use PixelLab lv2/idle.png, got: %s" % [lvl, nat.sprite.texture.resource_path]
-			)
-			nat._play_anim(&"walk")
-			_assert_true(
-				nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv2/walk.png",
-				"Lv.%d walk should use PixelLab lv2/walk.png, got: %s" % [lvl, nat.sprite.texture.resource_path]
+				is_equal_approx(nat._base_sprite_scale.x, 2.25) and nat.sprite.offset == Vector2(-96, -192),
+				"Lv.%d %s should lock unified 2.25x scale & (-96,-192) offset" % [lvl, anim_n]
 			)
 		if lvl == 3:
 			_assert_true(

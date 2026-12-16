@@ -27,29 +27,53 @@ enum State {
 	VICTORY,
 }
 
-const IDLE_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_idle.png")
-const WALK_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_walk.png")
-const COMBO_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_combo.png")
-const MAGIC_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_magic.png")
-const UTILITY_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_utility.png")
-const NOVA_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_nova.png")
-const NOVA_PIXELLAB_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/lv0/special_35.png")
-const BEAM_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_beam.png")
-const TIMESTOP_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_timestop.png")
-const IDLE_STRIP_LV1: Texture2D = preload("res://assets/sprites/heroes/nat/lv1/idle.png")
-const WALK_STRIP_LV1: Texture2D = preload("res://assets/sprites/heroes/nat/lv1/walk.png")
-const IDLE_STRIP_LV2: Texture2D = preload("res://assets/sprites/heroes/nat/lv2/idle.png")
-const WALK_STRIP_LV2: Texture2D = preload("res://assets/sprites/heroes/nat/lv2/walk.png")
+const TIER_SHEETS: Array[Dictionary] = [
+	{
+		&"idle": preload("res://assets/sprites/heroes/nat/lv0/idle.png"),
+		&"walk": preload("res://assets/sprites/heroes/nat/lv0/walk.png"),
+		&"attack_1": preload("res://assets/sprites/heroes/nat/lv0/attack_1.png"),
+		&"attack_2": preload("res://assets/sprites/heroes/nat/lv0/attack_2.png"),
+		&"attack_3": preload("res://assets/sprites/heroes/nat/lv0/attack_3.png"),
+		&"attack_hold": preload("res://assets/sprites/heroes/nat/lv0/attack_hold.png"),
+		&"special_35": preload("res://assets/sprites/heroes/nat/lv0/special_35.png"),
+		&"ultimate_solo": preload("res://assets/sprites/heroes/nat/lv0/ultimate_solo.png"),
+		&"jump": preload("res://assets/sprites/heroes/nat/lv0/jump.png"),
+		&"hurt": preload("res://assets/sprites/heroes/nat/lv0/hurt.png"),
+		&"knockdown": preload("res://assets/sprites/heroes/nat/lv0/knockdown.png"),
+		&"victory": preload("res://assets/sprites/heroes/nat/lv0/victory.png"),
+	},
+	{
+		&"idle": preload("res://assets/sprites/heroes/nat/lv1/idle.png"),
+		&"walk": preload("res://assets/sprites/heroes/nat/lv1/walk.png"),
+		&"attack_1": preload("res://assets/sprites/heroes/nat/lv1/attack_1.png"),
+		&"attack_2": preload("res://assets/sprites/heroes/nat/lv1/attack_2.png"),
+		&"attack_3": preload("res://assets/sprites/heroes/nat/lv1/attack_3.png"),
+		&"attack_hold": preload("res://assets/sprites/heroes/nat/lv1/attack_hold.png"),
+		&"special_35": preload("res://assets/sprites/heroes/nat/lv1/special_35.png"),
+		&"ultimate_solo": preload("res://assets/sprites/heroes/nat/lv1/ultimate_solo.png"),
+		&"jump": preload("res://assets/sprites/heroes/nat/lv1/jump.png"),
+		&"hurt": preload("res://assets/sprites/heroes/nat/lv1/hurt.png"),
+		&"knockdown": preload("res://assets/sprites/heroes/nat/lv1/knockdown.png"),
+		&"victory": preload("res://assets/sprites/heroes/nat/lv1/victory.png"),
+	},
+	{
+		&"idle": preload("res://assets/sprites/heroes/nat/lv2/idle.png"),
+		&"walk": preload("res://assets/sprites/heroes/nat/lv2/walk.png"),
+		&"attack_1": preload("res://assets/sprites/heroes/nat/lv2/attack_1.png"),
+		&"attack_2": preload("res://assets/sprites/heroes/nat/lv2/attack_2.png"),
+		&"attack_3": preload("res://assets/sprites/heroes/nat/lv2/attack_3.png"),
+		&"attack_hold": preload("res://assets/sprites/heroes/nat/lv2/attack_hold.png"),
+		&"special_35": preload("res://assets/sprites/heroes/nat/lv2/special_35.png"),
+		&"ultimate_solo": preload("res://assets/sprites/heroes/nat/lv2/ultimate_solo.png"),
+		&"jump": preload("res://assets/sprites/heroes/nat/lv2/jump.png"),
+		&"hurt": preload("res://assets/sprites/heroes/nat/lv2/hurt.png"),
+		&"knockdown": preload("res://assets/sprites/heroes/nat/lv2/knockdown.png"),
+		&"victory": preload("res://assets/sprites/heroes/nat/lv2/victory.png"),
+	},
+]
 const OVERCHARGE_AURA_SHADER: Shader = preload("res://src/vfx/overcharge_aura.gdshader")
 const TRIFORCE_PULSE_VFX: PackedScene = preload("res://src/vfx/triforce_pulse.tscn")
 const SACRED_LIGHT_BEAM_VFX: PackedScene = preload("res://src/vfx/sacred_light_beam.tscn")
-
-const ARMOR_SHEETS: Array[Texture2D] = [
-	preload("res://assets/sprites/heroes/nat/nat_lv0_sheet.png"),
-	preload("res://assets/sprites/heroes/nat/nat_lv1_sheet.png"),
-	preload("res://assets/sprites/heroes/nat/nat_lv2_sheet.png"),
-	preload("res://assets/sprites/heroes/nat/nat_lv3_sheet.png"),
-]
 
 const IDLE_PERSONALITY_DELAY: float = 3.0
 const HOLD_ATTACK_THRESHOLD: float = 0.50
@@ -451,7 +475,7 @@ func _handle_charging_state(delta: float, atk_pressed: bool, atk_just_released: 
 	velocity = Vector2.ZERO
 	if atk_pressed:
 		_attack_hold_time += delta
-		if sprite != null and _attack_hold_time >= 0.24:
+		if sprite != null and _attack_hold_time >= 0.32:
 			var is_ready: bool = _attack_hold_time >= HOLD_ATTACK_THRESHOLD
 			var amp_x: float = 4.0 if is_ready else 2.0
 			var amp_y: float = 2.0 if is_ready else 1.0
@@ -543,25 +567,25 @@ func perform_combo_step(step: int) -> void:
 	match _combo_step:
 		0:
 			last_attack_used_fallback = false
-			_state_timer = 0.22 / spd
+			_state_timer = 0.28 / spd
 			_attack_lunge_vel = 0.0
 			_play_anim("attack_1")
 			_activate_hitbox_scaled(melee_hitbox, _atk_poke, false, 0.10, 0.12, 0.025)
 		1:
 			last_attack_used_fallback = false
-			_state_timer = 0.26 / spd
+			_state_timer = 0.32 / spd
 			_attack_lunge_vel = 0.0
 			_play_anim("attack_2")
 			_activate_hitbox_scaled(melee_hitbox, _atk_sweep, false, 0.10, 0.13, 0.06)
 		2:
 			if mana != null and mana.spend(TRIFORCE_PULSE_COST):
 				last_attack_used_fallback = false
-				_state_timer = 0.30 / spd
+				_state_timer = 0.36 / spd
 				_attack_lunge_vel = 0.0
 				_play_anim("attack_3")
 			else:
 				last_attack_used_fallback = true
-				_state_timer = 0.26 / spd
+				_state_timer = 0.36 / spd
 				_attack_lunge_vel = 0.0
 				_play_anim("attack_3_fallback")
 				_activate_hitbox_scaled(melee_hitbox, _atk_whack_fallback, false, 0.165, 0.14, 0.08)
@@ -579,7 +603,7 @@ func perform_hold_attack() -> void:
 
 	if mana != null and mana.spend(LIGHT_BEAM_COST):
 		last_attack_used_fallback = false
-		_state_timer = 0.32
+		_state_timer = 0.38
 		_play_anim("attack_hold_release")
 	else:
 		last_attack_used_fallback = true
@@ -663,8 +687,8 @@ func trigger_ultimate() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.ULTIMATE
-	_state_timer = 0.76
-	invuln_timer = maxf(invuln_timer, 1.10)
+	_state_timer = 0.84
+	invuln_timer = maxf(invuln_timer, 1.15)
 	_ult_shatter_pending = false
 	_ult_shatter_timer = 0.0
 	_play_anim("ultimate_solo")
@@ -696,7 +720,7 @@ func trigger_time_stop_snap() -> void:
 	HitstopManager.trigger_global_freeze(8)
 	HitstopManager.add_shake(0.45)
 	_ult_shatter_pending = true
-	_ult_shatter_timer = 0.24
+	_ult_shatter_timer = 0.26
 
 
 func _execute_time_stop_shatter() -> void:
@@ -783,13 +807,7 @@ func play_victory() -> void:
 func set_armor_level(new_level: int) -> void:
 	armor_level = clampi(new_level, 0, 3)
 	var active_anim: StringName = StringName(anim_player.current_animation) if (anim_player != null and anim_player.is_playing()) else &"idle"
-	if active_anim in [&"idle", &"idle_tier"]:
-		var resolved_idle: StringName = &"idle_tier" if armor_level >= 1 else &"idle"
-		_apply_sprite_sheet_for_anim(resolved_idle, true)
-		if anim_player != null and anim_player.has_animation(resolved_idle) and anim_player.current_animation != resolved_idle:
-			anim_player.play(resolved_idle)
-	else:
-		_apply_sprite_sheet_for_anim(active_anim, true)
+	_apply_sprite_sheet_for_anim(active_anim, true)
 	if stats != null:
 		move_speed_x = stats.get_move_speed(armor_level)
 		if mana != null:
@@ -1194,89 +1212,55 @@ func spawn_sacred_light_beam_vfx() -> Node2D:
 func _apply_sprite_sheet_for_anim(anim_name: StringName, preserve_frame: bool = false) -> void:
 	if sprite == null:
 		return
-	var tex: Texture2D = IDLE_STRIP_LV0
-	var h_frames: int = 4
-	var v_frames: int = 1
-	var target_offset: Vector2 = Vector2(-320, -480)
-	var target_scale: Vector2 = Vector2.ONE
+	var effective_tier: int = clampi(armor_level, 0, 2)
+	var sheets: Dictionary = TIER_SHEETS[effective_tier]
+	var sheet_key: StringName = &"idle"
+	var h_frames: int = 9
 
-	var effective_tier: int = mini(armor_level, 2)
-	if anim_name in [&"idle", &"idle_tier", &"idle_personality"]:
-		if effective_tier == 1:
-			tex = IDLE_STRIP_LV1
-			h_frames = 8
-			v_frames = 1
-			target_offset = Vector2(-96, -192)
-			target_scale = Vector2(2.25, 2.25)
-		elif effective_tier == 2:
-			tex = IDLE_STRIP_LV2
-			h_frames = 8
-			v_frames = 1
-			target_offset = Vector2(-96, -192)
-			target_scale = Vector2(2.25, 2.25)
+	if anim_name in [&"idle", &"idle_personality"]:
+		sheet_key = &"idle"
+		h_frames = 8
 	elif anim_name in [&"walk", &"dash", &"intro"]:
-		if effective_tier == 1:
-			tex = WALK_STRIP_LV1
-			h_frames = 8
-			v_frames = 1
-			target_offset = Vector2(-96, -192)
-			target_scale = Vector2(2.25, 2.25)
-		elif effective_tier == 2:
-			tex = WALK_STRIP_LV2
-			h_frames = 8
-			v_frames = 1
-			target_offset = Vector2(-96, -192)
-			target_scale = Vector2(2.25, 2.25)
-		else:
-			tex = WALK_STRIP_LV0
-			h_frames = 4
-			v_frames = 2
-	elif anim_name in [&"attack_1", &"attack_2", &"attack_dash", &"attack_air"]:
-		tex = COMBO_STRIP_LV0
-		h_frames = 6
-		v_frames = 1
-	elif anim_name == &"special_35":
-		tex = NOVA_PIXELLAB_STRIP_LV0
-		h_frames = 9
-		v_frames = 1
-		target_offset = Vector2(-96, -192)
-		target_scale = Vector2(2.15, 2.15)
+		sheet_key = &"walk"
+		h_frames = 8
+	elif anim_name in [&"attack_1", &"attack_dash"]:
+		sheet_key = &"attack_1"
+	elif anim_name in [&"attack_2", &"attack_air"]:
+		sheet_key = &"attack_2"
+	elif anim_name in [&"attack_3", &"attack_3_fallback", &"attack_anti_air", &"attack_anti_air_fallback"]:
+		sheet_key = &"attack_3"
 	elif anim_name in [&"attack_hold_charge", &"attack_hold_release", &"attack_hold_fallback"]:
-		tex = BEAM_STRIP_LV0
-		h_frames = 6
-		v_frames = 1
-	elif anim_name == &"ultimate_solo":
-		tex = TIMESTOP_STRIP_LV0
-		h_frames = 6
-		v_frames = 1
-		target_offset = Vector2(-320, -560)
-	elif anim_name in [
-		&"attack_3", &"attack_3_fallback",
-		&"attack_anti_air", &"attack_anti_air_fallback",
-		&"duo_callout",
-	]:
-		tex = MAGIC_STRIP_LV0
-		h_frames = 6
-		v_frames = 1
-	elif anim_name in [&"jump_rise", &"jump_fall", &"land", &"hurt", &"knockdown", &"getup", &"victory"]:
-		tex = UTILITY_STRIP_LV0
-		h_frames = 6
-		v_frames = 1
+		sheet_key = &"attack_hold"
+	elif anim_name == &"special_35":
+		sheet_key = &"special_35"
+	elif anim_name in [&"ultimate_solo", &"duo_callout"]:
+		sheet_key = &"ultimate_solo"
+	elif anim_name in [&"jump_rise", &"jump_fall", &"land"]:
+		sheet_key = &"jump"
+	elif anim_name == &"hurt":
+		sheet_key = &"hurt"
+	elif anim_name in [&"knockdown", &"getup"]:
+		sheet_key = &"knockdown"
+	elif anim_name == &"victory":
+		sheet_key = &"victory"
+
+	var tex: Texture2D = sheets.get(sheet_key, sheets[&"idle"]) as Texture2D
+	var target_offset: Vector2 = Vector2(-96, -192)
+	var target_scale: Vector2 = Vector2(2.25, 2.25)
 
 	if _eye_glow != null:
-		_eye_glow.visible = (armor_level == 3 and anim_name in [&"idle", &"idle_tier", &"idle_personality"])
+		_eye_glow.visible = (armor_level == 3 and anim_name in [&"idle", &"idle_personality"])
 
-	if sprite.texture != tex or sprite.hframes != h_frames or sprite.vframes != v_frames or sprite.offset != target_offset or _base_sprite_scale != target_scale:
+	if sprite.texture != tex or sprite.hframes != h_frames or sprite.vframes != 1 or sprite.offset != target_offset or _base_sprite_scale != target_scale:
 		var prev_frame: int = sprite.frame
-		var total_frames: int = maxi(1, h_frames * v_frames)
 		sprite.frame = 0
 		sprite.texture = tex
 		sprite.hframes = h_frames
-		sprite.vframes = v_frames
+		sprite.vframes = 1
 		sprite.offset = target_offset
 		_base_sprite_scale = target_scale
 		sprite.scale = _base_sprite_scale * _squash_scale
-		sprite.frame = clampi(prev_frame, 0, total_frames - 1) if preserve_frame else 0
+		sprite.frame = clampi(prev_frame, 0, h_frames - 1) if preserve_frame else 0
 
 
 func _apply_squash(target: Vector2) -> void:
@@ -1286,16 +1270,10 @@ func _apply_squash(target: Vector2) -> void:
 
 
 func _play_anim(anim_name: StringName) -> void:
-	var target_anim: StringName = &"idle_tier" if (armor_level >= 1 and anim_name == &"idle") else anim_name
-	_apply_sprite_sheet_for_anim(target_anim)
-	if sprite != null and sprite.hframes * sprite.vframes <= 1:
-		if anim_player != null and anim_player.is_playing():
-			anim_player.stop(true)
-		sprite.frame = 0
-		return
-	if anim_player != null and anim_player.has_animation(target_anim):
-		if anim_player.current_animation != target_anim:
-			anim_player.play(target_anim)
+	_apply_sprite_sheet_for_anim(anim_name)
+	if anim_player != null and anim_player.has_animation(anim_name):
+		if anim_player.current_animation != anim_name:
+			anim_player.play(anim_name)
 
 
 func _sync_vfx(delta: float) -> void:
