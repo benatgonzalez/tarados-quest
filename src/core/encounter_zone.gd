@@ -161,7 +161,7 @@ func _spawn_wave(wave_idx: int) -> void:
 		actors_container.add_child(enemy)
 		enemy.walkbox_min_x = lock_min_x + 56.0
 		enemy.walkbox_max_x = lock_max_x - 56.0
-		enemy.walkbox_min_y = 600.0
+		enemy.walkbox_min_y = 660.0
 		enemy.walkbox_max_y = 1008.0
 		enemy.set_facing(-1.0 if from_right else 1.0)
 		if _hurry_up_active:
@@ -179,17 +179,17 @@ func _spawn_boss_duo() -> void:
 	var specs: Array[Dictionary] = [
 		{
 			"scene": EL_FORJADOR_SCENE,
-			"pedestal_pos": Vector2(lock_min_x + 884.0, 622.0),
-			"land_pos": Vector2(lock_min_x + 710.0, 748.0),
-			"z_start": 162.0,
+			"pedestal_pos": Vector2(lock_min_x + 920.0, 666.0),
+			"land_pos": Vector2(lock_min_x + 710.0, 768.0),
+			"z_start": 270.0,
 			"callout": "¡EL FORJADOR!",
 			"color": Color(1.0, 0.72, 0.24, 1.0),
 		},
 		{
 			"scene": EL_FUNDIDOR_SCENE,
-			"pedestal_pos": Vector2(lock_min_x + 1050.0, 622.0),
-			"land_pos": Vector2(lock_min_x + 1140.0, 868.0),
-			"z_start": 162.0,
+			"pedestal_pos": Vector2(lock_min_x + 1012.0, 666.0),
+			"land_pos": Vector2(lock_min_x + 1140.0, 882.0),
+			"z_start": 270.0,
 			"callout": "¡EL FUNDIDOR!",
 			"color": Color(0.45, 0.92, 0.85, 1.0),
 		},
@@ -205,7 +205,7 @@ func _spawn_boss_duo() -> void:
 		actors_container.add_child(boss)
 		boss.walkbox_min_x = lock_min_x + 64.0
 		boss.walkbox_max_x = lock_max_x - 64.0
-		boss.walkbox_min_y = 600.0
+		boss.walkbox_min_y = 660.0
 		boss.walkbox_max_y = 1008.0
 		if _hurry_up_active:
 			boss.set_hurry_up(true)
@@ -231,7 +231,7 @@ func _spawn_boss_duo() -> void:
 		actors_container.add_child(escort)
 		escort.walkbox_min_x = lock_min_x + 56.0
 		escort.walkbox_max_x = lock_max_x - 56.0
-		escort.walkbox_min_y = 600.0
+		escort.walkbox_min_y = 660.0
 		escort.walkbox_max_y = 1008.0
 		escort.set_facing(-1.0 if from_right else 1.0)
 		if _hurry_up_active:
@@ -249,20 +249,20 @@ func _spawn_victor_chavarri() -> void:
 	var victor: BossEnemyBase = VICTOR_CHAVARRI_SCENE.instantiate() as BossEnemyBase
 	if victor == null:
 		return
-	var pedestal_pos := Vector2(lock_min_x + 968.0, 622.0)
-	var land_pos := Vector2(lock_min_x + 1010.0, 792.0)
+	var pedestal_pos := Vector2(lock_min_x + 964.0, 666.0)
+	var land_pos := Vector2(lock_min_x + 995.0, 804.0)
 	victor.position = pedestal_pos
 	actors_container.add_child(victor)
 	victor.walkbox_min_x = lock_min_x + 64.0
 	victor.walkbox_max_x = lock_max_x - 64.0
-	victor.walkbox_min_y = 600.0
+	victor.walkbox_min_y = 660.0
 	victor.walkbox_max_y = 1008.0
 	if _hurry_up_active:
 		victor.set_hurry_up(true)
 	victor.begin_pedestal_drop(
 		pedestal_pos,
 		land_pos,
-		332.0,
+		420.0,
 		1.02,
 		"¡AQUÍ MANDA CHÁVARRI!",
 		Color(1.0, 0.90, 0.25, 1.0)

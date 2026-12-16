@@ -88,7 +88,7 @@ func burst_open_and_spawn(
 	actors_container.add_child(enemy)
 	enemy.walkbox_min_x = lock_min_x + 56.0
 	enemy.walkbox_max_x = lock_max_x - 56.0
-	enemy.walkbox_min_y = 600.0
+	enemy.walkbox_min_y = 660.0
 	enemy.walkbox_max_y = 1008.0
 	enemy.set_facing(-1.0)
 	enemy.z_height = 8.0

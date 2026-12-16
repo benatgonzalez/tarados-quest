@@ -1,6 +1,6 @@
 # Stage 1 — Timed Tavern Street (1920 × 1080 Specification)
 
-> **Status:** Phase 1 Playable Build (`9,600 px` / 5 Screens) → Phase 2 Target (`28,800 px` / 15 Screens, 5+ min)  
+> **Status:** Active `15,360 px` / 8-Screen Unified `960 × 540` Build (`Screens 1–5` new CPS-1 art + `Screens 6–8` palette-locked & empty-pedestal patched) → `15-Screen` Target  
 > **Stage ID:** `stage_1` (`res://src/stages/stage_1/stage_1.tscn`)  
 > **Sources of Truth:** `docs/GDD.md`, `docs/ITEMS.md`, `.agent/skills/hibit-sprite-pipeline/SKILL.md`, `src/core/fighter_base.gd`
 
@@ -33,12 +33,17 @@ Every district stretches across 2–3 cohesive screens in real downhill walking 
    * **Phase 1 — Los Ferrones Awaken:** The bronze base figures peel off the stone pedestal (leaving Víctor Chávarri's bust intact up top) and leap slowly onto the cobblestones as **living oxidized bronze statues** with glowing amber eyes/cracks: **El Forjador** (bearded smith tank: giant forge-tongs grab/slam + ember shockwaves) and **El Fundidor** (beret iron-lancer: agile polearm lunges + vaults).
    * **Phase 2 — Víctor Chávarri Descends:** Triggered cleanly **after both *Forjadores* are defeated** — the upper pedestal cracks open, **Víctor Chávarri** leaps down from the top bust spot into full **Golden-Bronze Iron Baron** boss form (tall coat-and-cane duelist with pince-nez glint, cane shockwaves, rapid dash-slashes, and overhead molten ingot/beam drops), leaving the stone monument completely empty.
 
-### Active Phase 1 Playable Build (`9,600 px` / 5 Screens)
-* **Screen 1 (`0..1920`, `#5`):** Monolith Corner (warm-up breakables + Relic crate)
-* **Screen 2 (`1920..3840`, `#4`):** Plaza de la Ranchería (`Zone 1`: `4 + 4 + 3` enemies + Relic table)
-* **Screen 3 (`3840..5760`, `#1`):** Old Town Pintxo Alley with **Ziaboga**, **Boxer**, **Portu Zaharra** signs (`Zone 2`: `5 + 5 + 4` enemies + Relic crate)
-* **Screen 4 (`5760..7680`, `#3`):** Hanging Bridge Promenade with **Estropo** sign, single Vizcaya Hanging Bridge, Relic barrel & pre-boss **Chuletón** (`Zone 3`: `5 + 6 + 5` enemies)
-* **Screen 5 (`7680..9600`, `#2`):** Plaza del Solar Boss Arena (`Zone 4`: **Los Ferrones** Duo `260 HP` each + `2` escort grunts)
+### Active Build (`15,360 px` / 8 Screens, `960 × 540` `2× Nearest` Shared Dusk Palette)
+* **Screen 1 (`0..1920`, `v2_s01`):** Monolith Corner (`Photo #5` — warm-up breakables + Relic crate)
+* **Screen 2 (`1920..3840`, `v2_s02`):** Monolith Avenue (`Zone 1`: `4 + 5` enemies)
+* **Screen 3 (`3840..5760`, `v2_s03`):** Plaza de la Ranchería West (`Photo #4` — `Zone 2`: `5 + 5` enemies + Relic table)
+* **Screen 4 (`5760..7680`, `v2_s04`):** Plaza de la Ranchería Fountain (downhill steps transitioning into Basílica buttresses)
+* **Screen 5 (`7680..9600`, `v2_s05`):** Basílica de Santa María West (`Photo #6` — `Zone 3`: `5 + 5 + 4` enemies)
+* **Screen 6 (`9600..11520`, `v2_s06`):** Old Town Pintxo Alley (`Photo #1`, palette-locked — **Ziaboga**, **Boxer**, **Portu Zaharra** signs & `SpawnDoor`s, `Zone 4`: `5 + 5 + 5` enemies + Relic crate)
+* **Screen 7 (`11520..13440`, `v2_s07`):** Hanging Bridge Promenade (`Photo #3`, palette-locked — **Estropo** sign & `SpawnDoor`, single Vizcaya Bridge with open dusk sky behind river, `Zone 5`: `6 + 5 + 5` enemies + **Chuletón** crate)
+* **Screen 8 (`13440..15360`, `v2_s08`):** Plaza del Solar Boss Arena (`Photo #2`, palette-locked + PixelLab empty-pedestal patch — `Zone 6`: **El Forjador & El Fundidor** Phase 1 -> **Víctor Chávarri** Phase 2)
+
+> **Remaining Phase 2 Panels (Queued for Next `generate_image` Window):** Bespoke `960 × 540` art for `Basílica Tower`, `Torre de Salazar` (`#7`, 2 screens), bespoke 3-screen `Pintxo Alley` with baked signs, `City Hall Colonnade` (`#8`), and bespoke `Bridge Promenade` + `Plaza del Solar` to reach the full `15-screen / 28,800 px` stretch.
 
 ---
 
@@ -47,9 +52,9 @@ Every district stretches across 2–3 cohesive screens in real downhill walking 
 * **HUD & Attract Slots:** `GreyboxHUD` (`layer = 20`) renders above `ForegroundParallax` (`layer = 5`); unbound P2–P4 slots display a blinking arcade **INSERT COIN** badge.
 * **Breakable Props (`src/objects/`):** `wooden_barrel.tscn` (`20 HP`), `pintxo_crate.tscn` (`25 HP`), `tavern_table.tscn` (`30 HP`) scaled proportionally (`1.55×–1.65×`), spawning all 10 `docs/ITEMS.md` snacks/cravings, `mana_orb.tres`, `gold_pouch.tres`, and **4+ `RelicPickup` drops** across Stage 1.
 * **Active Phase 3 Enemy Roster (`src/enemies/`):** `AttackSlotManager` (`2` melee slots/hero) + 5 PixelLab CPS-1 enemy archetypes: `jabber_male` (`Qué, qué` jaw taunt & jab dance), `drunk_thrower` (swaying walk, sip telegraph, arching pintxo-glass throw), `jabber_female` (angry gesture, heavy jabber kick/dance), `knife_duelist` (fast dagger dash-slash & scream telegraph), and `local_police` (slow patrol whistle + pistol shot).
-* **Upcoming Phase 2 & Phase 4 Systems:**
-  * **Destructible Ambush Doors (`spawn_door.tscn`):** Ground-level tavern doors scaled to hero height (`~230–270 px`) that burst open to spawn waves or can be smashed early for bonus pintxo/mana drops.
-  * **2-Phase Layered Monument Boss Cutscene & AI:** Phase 1 living oxidized-bronze **El Forjador** & **El Fundidor** jump off the pedestal (leaving Víctor Chávarri's bust intact); once both fall, Phase 2 triggers **Víctor Chávarri** leaping down as the **Golden-Bronze Iron Baron**, leaving the monument stone pedestal empty.
+* **Completed Phase 1–4 Systems:**
+  * **Destructible Ambush Doors (`spawn_door.tscn`):** Ground-level tavern doors scaled to hero height (`~232 px`) that burst open to spawn waves or can be smashed early for bonus pintxo/mana drops while blocking the ambush.
+  * **2-Phase Layered Monument Boss Cutscene & AI:** Bare stone pedestal hosts perched bronze sprites; Phase 1 living oxidized-bronze **El Forjador** & **El Fundidor** jump down (leaving Víctor Chávarri's bust perched above); once both fall, Phase 2 triggers **Víctor Chávarri** leaping down as the **Golden-Bronze Iron Baron**, leaving the monument pedestal bare.
 
 ---
 

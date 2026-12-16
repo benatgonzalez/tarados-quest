@@ -1,10 +1,10 @@
 class_name Stage1
 extends Node2D
 
-## Stage 1: Timed Tavern Street (9,600 px / 5 screens: Monolith -> Rancheria -> Pintxo Alley -> Bridge Promenade -> Ironworker Boss Arena).
+## Stage 1: Timed Tavern Street (15,360 px / 8 screens: Monolith -> Ave -> Rancheria -> Fountain -> Basilica -> Pintxo Alley -> Hanging Bridge -> Plaza del Solar Boss).
 
-const STAGE_WIDTH: float = 9600.0
-const WALKBOX_MIN_Y: float = 600.0
+const STAGE_WIDTH: float = 15360.0
+const WALKBOX_MIN_Y: float = 660.0
 const WALKBOX_MAX_Y: float = 1008.0
 const WALKBOX_PAD_X: float = 64.0
 const STAGE_TIMER_SECONDS: float = 420.0
@@ -116,14 +116,20 @@ func _update_district_label() -> void:
 		return
 	var x: float = hero.position.x
 	var district: String = "MONOLITH CORNER"
-	if x >= 7680.0:
+	if x >= 13440.0:
 		district = "PLAZA DEL SOLAR"
-	elif x >= 5760.0:
+	elif x >= 11520.0:
 		district = "HANGING BRIDGE"
-	elif x >= 3840.0:
+	elif x >= 9600.0:
 		district = "PINTXO ALLEY"
-	elif x >= 1920.0:
+	elif x >= 7680.0:
+		district = "BASILICA SANTA MARIA"
+	elif x >= 5760.0:
+		district = "RANCHERIA FOUNTAIN"
+	elif x >= 3840.0:
 		district = "PLAZA RANCHERIA"
+	elif x >= 1920.0:
+		district = "MONOLITH AVENUE"
 	if district != _last_district:
 		_last_district = district
 		hud.set_zone_title(district)
@@ -173,33 +179,36 @@ func _setup_monument_statues() -> void:
 		return
 	var monument_root := Node2D.new()
 	monument_root.name = "MonumentStatues"
-	monument_root.position = Vector2(8648.0, 580.0)
+	monument_root.position = Vector2(14404.0, 396.0)
 	street_layer.add_child(monument_root)
 
 	var specs: Array[Dictionary] = [
 		{
 			"name": "VictorStatue",
 			"tex": VICTOR_STATUE_TEX,
-			"pos": Vector2(0.0, -290.0),
-			"scale": Vector2(-1.42, 1.42),
-			"tint": Color(0.78, 0.65, 0.30, 0.98),
+			"pos": Vector2(-2.0, -304.0),
+			"scale": Vector2(-0.85, 0.85),
+			"tint": Color(0.76, 0.63, 0.28, 0.98),
 			"is_victor": true,
+			"bust_only": true,
 		},
 		{
 			"name": "ForjadorStatue",
 			"tex": FORJADOR_STATUE_TEX,
-			"pos": Vector2(-84.0, -120.0),
-			"scale": Vector2(1.42, 1.42),
+			"pos": Vector2(-34.0, 0.0),
+			"scale": Vector2(0.86, 0.86),
 			"tint": Color(0.56, 0.50, 0.36, 0.96),
 			"is_victor": false,
+			"bust_only": false,
 		},
 		{
 			"name": "FundidorStatue",
 			"tex": FUNDIDOR_STATUE_TEX,
-			"pos": Vector2(82.0, -120.0),
-			"scale": Vector2(-1.38, 1.38),
+			"pos": Vector2(36.0, 0.0),
+			"scale": Vector2(-0.84, 0.84),
 			"tint": Color(0.56, 0.50, 0.36, 0.96),
 			"is_victor": false,
+			"bust_only": false,
 		},
 	]
 	for spec: Dictionary in specs:
@@ -208,7 +217,12 @@ func _setup_monument_statues() -> void:
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sp.texture = spec["tex"] as Texture2D
 		sp.centered = false
-		sp.offset = Vector2(-96, -192)
+		if bool(spec["bust_only"]):
+			sp.region_enabled = true
+			sp.region_rect = Rect2(20, 0, 148, 86)
+			sp.offset = Vector2(-74, -86)
+		else:
+			sp.offset = Vector2(-96, -192)
 		sp.position = spec["pos"] as Vector2
 		sp.scale = spec["scale"] as Vector2
 		sp.modulate = spec["tint"] as Color
