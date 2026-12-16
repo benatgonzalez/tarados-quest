@@ -33,11 +33,13 @@ const COMBO_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_
 const MAGIC_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_magic.png")
 const UTILITY_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_utility.png")
 const NOVA_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_nova.png")
-const NOVA_PIXELLAB_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_nova_pixellab.png")
+const NOVA_PIXELLAB_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/lv0/special_35.png")
 const BEAM_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_beam.png")
 const TIMESTOP_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/nat/nat_lv0_timestop.png")
-const MASTER_IDLE_LV1: Texture2D = preload("res://assets/sprites/heroes/nat/lv1/master_idle.png")
-const MASTER_IDLE_LV2: Texture2D = preload("res://assets/sprites/heroes/nat/lv2/master_idle.png")
+const IDLE_STRIP_LV1: Texture2D = preload("res://assets/sprites/heroes/nat/lv1/idle.png")
+const WALK_STRIP_LV1: Texture2D = preload("res://assets/sprites/heroes/nat/lv1/walk.png")
+const IDLE_STRIP_LV2: Texture2D = preload("res://assets/sprites/heroes/nat/lv2/idle.png")
+const WALK_STRIP_LV2: Texture2D = preload("res://assets/sprites/heroes/nat/lv2/walk.png")
 const OVERCHARGE_AURA_SHADER: Shader = preload("res://src/vfx/overcharge_aura.gdshader")
 const TRIFORCE_PULSE_VFX: PackedScene = preload("res://src/vfx/triforce_pulse.tscn")
 const SACRED_LIGHT_BEAM_VFX: PackedScene = preload("res://src/vfx/sacred_light_beam.tscn")
@@ -781,7 +783,13 @@ func play_victory() -> void:
 func set_armor_level(new_level: int) -> void:
 	armor_level = clampi(new_level, 0, 3)
 	var active_anim: StringName = StringName(anim_player.current_animation) if (anim_player != null and anim_player.is_playing()) else &"idle"
-	_apply_sprite_sheet_for_anim(active_anim, true)
+	if active_anim in [&"idle", &"idle_tier"]:
+		var resolved_idle: StringName = &"idle_tier" if armor_level >= 1 else &"idle"
+		_apply_sprite_sheet_for_anim(resolved_idle, true)
+		if anim_player != null and anim_player.has_animation(resolved_idle) and anim_player.current_animation != resolved_idle:
+			anim_player.play(resolved_idle)
+	else:
+		_apply_sprite_sheet_for_anim(active_anim, true)
 	if stats != null:
 		move_speed_x = stats.get_move_speed(armor_level)
 		if mana != null:
@@ -1192,16 +1200,37 @@ func _apply_sprite_sheet_for_anim(anim_name: StringName, preserve_frame: bool = 
 	var target_offset: Vector2 = Vector2(-320, -480)
 	var target_scale: Vector2 = Vector2.ONE
 
-	if armor_level >= 1 and anim_name in [&"idle", &"idle_personality"]:
-		tex = MASTER_IDLE_LV1 if armor_level == 1 else MASTER_IDLE_LV2
-		h_frames = 1
-		v_frames = 1
-		target_offset = Vector2(-96, -192)
-		target_scale = Vector2(2.25, 2.25)
+	var effective_tier: int = mini(armor_level, 2)
+	if anim_name in [&"idle", &"idle_tier", &"idle_personality"]:
+		if effective_tier == 1:
+			tex = IDLE_STRIP_LV1
+			h_frames = 8
+			v_frames = 1
+			target_offset = Vector2(-96, -192)
+			target_scale = Vector2(2.25, 2.25)
+		elif effective_tier == 2:
+			tex = IDLE_STRIP_LV2
+			h_frames = 8
+			v_frames = 1
+			target_offset = Vector2(-96, -192)
+			target_scale = Vector2(2.25, 2.25)
 	elif anim_name in [&"walk", &"dash", &"intro"]:
-		tex = WALK_STRIP_LV0
-		h_frames = 4
-		v_frames = 2
+		if effective_tier == 1:
+			tex = WALK_STRIP_LV1
+			h_frames = 8
+			v_frames = 1
+			target_offset = Vector2(-96, -192)
+			target_scale = Vector2(2.25, 2.25)
+		elif effective_tier == 2:
+			tex = WALK_STRIP_LV2
+			h_frames = 8
+			v_frames = 1
+			target_offset = Vector2(-96, -192)
+			target_scale = Vector2(2.25, 2.25)
+		else:
+			tex = WALK_STRIP_LV0
+			h_frames = 4
+			v_frames = 2
 	elif anim_name in [&"attack_1", &"attack_2", &"attack_dash", &"attack_air"]:
 		tex = COMBO_STRIP_LV0
 		h_frames = 6
@@ -1211,7 +1240,7 @@ func _apply_sprite_sheet_for_anim(anim_name: StringName, preserve_frame: bool = 
 		h_frames = 9
 		v_frames = 1
 		target_offset = Vector2(-96, -192)
-		target_scale = Vector2(2.0, 2.0)
+		target_scale = Vector2(2.15, 2.15)
 	elif anim_name in [&"attack_hold_charge", &"attack_hold_release", &"attack_hold_fallback"]:
 		tex = BEAM_STRIP_LV0
 		h_frames = 6
@@ -1235,7 +1264,7 @@ func _apply_sprite_sheet_for_anim(anim_name: StringName, preserve_frame: bool = 
 		v_frames = 1
 
 	if _eye_glow != null:
-		_eye_glow.visible = (armor_level == 3 and anim_name in [&"idle", &"idle_personality"])
+		_eye_glow.visible = (armor_level == 3 and anim_name in [&"idle", &"idle_tier", &"idle_personality"])
 
 	if sprite.texture != tex or sprite.hframes != h_frames or sprite.vframes != v_frames or sprite.offset != target_offset or _base_sprite_scale != target_scale:
 		var prev_frame: int = sprite.frame
@@ -1257,15 +1286,16 @@ func _apply_squash(target: Vector2) -> void:
 
 
 func _play_anim(anim_name: StringName) -> void:
-	_apply_sprite_sheet_for_anim(anim_name)
+	var target_anim: StringName = &"idle_tier" if (armor_level >= 1 and anim_name == &"idle") else anim_name
+	_apply_sprite_sheet_for_anim(target_anim)
 	if sprite != null and sprite.hframes * sprite.vframes <= 1:
 		if anim_player != null and anim_player.is_playing():
 			anim_player.stop(true)
 		sprite.frame = 0
 		return
-	if anim_player != null and anim_player.has_animation(anim_name):
-		if anim_player.current_animation != anim_name:
-			anim_player.play(anim_name)
+	if anim_player != null and anim_player.has_animation(target_anim):
+		if anim_player.current_animation != target_anim:
+			anim_player.play(target_anim)
 
 
 func _sync_vfx(delta: float) -> void:

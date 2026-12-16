@@ -141,8 +141,8 @@ func _run_suite() -> void:
 	)
 	nat._play_anim(&"special_35")
 	_assert_true(
-		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/nat_lv0_nova_pixellab.png",
-		"Lv.0 special_35 should use nat_lv0_nova_pixellab.png, got: %s" % nat.sprite.texture.resource_path
+		nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv0/special_35.png",
+		"Lv.0 special_35 should use lv0/special_35.png, got: %s" % nat.sprite.texture.resource_path
 	)
 	nat._play_anim(&"attack_hold_release")
 	_assert_true(
@@ -170,13 +170,23 @@ func _run_suite() -> void:
 			)
 		elif lvl == 1:
 			_assert_true(
-				nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv1/master_idle.png",
-				"Lv.1 idle should use PixelLab lv1/master_idle.png, got: %s" % nat.sprite.texture.resource_path
+				nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv1/idle.png",
+				"Lv.1 idle should use PixelLab lv1/idle.png, got: %s" % nat.sprite.texture.resource_path
+			)
+			nat._play_anim(&"walk")
+			_assert_true(
+				nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv1/walk.png",
+				"Lv.1 walk should use PixelLab lv1/walk.png, got: %s" % nat.sprite.texture.resource_path
 			)
 		else:
 			_assert_true(
-				nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv2/master_idle.png",
-				"Lv.%d idle should use PixelLab lv2/master_idle.png, got: %s" % [lvl, nat.sprite.texture.resource_path]
+				nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv2/idle.png",
+				"Lv.%d idle should use PixelLab lv2/idle.png, got: %s" % [lvl, nat.sprite.texture.resource_path]
+			)
+			nat._play_anim(&"walk")
+			_assert_true(
+				nat.sprite.texture.resource_path == "res://assets/sprites/heroes/nat/lv2/walk.png",
+				"Lv.%d walk should use PixelLab lv2/walk.png, got: %s" % [lvl, nat.sprite.texture.resource_path]
 			)
 		if lvl == 3:
 			_assert_true(
