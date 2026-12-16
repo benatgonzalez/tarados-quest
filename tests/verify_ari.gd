@@ -106,16 +106,18 @@ func _run_suite() -> void:
 		["knockdown", "knockdown.png"],
 		["victory", "victory.png"],
 	]
+	var expected_tier_folder := ["lv0", "lv1", "lv2", "lv3"]
 	for lvl in range(4):
 		ari.set_armor_level(lvl)
+		var folder: String = expected_tier_folder[lvl]
 		for pair: Array in tier_anims:
 			var anim_n: String = pair[0]
 			var file_n: String = pair[1]
 			ari._play_anim(StringName(anim_n))
-			var exp_path := "res://assets/sprites/heroes/ari/lv0/%s" % file_n
+			var exp_path := "res://assets/sprites/heroes/ari/%s/%s" % [folder, file_n]
 			_assert_true(
 				ari.sprite.texture != null and ari.sprite.texture.resource_path == exp_path,
-				"Lv.%d %s should use %s" % [lvl, anim_n, exp_path]
+				"Lv.%d %s should use %s, got: %s" % [lvl, anim_n, exp_path, ari.sprite.texture.resource_path if ari.sprite.texture != null else "null"]
 			)
 			_assert_true(
 				ari.sprite.texture != null and ari.sprite.texture.get_size() == Vector2(1728, 192),
@@ -131,7 +133,10 @@ func _run_suite() -> void:
 				"Lv.3 Overcharge should activate overcharge_aura and Rammstein pyro rim"
 			)
 		else:
-			_assert_true(not ari.overcharge_aura.visible, "Lv.%d should disable Lv.3 Overcharge aura" % lvl)
+			_assert_true(
+				not ari.overcharge_aura.visible and is_equal_approx(float(ari._overcharge_material.get_shader_parameter("overcharge_amount")), 0.0),
+				"Lv.%d should disable Overcharge aura" % lvl
+			)
 
 		_assert_within_pct(ari.preview_scaled_damage(ari._atk_quick_slash, 0.165), expected_table["quick"][lvl], 0.05, "Lv.%d Quick Slash" % lvl)
 		_assert_within_pct(ari.preview_scaled_damage(ari._atk_twin_crosscut, 0.165), expected_table["crosscut"][lvl], 0.05, "Lv.%d Twin Cross-Cut" % lvl)
@@ -167,7 +172,18 @@ func _run_suite() -> void:
 	_assert_true(after_count - before_count == 3, "Fan of Knives should spawn 3 ThrowingKnifeProjectile nodes, spawned %d" % (after_count - before_count))
 	ari.state = AriHero.State.IDLE
 
-	# 9. Verify Relic Lv.0 -> 3 and 22s Overcharge revert to Lv.2
+	# 9. Verify hot-swap mid-attack & Relic Lv.0 -> 3 + 22s Overcharge revert to Lv.2
+	ari.set_armor_level(0)
+	ari.perform_combo_step(0)
+	ari.sprite.frame = 4
+	ari.set_armor_level(3)
+	_assert_true(
+		ari.state == AriHero.State.ATTACK and ari.sprite.frame == 4 and ari.sprite.texture.resource_path == "res://assets/sprites/heroes/ari/lv3/attack_1.png",
+		"Hot-swap mid-attack to Lv.3 should preserve state/frame and switch to lv3/attack_1.png"
+	)
+	ari._end_active_hitbox()
+	ari.state = AriHero.State.IDLE
+
 	ari.apply_armor_level(0)
 	ari.collect_relic()
 	_assert_true(ari.armor_level == 1, "Relic 1 -> Lv.1")
@@ -179,6 +195,7 @@ func _run_suite() -> void:
 	ari._tick_overcharge(22.5)
 	_assert_true(ari.armor_level == 2, "Overcharge should revert cleanly to Lv.2")
 	_assert_true(not ari.overcharge_aura.visible, "Overcharge aura should hide on revert to Lv.2")
+	_assert_true(ari.sprite.texture.resource_path.begins_with("res://assets/sprites/heroes/ari/lv2/"), "Revert to Lv.2 should switch back to lv2/ sheets")
 
 	# 10. Verify Special (35% MP) and Ultimate (100% MP)
 	ari.apply_armor_level(0)

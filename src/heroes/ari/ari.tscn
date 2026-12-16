@@ -526,14 +526,6 @@ position = Vector2(0, -142)
 color = Color(0.26, 0.96, 0.64, 0.34)
 polygon = PackedVector2Array(-200, -64, 0, -118, 200, -64, 228, 0, 200, 64, 0, 118, -200, 64, -228, 0)
 
-[node name="StrayCatBadge" type="Node2D" parent="VisualPivot"]
-visible = false
-position = Vector2(-84, -8)
-
-[node name="CatBody" type="Polygon2D" parent="VisualPivot/StrayCatBadge"]
-color = Color(0.18, 0.19, 0.24, 1)
-polygon = PackedVector2Array(-14, 6, -14, -10, -8, -18, -4, -12, 4, -12, 8, -18, 14, -10, 14, 6)
-
 [node name="CravingEmote" type="Label" parent="."]
 visible = false
 offset_left = -138.0

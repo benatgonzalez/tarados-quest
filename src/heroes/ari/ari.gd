@@ -26,34 +26,72 @@ enum State {
 	VICTORY,
 }
 
-const _LV0_SHEETS: Dictionary = {
-	&"idle": preload("res://assets/sprites/heroes/ari/lv0/idle.png"),
-	&"walk": preload("res://assets/sprites/heroes/ari/lv0/walk.png"),
-	&"attack_1": preload("res://assets/sprites/heroes/ari/lv0/attack_1.png"),
-	&"attack_2": preload("res://assets/sprites/heroes/ari/lv0/attack_2.png"),
-	&"attack_3": preload("res://assets/sprites/heroes/ari/lv0/attack_3.png"),
-	&"attack_4": preload("res://assets/sprites/heroes/ari/lv0/attack_4.png"),
-	&"attack_hold": preload("res://assets/sprites/heroes/ari/lv0/attack_hold.png"),
-	&"special_35": preload("res://assets/sprites/heroes/ari/lv0/special_35.png"),
-	&"ultimate_solo": preload("res://assets/sprites/heroes/ari/lv0/ultimate_solo.png"),
-	&"jump": preload("res://assets/sprites/heroes/ari/lv0/jump.png"),
-	&"hurt": preload("res://assets/sprites/heroes/ari/lv0/hurt.png"),
-	&"knockdown": preload("res://assets/sprites/heroes/ari/lv0/knockdown.png"),
-	&"victory": preload("res://assets/sprites/heroes/ari/lv0/victory.png"),
-}
-
 const TIER_SHEETS: Array[Dictionary] = [
-	_LV0_SHEETS,
-	_LV0_SHEETS,
-	_LV0_SHEETS,
-	_LV0_SHEETS,
+	{
+		&"idle": preload("res://assets/sprites/heroes/ari/lv0/idle.png"),
+		&"walk": preload("res://assets/sprites/heroes/ari/lv0/walk.png"),
+		&"attack_1": preload("res://assets/sprites/heroes/ari/lv0/attack_1.png"),
+		&"attack_2": preload("res://assets/sprites/heroes/ari/lv0/attack_2.png"),
+		&"attack_3": preload("res://assets/sprites/heroes/ari/lv0/attack_3.png"),
+		&"attack_4": preload("res://assets/sprites/heroes/ari/lv0/attack_4.png"),
+		&"attack_hold": preload("res://assets/sprites/heroes/ari/lv0/attack_hold.png"),
+		&"special_35": preload("res://assets/sprites/heroes/ari/lv0/special_35.png"),
+		&"ultimate_solo": preload("res://assets/sprites/heroes/ari/lv0/ultimate_solo.png"),
+		&"jump": preload("res://assets/sprites/heroes/ari/lv0/jump.png"),
+		&"hurt": preload("res://assets/sprites/heroes/ari/lv0/hurt.png"),
+		&"knockdown": preload("res://assets/sprites/heroes/ari/lv0/knockdown.png"),
+		&"victory": preload("res://assets/sprites/heroes/ari/lv0/victory.png"),
+	},
+	{
+		&"idle": preload("res://assets/sprites/heroes/ari/lv1/idle.png"),
+		&"walk": preload("res://assets/sprites/heroes/ari/lv1/walk.png"),
+		&"attack_1": preload("res://assets/sprites/heroes/ari/lv1/attack_1.png"),
+		&"attack_2": preload("res://assets/sprites/heroes/ari/lv1/attack_2.png"),
+		&"attack_3": preload("res://assets/sprites/heroes/ari/lv1/attack_3.png"),
+		&"attack_4": preload("res://assets/sprites/heroes/ari/lv1/attack_4.png"),
+		&"attack_hold": preload("res://assets/sprites/heroes/ari/lv1/attack_hold.png"),
+		&"special_35": preload("res://assets/sprites/heroes/ari/lv1/special_35.png"),
+		&"ultimate_solo": preload("res://assets/sprites/heroes/ari/lv1/ultimate_solo.png"),
+		&"jump": preload("res://assets/sprites/heroes/ari/lv1/jump.png"),
+		&"hurt": preload("res://assets/sprites/heroes/ari/lv1/hurt.png"),
+		&"knockdown": preload("res://assets/sprites/heroes/ari/lv1/knockdown.png"),
+		&"victory": preload("res://assets/sprites/heroes/ari/lv1/victory.png"),
+	},
+	{
+		&"idle": preload("res://assets/sprites/heroes/ari/lv2/idle.png"),
+		&"walk": preload("res://assets/sprites/heroes/ari/lv2/walk.png"),
+		&"attack_1": preload("res://assets/sprites/heroes/ari/lv2/attack_1.png"),
+		&"attack_2": preload("res://assets/sprites/heroes/ari/lv2/attack_2.png"),
+		&"attack_3": preload("res://assets/sprites/heroes/ari/lv2/attack_3.png"),
+		&"attack_4": preload("res://assets/sprites/heroes/ari/lv2/attack_4.png"),
+		&"attack_hold": preload("res://assets/sprites/heroes/ari/lv2/attack_hold.png"),
+		&"special_35": preload("res://assets/sprites/heroes/ari/lv2/special_35.png"),
+		&"ultimate_solo": preload("res://assets/sprites/heroes/ari/lv2/ultimate_solo.png"),
+		&"jump": preload("res://assets/sprites/heroes/ari/lv2/jump.png"),
+		&"hurt": preload("res://assets/sprites/heroes/ari/lv2/hurt.png"),
+		&"knockdown": preload("res://assets/sprites/heroes/ari/lv2/knockdown.png"),
+		&"victory": preload("res://assets/sprites/heroes/ari/lv2/victory.png"),
+	},
+	{
+		&"idle": preload("res://assets/sprites/heroes/ari/lv3/idle.png"),
+		&"walk": preload("res://assets/sprites/heroes/ari/lv3/walk.png"),
+		&"attack_1": preload("res://assets/sprites/heroes/ari/lv3/attack_1.png"),
+		&"attack_2": preload("res://assets/sprites/heroes/ari/lv3/attack_2.png"),
+		&"attack_3": preload("res://assets/sprites/heroes/ari/lv3/attack_3.png"),
+		&"attack_4": preload("res://assets/sprites/heroes/ari/lv3/attack_4.png"),
+		&"attack_hold": preload("res://assets/sprites/heroes/ari/lv3/attack_hold.png"),
+		&"special_35": preload("res://assets/sprites/heroes/ari/lv3/special_35.png"),
+		&"ultimate_solo": preload("res://assets/sprites/heroes/ari/lv3/ultimate_solo.png"),
+		&"jump": preload("res://assets/sprites/heroes/ari/lv3/jump.png"),
+		&"hurt": preload("res://assets/sprites/heroes/ari/lv3/hurt.png"),
+		&"knockdown": preload("res://assets/sprites/heroes/ari/lv3/knockdown.png"),
+		&"victory": preload("res://assets/sprites/heroes/ari/lv3/victory.png"),
+	},
 ]
 
 const OVERCHARGE_AURA_SHADER: Shader = preload("res://src/vfx/overcharge_aura.gdshader")
 const SPRITE_BASE_SCALE: Vector2 = Vector2(2.25, 2.25)
 const SPRITE_BASE_OFFSET: Vector2 = Vector2(-96, -192)
-const LV1_GREEN_AURA: Color = Color(0.18, 0.78, 0.36, 1.0)
-const LV2_CRIMSON_AURA: Color = Color(0.92, 0.18, 0.22, 1.0)
 const LV3_PYRO_AURA: Color = Color(1.0, 0.48, 0.14, 1.0)
 
 const IDLE_PERSONALITY_DELAY: float = 3.0
@@ -132,7 +170,6 @@ var _atk_pyro_concert: AttackData
 @onready var overcharge_aura: Node2D = $VisualPivot/OverchargeAura
 @onready var duo_rune_circle: Node2D = $VisualPivot/DuoRuneCircle
 @onready var whirlwind_ring: Polygon2D = $VisualPivot/WhirlwindRing
-@onready var stray_cat_badge: Node2D = $VisualPivot/StrayCatBadge
 @onready var craving_emote: Label = $CravingEmote
 @onready var anim_player: AnimationPlayer = $AnimationPlayer
 @onready var mana: ManaComponent = $ManaComponent
@@ -909,18 +946,8 @@ func _sync_overcharge_state() -> void:
 	if _pyro_sparks != null:
 		_pyro_sparks.emitting = active_oc
 	if _overcharge_material != null:
-		match armor_level:
-			0:
-				_overcharge_material.set_shader_parameter("overcharge_amount", 0.0)
-			1:
-				_overcharge_material.set_shader_parameter("aura_color", LV1_GREEN_AURA)
-				_overcharge_material.set_shader_parameter("overcharge_amount", 0.28)
-			2:
-				_overcharge_material.set_shader_parameter("aura_color", LV2_CRIMSON_AURA)
-				_overcharge_material.set_shader_parameter("overcharge_amount", 0.48)
-			3:
-				_overcharge_material.set_shader_parameter("aura_color", LV3_PYRO_AURA)
-				_overcharge_material.set_shader_parameter("overcharge_amount", 1.0)
+		_overcharge_material.set_shader_parameter("aura_color", LV3_PYRO_AURA)
+		_overcharge_material.set_shader_parameter("overcharge_amount", 1.0 if active_oc else 0.0)
 
 
 func collect_relic() -> void:
@@ -1236,8 +1263,6 @@ func _play_anim(anim_name: StringName) -> void:
 func _sync_vfx(delta: float) -> void:
 	if state != State.CHARGING and sprite != null and sprite.position != Vector2.ZERO:
 		sprite.position = Vector2.ZERO
-	if stray_cat_badge != null:
-		stray_cat_badge.visible = (_playing_idle_personality and state == State.IDLE) or (state == State.VICTORY)
 	if _squash_scale != Vector2.ONE:
 		_squash_scale = _squash_scale.lerp(Vector2.ONE, minf(1.0, 16.0 * delta))
 		if _squash_scale.distance_squared_to(Vector2.ONE) < 0.0001:
@@ -1248,6 +1273,6 @@ func _sync_vfx(delta: float) -> void:
 		duo_rune_circle.rotation += delta * 3.0
 	if whirlwind_ring != null and whirlwind_ring.visible:
 		whirlwind_ring.rotation += delta * 18.0
-	if _overcharge_material != null and armor_level > 0:
+	if _overcharge_material != null and armor_level == 3:
 		_overcharge_pulse_time += delta
 		_overcharge_material.set_shader_parameter("pulse_time", _overcharge_pulse_time)

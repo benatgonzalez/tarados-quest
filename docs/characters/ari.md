@@ -23,9 +23,9 @@
 | Tier | Outfit & Basque Progression | Weapon Evolution |
 |---|---|---|
 | **Lv. 0 (Base)** | Bareheaded (face and bright blue eyes clearly visible), forest-green scout tunic, fingerless black leather gloves, agile dark boots. | Twin iron daggers. |
-| **Lv. 1 (Permanent)** | Adds a tilted **black Basque beret (*txapela*)**, a black studded leather shoulder guard, and a throwing-knife utility belt. | Forged steel daggers with green leather wraps. |
-| **Lv. 2 (Permanent)** | Adds a flowing ***ikurriña*-patterned cloak/scarf** pinned with a silver *lauburu* clasp, dark armored leather with red-and-white trim, and spiked bracers. | Serrated runic twin blades with red/green hilts. |
-| **Lv. 3 (Overcharge — 20–25s)** | **Rammstein Stage Mode:** Spiked metal shoulder-pads erupt with **live stage pyrotechnic flames**, **glowing electric-blue eyes**, fiery afterimages on dashes, and sparks on every slash. Reverts cleanly to Lv. 2 when timer ends. | Blades ignite with bright orange-white stage fire. |
+| **Lv. 1 (Permanent)** | Adds a tilted **black Basque beret (*txapela*)**, a black studded leather shoulder guard, a throwing-knife utility belt, and a glossy orange **4-Star Dragon Ball** clipped to his belt pouch. | Forged steel daggers with green leather wraps. |
+| **Lv. 2 (Permanent)** | Adds a flowing ***ikurriña*-patterned cloak/scarf** (red with green diagonal cross and white upright cross, pinned with a silver *lauburu* clasp), dark armored leather with crimson-and-white trim, spiked bracers, and the **4-Star Dragon Ball** on his belt. | Serrated runic twin blades with red/green hilts. |
+| **Lv. 3 (Overcharge — 20–25s)** | **Rammstein Stage Mode:** Builds on Lv. 2 with spiked metal shoulder-pads erupting with **live stage pyrotechnic flames**, **glowing electric-blue eyes**, a blazing **4-Star Dragon Ball**, fluttering *ikurriña* cloak, fiery afterimages on dashes, and sparks on every slash. Reverts cleanly to Lv. 2 when timer ends. | Blades ignite with bright orange-white stage fire. |
 
 ---
 
@@ -43,7 +43,7 @@
 | **Jump → Attack** | **Dive-Kick Slash** | Physical (**Might**) — `0% Mana` | `18 / 21 / 21 / 25` | Fast diagonal flying dive with blades angled down. |
 | **Jump + Attack** *(simultaneous)* | **Somersault Arc** | Physical (**Might**) — `0% Mana` (Anti-air) | `19 / 22 / 22 / 26` | Tight vertical backflip creating a spinning circle of blades to catch jumping foes. |
 | **Power** *(35%–99% Mana)* | **Stray Pack Scatter** | Special (**Arcana** + **Agility**) — `35% Mana` (360° knockback + i-frames) | `32 / 34 / 36 / 42` | Lets out a sharp two-finger whistle; a chaotic blur of rescued stray cats and dogs darts in a tight ring around him, tripping and blasting surrounding enemies away. |
-| **Tap Power** *(100% Mana)* | ***Du Hast* Pyro Concert** | Ultimate (**Arcana**) — `100% Mana` (Screen-clearer) | `115 / 122 / 128 / 145` | Screen snaps pitch-black with stage spotlights; Ari pulls out a medieval lute-guitar, slams a crushing heavy riff, and triggers massive vertical columns of Rammstein stage fire erupting across the entire lane. |
+| **Tap Power** *(100% Mana)* | ***Du Hast* Pyro Concert** | Ultimate (**Arcana**) — `100% Mana` (Screen-clearer) | `115 / 122 / 128 / 145` | Screen snaps pitch-black with stage spotlights; Ari crosses his twin daggers, throws his head back roaring furiously with blazing electric-blue eyes, and thrusts both blades apart as massive vertical columns of Rammstein stage fire erupt across the entire lane. |
 | **Hold Power** *(100% Mana)* | **Duo Call-Out** | Co-op Trigger — Projects emerald & flame *lauburu* rune circle | *(Per-pair combo)* | Drops into a coiled sprinter stance, spinning his daggers inside a pulsing green-and-fire *lauburu* ring waiting for a teammate. |
 
 ---
