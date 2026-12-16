@@ -186,8 +186,8 @@ func _run_suite() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	nat.perform_combo_step(0)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	for _f in range(7):
+		await get_tree().physics_frame
 	_assert_true(grunt.health.current_hp == 88, "Live Staff Poke should drop 100 HP grunt to 88 HP, got %d" % grunt.health.current_hp)
 	nat._end_active_hitbox()
 	nat.state = NatHero.State.IDLE

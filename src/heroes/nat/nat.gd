@@ -567,28 +567,28 @@ func perform_combo_step(step: int) -> void:
 	match _combo_step:
 		0:
 			last_attack_used_fallback = false
-			_state_timer = 0.28 / spd
+			_state_timer = 0.30 / spd
 			_attack_lunge_vel = 0.0
 			_play_anim("attack_1")
-			_activate_hitbox_scaled(melee_hitbox, _atk_poke, false, 0.10, 0.12, 0.025)
+			_activate_hitbox_scaled(melee_hitbox, _atk_poke, false, 0.10, 0.14, 0.075)
 		1:
 			last_attack_used_fallback = false
-			_state_timer = 0.32 / spd
+			_state_timer = 0.34 / spd
 			_attack_lunge_vel = 0.0
 			_play_anim("attack_2")
-			_activate_hitbox_scaled(melee_hitbox, _atk_sweep, false, 0.10, 0.13, 0.06)
+			_activate_hitbox_scaled(melee_hitbox, _atk_sweep, false, 0.10, 0.15, 0.075)
 		2:
 			if mana != null and mana.spend(TRIFORCE_PULSE_COST):
 				last_attack_used_fallback = false
-				_state_timer = 0.36 / spd
+				_state_timer = 0.38 / spd
 				_attack_lunge_vel = 0.0
 				_play_anim("attack_3")
 			else:
 				last_attack_used_fallback = true
-				_state_timer = 0.36 / spd
+				_state_timer = 0.38 / spd
 				_attack_lunge_vel = 0.0
 				_play_anim("attack_3_fallback")
-				_activate_hitbox_scaled(melee_hitbox, _atk_whack_fallback, false, 0.165, 0.14, 0.08)
+				_activate_hitbox_scaled(melee_hitbox, _atk_whack_fallback, false, 0.165, 0.15, 0.09)
 				status_popup.emit("0 MP -> STAFF WHACK", Color(0.95, 0.85, 0.65))
 
 
@@ -863,14 +863,20 @@ func _setup_overcharge_vfx() -> void:
 	# Glowing golden eyes aligned with 192x192@2.25x idle head
 	_eye_glow = Node2D.new()
 	_eye_glow.name = "GoldenEyes"
-	_eye_glow.z_index = 2
-	for eye_x: float in [14.0, 31.0]:
-		var eye_rect := ColorRect.new()
-		eye_rect.color = Color(1.0, 0.96, 0.55, 0.95)
-		eye_rect.material = add_mat
-		eye_rect.size = Vector2(6.0, 4.0)
-		eye_rect.position = Vector2(eye_x - 3.0, -376.0)
-		_eye_glow.add_child(eye_rect)
+	_eye_glow.z_index = 10
+	for eye_x: float in [11.0, 31.0]:
+		var eye_halo := ColorRect.new()
+		eye_halo.color = Color(1.0, 0.85, 0.22, 0.72)
+		eye_halo.material = add_mat
+		eye_halo.size = Vector2(16.0, 9.0)
+		eye_halo.position = Vector2(eye_x - 8.0, -374.0 - 4.5)
+		_eye_glow.add_child(eye_halo)
+
+		var eye_core := ColorRect.new()
+		eye_core.color = Color(1.0, 0.98, 0.78, 1.0)
+		eye_core.size = Vector2(8.0, 5.0)
+		eye_core.position = Vector2(eye_x - 4.0, -374.0 - 2.5)
+		_eye_glow.add_child(eye_core)
 	overcharge_aura.add_child(_eye_glow)
 
 	var spark_tex: ImageTexture = _create_pixel_particle_texture(Color(1.0, 1.0, 1.0, 1.0), 6)
@@ -1124,6 +1130,7 @@ func _on_hitbox_hit_landed(target_node: Node2D, data: AttackData) -> void:
 	var actors: Array = [self]
 	if target_node is FighterBase:
 		actors.append(target_node)
+	HitstopManager.add_shake(0.18 if data.hitstop_frames >= 5 else 0.09)
 	HitstopManager.trigger_hitstop(data.hitstop_frames, actors)
 
 
@@ -1179,6 +1186,18 @@ func on_landed() -> void:
 		_play_anim("land")
 
 
+func trigger_melee_strike_vfx(step: int) -> void:
+	if get_parent() != null:
+		if step == 0:
+			HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 185.0, -255.0), false)
+			_apply_squash(Vector2(1.10, 0.92))
+			HitstopManager.add_shake(0.08)
+		elif step == 1:
+			HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 175.0, -220.0), true)
+			_apply_squash(Vector2(1.13, 0.90))
+			HitstopManager.add_shake(0.14)
+
+
 func spawn_triforce_pulse_vfx() -> Node2D:
 	if get_parent() == null or TRIFORCE_PULSE_VFX == null:
 		return null
@@ -1190,6 +1209,8 @@ func spawn_triforce_pulse_vfx() -> Node2D:
 	vfx.global_position = spawn_pos.round()
 	var scaled: AttackData = _build_scaled_attack(_atk_pulse, true, 0.10)
 	vfx.setup(self, facing, scaled, _on_hitbox_hit_landed)
+	HitSpark.spawn(get_parent(), spawn_pos.round(), true)
+	HitstopManager.add_shake(0.20)
 	_apply_squash(Vector2(1.10, 0.93))
 	return vfx
 
@@ -1296,4 +1317,6 @@ func _sync_vfx(delta: float) -> void:
 			_halo_sprite.position.y = -448.0 + sin(_overcharge_pulse_time * 3.6) * 8.0
 			_halo_sprite.modulate = Color(1.0, 0.96, 0.65, pulse)
 		if _eye_glow != null:
-			_eye_glow.modulate = Color(1.0, 0.95, 0.5, 0.65 + 0.35 * sin(_overcharge_pulse_time * 10.0))
+			var breath_y: float = 4.0 if (sprite != null and sprite.frame >= 3 and sprite.frame <= 6) else 0.0
+			_eye_glow.position.y = breath_y
+			_eye_glow.modulate = Color(1.0, 0.95, 0.65, 0.80 + 0.20 * sin(_overcharge_pulse_time * 10.0))
