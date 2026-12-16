@@ -212,6 +212,19 @@ func _run_suite() -> void:
 	_assert_true(bolt_vfx != null and bolt_vfx.get_node_or_null("Hitbox") != null, "OskoDarkBoltVFX should spawn with Hitbox")
 	if bolt_vfx != null:
 		bolt_vfx.queue_free()
+	# Exercise live Wrapped Candy Mortar collision detonation without physics flush errors
+	osko.apply_armor_level(0)
+	osko.global_position = Vector2(852.0, 800.0)
+	grunt.global_position = Vector2(1010.0, 800.0)
+	grunt.aggro_enabled = false
+	grunt.health.reset()
+	var mortar_vfx: Node2D = osko.spawn_dark_bolt_vfx(&"candy_mortar")
+	_assert_true(mortar_vfx != null, "Candy Mortar VFX should spawn")
+	for _m in range(18):
+		await get_tree().physics_frame
+	_assert_true(grunt.health.current_hp < 100, "Candy Mortar should hit grunt cleanly on impact")
+	if mortar_vfx != null and is_instance_valid(mortar_vfx):
+		mortar_vfx.queue_free()
 	var vortex_vfx: Node2D = osko.spawn_void_vortex_vfx(&"void_vortex", true)
 	_assert_true(vortex_vfx != null and vortex_vfx.get_node_or_null("Hitbox") != null, "OskoVoidVortexVFX should spawn with Hitbox")
 	if vortex_vfx != null:

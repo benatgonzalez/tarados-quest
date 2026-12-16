@@ -110,7 +110,7 @@ func _trigger_mortar_detonation() -> void:
 		if shape_node != null and shape_node.shape is RectangleShape2D:
 			var rect: RectangleShape2D = (shape_node.shape as RectangleShape2D).duplicate() as RectangleShape2D
 			rect.size = Vector2(220.0, 148.0)
-			shape_node.shape = rect
+			shape_node.set_deferred("shape", rect)
 	HitstopManager.add_shake(0.24)
 	if get_parent() != null:
 		HitSpark.spawn(get_parent(), global_position, true)
@@ -134,7 +134,6 @@ func _physics_process(delta: float) -> void:
 			if hitbox != null and _attack_data != null:
 				var follow_data: AttackData = _attack_data.duplicate() as AttackData
 				follow_data.damage = maxi(8, roundi(float(_attack_data.damage) * 0.35))
-				hitbox.deactivate()
 				hitbox.activate(follow_data)
 			if get_parent() != null:
 				HitSpark.spawn(get_parent(), global_position + Vector2(float(_dir) * 28.0, -24.0), true)
