@@ -436,11 +436,20 @@ func _handle_dash_state(delta: float, atk_just_pressed: bool, jump_just_pressed:
 
 func _handle_charging_state(delta: float, atk_pressed: bool, atk_just_released: bool) -> void:
 	velocity = Vector2.ZERO
-	_play_anim("attack_hold_charge")
 	if atk_pressed:
 		_attack_hold_time += delta
+		if sprite != null and _attack_hold_time >= 0.24:
+			var is_ready: bool = _attack_hold_time >= HOLD_ATTACK_THRESHOLD
+			var amp_x: float = 4.0 if is_ready else 2.0
+			var amp_y: float = 2.0 if is_ready else 1.0
+			sprite.position = Vector2(
+				sin(_attack_hold_time * 85.0) * amp_x,
+				cos(_attack_hold_time * 110.0) * amp_y
+			).round()
 	if atk_just_released or not atk_pressed:
 		_is_holding_attack = false
+		if sprite != null:
+			sprite.position = Vector2.ZERO
 		if _attack_hold_time >= HOLD_ATTACK_THRESHOLD:
 			perform_hold_attack()
 		else:
@@ -1097,6 +1106,8 @@ func _play_anim(anim_name: StringName) -> void:
 
 
 func _sync_vfx(delta: float) -> void:
+	if state != State.CHARGING and sprite != null and sprite.position != Vector2.ZERO:
+		sprite.position = Vector2.ZERO
 	if _squash_scale != Vector2.ONE:
 		_squash_scale = _squash_scale.lerp(Vector2.ONE, minf(1.0, 14.0 * delta))
 		if _squash_scale.distance_squared_to(Vector2.ONE) < 0.0001:
