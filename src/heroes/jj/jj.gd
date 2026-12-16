@@ -26,20 +26,69 @@ enum State {
 	VICTORY,
 }
 
-const IDLE_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_idle.png")
-const WALK_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_walk.png")
-const ATTACK_1_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_attack_1.png")
-const ATTACK_2_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_attack_2.png")
-const ATTACK_3_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_attack_3.png")
-const SPECIAL_35_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_special_35.png")
-const ULTIMATE_SOLO_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_ultimate_solo.png")
-const JUMP_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_jump.png")
-const HURT_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_hurt.png")
-const KNOCKDOWN_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_knockdown.png")
-const VICTORY_STRIP_LV0: Texture2D = preload("res://assets/sprites/heroes/jj/jj_lv0_victory.png")
+const TIER_SHEETS: Array[Dictionary] = [
+	{
+		&"idle": preload("res://assets/sprites/heroes/jj/lv0/idle.png"),
+		&"walk": preload("res://assets/sprites/heroes/jj/lv0/walk.png"),
+		&"attack_1": preload("res://assets/sprites/heroes/jj/lv0/attack_1.png"),
+		&"attack_2": preload("res://assets/sprites/heroes/jj/lv0/attack_2.png"),
+		&"attack_3": preload("res://assets/sprites/heroes/jj/lv0/attack_3.png"),
+		&"attack_hold": preload("res://assets/sprites/heroes/jj/lv0/attack_hold.png"),
+		&"special_35": preload("res://assets/sprites/heroes/jj/lv0/special_35.png"),
+		&"ultimate_solo": preload("res://assets/sprites/heroes/jj/lv0/ultimate_solo.png"),
+		&"jump": preload("res://assets/sprites/heroes/jj/lv0/jump.png"),
+		&"hurt": preload("res://assets/sprites/heroes/jj/lv0/hurt.png"),
+		&"knockdown": preload("res://assets/sprites/heroes/jj/lv0/knockdown.png"),
+		&"victory": preload("res://assets/sprites/heroes/jj/lv0/victory.png"),
+	},
+	{
+		&"idle": preload("res://assets/sprites/heroes/jj/lv1/idle.png"),
+		&"walk": preload("res://assets/sprites/heroes/jj/lv1/walk.png"),
+		&"attack_1": preload("res://assets/sprites/heroes/jj/lv1/attack_1.png"),
+		&"attack_2": preload("res://assets/sprites/heroes/jj/lv1/attack_2.png"),
+		&"attack_3": preload("res://assets/sprites/heroes/jj/lv1/attack_3.png"),
+		&"attack_hold": preload("res://assets/sprites/heroes/jj/lv1/attack_hold.png"),
+		&"special_35": preload("res://assets/sprites/heroes/jj/lv1/special_35.png"),
+		&"ultimate_solo": preload("res://assets/sprites/heroes/jj/lv1/ultimate_solo.png"),
+		&"jump": preload("res://assets/sprites/heroes/jj/lv1/jump.png"),
+		&"hurt": preload("res://assets/sprites/heroes/jj/lv1/hurt.png"),
+		&"knockdown": preload("res://assets/sprites/heroes/jj/lv1/knockdown.png"),
+		&"victory": preload("res://assets/sprites/heroes/jj/lv1/victory.png"),
+	},
+	{
+		&"idle": preload("res://assets/sprites/heroes/jj/lv2/idle.png"),
+		&"walk": preload("res://assets/sprites/heroes/jj/lv2/walk.png"),
+		&"attack_1": preload("res://assets/sprites/heroes/jj/lv2/attack_1.png"),
+		&"attack_2": preload("res://assets/sprites/heroes/jj/lv2/attack_2.png"),
+		&"attack_3": preload("res://assets/sprites/heroes/jj/lv2/attack_3.png"),
+		&"attack_hold": preload("res://assets/sprites/heroes/jj/lv2/attack_hold.png"),
+		&"special_35": preload("res://assets/sprites/heroes/jj/lv2/special_35.png"),
+		&"ultimate_solo": preload("res://assets/sprites/heroes/jj/lv2/ultimate_solo.png"),
+		&"jump": preload("res://assets/sprites/heroes/jj/lv2/jump.png"),
+		&"hurt": preload("res://assets/sprites/heroes/jj/lv2/hurt.png"),
+		&"knockdown": preload("res://assets/sprites/heroes/jj/lv2/knockdown.png"),
+		&"victory": preload("res://assets/sprites/heroes/jj/lv2/victory.png"),
+	},
+	{
+		&"idle": preload("res://assets/sprites/heroes/jj/lv3/idle.png"),
+		&"walk": preload("res://assets/sprites/heroes/jj/lv3/walk.png"),
+		&"attack_1": preload("res://assets/sprites/heroes/jj/lv3/attack_1.png"),
+		&"attack_2": preload("res://assets/sprites/heroes/jj/lv3/attack_2.png"),
+		&"attack_3": preload("res://assets/sprites/heroes/jj/lv3/attack_3.png"),
+		&"attack_hold": preload("res://assets/sprites/heroes/jj/lv3/attack_hold.png"),
+		&"special_35": preload("res://assets/sprites/heroes/jj/lv3/special_35.png"),
+		&"ultimate_solo": preload("res://assets/sprites/heroes/jj/lv3/ultimate_solo.png"),
+		&"jump": preload("res://assets/sprites/heroes/jj/lv3/jump.png"),
+		&"hurt": preload("res://assets/sprites/heroes/jj/lv3/hurt.png"),
+		&"knockdown": preload("res://assets/sprites/heroes/jj/lv3/knockdown.png"),
+		&"victory": preload("res://assets/sprites/heroes/jj/lv3/victory.png"),
+	},
+]
 
+const OVERCHARGE_AURA_SHADER: Shader = preload("res://src/vfx/overcharge_aura.gdshader")
 const SPRITE_BASE_SCALE: Vector2 = Vector2(2.25, 2.25)
 const SPRITE_BASE_OFFSET: Vector2 = Vector2(-96, -192)
+const CRIMSON_AURA_COLOR: Color = Color(1.0, 0.24, 0.18, 1.0)
 
 const IDLE_PERSONALITY_DELAY: float = 3.0
 const HOLD_ATTACK_THRESHOLD: float = 0.50
@@ -52,13 +101,6 @@ const DUO_HOLD_THRESHOLD: float = 0.35
 
 const SPECIAL_MANA_COST: float = 35.0
 const ULTIMATE_MANA_COST: float = 100.0
-
-const ARMOR_TINTS: Array[Color] = [
-	Color(1.0, 1.0, 1.0, 1.0),
-	Color(1.06, 0.98, 0.96, 1.0),
-	Color(1.12, 0.94, 0.90, 1.0),
-	Color(1.22, 0.88, 0.84, 1.0),
-]
 
 @export var player_index: int = 0
 @export var hero_id: StringName = &"jj"
@@ -93,11 +135,13 @@ var _pending_heavy_shake: bool = false
 var _ult_rampage_pending: bool = false
 var _ult_rampage_timer: float = 0.0
 var _craving_timer: float = 0.0
-var _vfx_pulse_timer: float = 0.0
+var _overcharge_pulse_time: float = 0.0
 var _squash_scale: Vector2 = Vector2.ONE
 var _base_sprite_scale: Vector2 = SPRITE_BASE_SCALE
 var _attack_lunge_vel: float = 0.0
 var _is_diving_slam: bool = false
+var _overcharge_material: ShaderMaterial = null
+var _crimson_sparks: CPUParticles2D = null
 
 var _last_tap_dir: int = 0
 var _last_tap_timer: float = 0.0
@@ -115,7 +159,6 @@ var _atk_nordic_rampage: AttackData
 
 @onready var sprite: Sprite2D = $VisualPivot/Sprite2D
 @onready var overcharge_aura: Node2D = $VisualPivot/OverchargeAura
-@onready var hair_transplant_overlay: Node2D = $VisualPivot/HairTransplantOverlay
 @onready var duo_rune_circle: Node2D = $VisualPivot/DuoRuneCircle
 @onready var whirlwind_ring: Polygon2D = $VisualPivot/WhirlwindRing
 @onready var craving_emote: Label = $CravingEmote
@@ -128,7 +171,8 @@ var _atk_nordic_rampage: AttackData
 func _ready() -> void:
 	super._ready()
 	add_to_group("players")
-	use_procedural_weapon_smear = true
+	use_procedural_weapon_smear = false
+	_setup_overcharge_vfx()
 	if stats != null:
 		hero_id = stats.hero_id
 		overcharge_duration = stats.overcharge_duration
@@ -722,12 +766,10 @@ func play_victory() -> void:
 # Armor Progression (Lv. 0 -> Lv. 3 "The Hair Transplant") & Herbal Tea Craving
 # ---------------------------------------------------------------------------
 
-func apply_armor_level(new_level: int) -> void:
+func set_armor_level(new_level: int) -> void:
 	armor_level = clampi(new_level, 0, 3)
-	var active_anim: StringName = StringName(anim_player.current_animation) if anim_player != null else &"idle"
-	_apply_sprite_sheet_for_anim(active_anim)
-	if sprite != null and armor_level < ARMOR_TINTS.size():
-		sprite.modulate = ARMOR_TINTS[armor_level]
+	var active_anim: StringName = StringName(anim_player.current_animation) if (anim_player != null and anim_player.is_playing()) else &"idle"
+	_apply_sprite_sheet_for_anim(active_anim, true)
 	if stats != null:
 		move_speed_x = stats.get_move_speed(armor_level)
 		if mana != null:
@@ -741,11 +783,76 @@ func apply_armor_level(new_level: int) -> void:
 			else:
 				health.current_hp = mini(new_max, health.current_hp)
 			health.health_changed.emit(health.current_hp, health.max_hp)
-	if overcharge_aura != null:
-		overcharge_aura.visible = (armor_level == 3)
-	if hair_transplant_overlay != null:
-		hair_transplant_overlay.visible = (armor_level == 3)
+	_sync_overcharge_state()
 	armor_level_changed.emit(armor_level, overcharge_timer)
+
+
+func apply_armor_level(new_level: int) -> void:
+	set_armor_level(new_level)
+
+
+func _setup_overcharge_vfx() -> void:
+	if sprite != null and OVERCHARGE_AURA_SHADER != null:
+		_overcharge_material = ShaderMaterial.new()
+		_overcharge_material.shader = OVERCHARGE_AURA_SHADER
+		_overcharge_material.set_shader_parameter("flash_amount", 0.0)
+		_overcharge_material.set_shader_parameter("flash_color", Color.WHITE)
+		_overcharge_material.set_shader_parameter("overcharge_amount", 0.0)
+		_overcharge_material.set_shader_parameter("pulse_time", 0.0)
+		_overcharge_material.set_shader_parameter("aura_color", CRIMSON_AURA_COLOR)
+		sprite.material = _overcharge_material
+		_hit_flash_material = _overcharge_material
+
+	if overcharge_aura == null:
+		return
+	overcharge_aura.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var old_poly: Node = overcharge_aura.get_node_or_null("CrimsonAura")
+	if old_poly is CanvasItem:
+		(old_poly as CanvasItem).visible = false
+
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+
+	var spark_img: Image = Image.create(6, 6, false, Image.FORMAT_RGBA8)
+	spark_img.fill(Color.WHITE)
+	var spark_tex: ImageTexture = ImageTexture.create_from_image(spark_img)
+
+	_crimson_sparks = CPUParticles2D.new()
+	_crimson_sparks.name = "CrimsonRageSparks"
+	_crimson_sparks.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_crimson_sparks.material = add_mat
+	_crimson_sparks.texture = spark_tex
+	_crimson_sparks.position = Vector2(0.0, -160.0)
+	_crimson_sparks.amount = 20
+	_crimson_sparks.lifetime = 0.75
+	_crimson_sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_crimson_sparks.emission_rect_extents = Vector2(78.0, 140.0)
+	_crimson_sparks.direction = Vector2(0.0, -1.0)
+	_crimson_sparks.spread = 28.0
+	_crimson_sparks.gravity = Vector2(0.0, -85.0)
+	_crimson_sparks.initial_velocity_min = 70.0
+	_crimson_sparks.initial_velocity_max = 165.0
+	_crimson_sparks.scale_amount_min = 0.8
+	_crimson_sparks.scale_amount_max = 1.5
+	var spark_ramp := Gradient.new()
+	spark_ramp.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	spark_ramp.colors = PackedColorArray([
+		Color(1.0, 0.85, 0.45, 0.95),
+		Color(1.0, 0.28, 0.16, 0.9),
+		Color(0.75, 0.05, 0.05, 0.0),
+	])
+	_crimson_sparks.color_ramp = spark_ramp
+	overcharge_aura.add_child(_crimson_sparks)
+
+
+func _sync_overcharge_state() -> void:
+	var active: bool = (armor_level == 3)
+	if overcharge_aura != null:
+		overcharge_aura.visible = active
+	if _crimson_sparks != null:
+		_crimson_sparks.emitting = active
+	if _overcharge_material != null:
+		_overcharge_material.set_shader_parameter("overcharge_amount", 1.0 if active else 0.0)
 
 
 func collect_relic() -> void:
@@ -835,26 +942,6 @@ func preview_scaled_damage(base_data: AttackData, per_point: float = 0.111) -> i
 	return _build_scaled_attack(base_data, per_point).damage
 
 
-func trigger_weapon_smear(data: AttackData) -> void:
-	if not use_procedural_weapon_smear or weapon_smear == null or data == null:
-		return
-	if data.attack_name in [&"dragon_shout_whirlwind", &"nordic_rage_rampage"]:
-		return
-	var tint: Color = Color(0.92, 0.94, 0.98, 0.9)
-	var radius: float = 128.0
-	var offset: Vector2 = Vector2(78.0, -158.0)
-	if data.is_guard_break or armor_level == 3:
-		tint = Color(1.0, 0.28, 0.22, 0.95)
-		radius = 158.0
-		offset = Vector2(86.0, -162.0)
-	elif data.causes_knockdown:
-		tint = Color(1.0, 0.62, 0.24, 0.94)
-		radius = 152.0
-		offset = Vector2(84.0, -156.0)
-	var sweep_down: bool = data.attack_name != &"skyrim_uppercut" and data.attack_name != &"shoulder_check_cleave"
-	weapon_smear.call("play_smear", tint, radius, 0.13, offset, sweep_down)
-
-
 func _activate_hitbox_scaled(
 	box: Hitbox,
 	base_data: AttackData,
@@ -873,7 +960,6 @@ func _activate_hitbox_scaled(
 		_active_hitbox = box
 		_hitbox_active_window = active_window
 		box.activate(scaled)
-		trigger_weapon_smear(scaled)
 		if show_whirlwind and whirlwind_ring != null:
 			whirlwind_ring.visible = true
 		if heavy_shake:
@@ -903,7 +989,6 @@ func _fire_pending_hitbox() -> void:
 		_active_hitbox = box
 		_hitbox_active_window = win
 		box.activate(data)
-		trigger_weapon_smear(data)
 		_apply_squash(Vector2(1.16, 0.86) if heavy_shake else Vector2(1.10, 0.92))
 		if show_whirlwind and whirlwind_ring != null:
 			whirlwind_ring.visible = true
@@ -993,44 +1078,52 @@ func on_landed() -> void:
 		_play_anim("land")
 
 
-func _apply_sprite_sheet_for_anim(anim_name: StringName) -> void:
+func _apply_sprite_sheet_for_anim(anim_name: StringName, preserve_frame: bool = false) -> void:
 	if sprite == null:
 		return
-	var tex: Texture2D = IDLE_STRIP_LV0
+	var effective_tier: int = clampi(armor_level, 0, 3)
+	var sheets: Dictionary = TIER_SHEETS[effective_tier]
+	var sheet_key: StringName = &"idle"
+
 	match anim_name:
 		&"idle", &"idle_personality", &"duo_callout":
-			tex = IDLE_STRIP_LV0
+			sheet_key = &"idle"
 		&"walk", &"dash", &"intro":
-			tex = WALK_STRIP_LV0
+			sheet_key = &"walk"
 		&"attack_1", &"attack_dash", &"attack_anti_air":
-			tex = ATTACK_1_STRIP_LV0
+			sheet_key = &"attack_1"
 		&"attack_2":
-			tex = ATTACK_2_STRIP_LV0
-		&"attack_3", &"attack_hold_charge", &"attack_hold_release", &"attack_air":
-			tex = ATTACK_3_STRIP_LV0
+			sheet_key = &"attack_2"
+		&"attack_3", &"attack_air":
+			sheet_key = &"attack_3"
+		&"attack_hold_charge", &"attack_hold_release":
+			sheet_key = &"attack_hold"
 		&"special_35":
-			tex = SPECIAL_35_STRIP_LV0
+			sheet_key = &"special_35"
 		&"ultimate_solo":
-			tex = ULTIMATE_SOLO_STRIP_LV0
+			sheet_key = &"ultimate_solo"
 		&"jump_rise", &"jump_fall", &"land":
-			tex = JUMP_STRIP_LV0
+			sheet_key = &"jump"
 		&"hurt":
-			tex = HURT_STRIP_LV0
+			sheet_key = &"hurt"
 		&"knockdown", &"getup":
-			tex = KNOCKDOWN_STRIP_LV0
+			sheet_key = &"knockdown"
 		&"victory":
-			tex = VICTORY_STRIP_LV0
+			sheet_key = &"victory"
 		_:
-			tex = IDLE_STRIP_LV0
+			sheet_key = &"idle"
 
+	var tex: Texture2D = sheets.get(sheet_key, sheets[&"idle"]) as Texture2D
 	if sprite.texture != tex or sprite.hframes != 9 or sprite.vframes != 1 or sprite.offset != SPRITE_BASE_OFFSET or _base_sprite_scale != SPRITE_BASE_SCALE:
+		var prev_frame: int = sprite.frame
+		sprite.frame = 0
 		sprite.texture = tex
 		sprite.hframes = 9
 		sprite.vframes = 1
 		sprite.offset = SPRITE_BASE_OFFSET
 		_base_sprite_scale = SPRITE_BASE_SCALE
 		sprite.scale = _base_sprite_scale * _squash_scale
-		sprite.frame = 0
+		sprite.frame = clampi(prev_frame, 0, 8) if preserve_frame else 0
 
 
 func _apply_squash(target: Vector2) -> void:
@@ -1060,8 +1153,6 @@ func _sync_vfx(delta: float) -> void:
 	if whirlwind_ring != null and whirlwind_ring.visible:
 		whirlwind_ring.rotation += delta * 14.0
 	if overcharge_aura != null and overcharge_aura.visible:
-		_vfx_pulse_timer += delta
-		var pulse: float = 0.55 + 0.35 * sin(_vfx_pulse_timer * 8.5)
-		overcharge_aura.modulate = Color(1.0, 0.28, 0.22, pulse)
-		if hair_transplant_overlay != null:
-			hair_transplant_overlay.position.y = -342.0 + sin(_vfx_pulse_timer * 10.0) * 3.0
+		_overcharge_pulse_time += delta
+		if _overcharge_material != null:
+			_overcharge_material.set_shader_parameter("pulse_time", _overcharge_pulse_time)
