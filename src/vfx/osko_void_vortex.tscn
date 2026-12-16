@@ -1,0 +1,83 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/vfx/osko_void_vortex.gd" id="1_vortex"]
+[ext_resource type="Script" path="res://src/core/hitbox.gd" id="2_hit"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="GDScript" id="GDScript_vortex_draw"]
+script/source = "extends Node2D
+
+var variant: StringName = &\"void_vortex\"
+var elapsed: float = 0.0
+var lifetime: float = 0.42
+
+func _draw() -> void:
+	var t: float = clampf(elapsed / maxf(0.01, lifetime), 0.0, 1.0)
+	var fade: float = 1.0 - (t * t)
+	var max_rx: float = 520.0 if variant == &\"abyssal_eclipse\" else 235.0
+	var max_ry: float = 210.0 if variant == &\"abyssal_eclipse\" else 108.0
+	var rx: float = lerpf(48.0, max_rx, clampf(t * 1.4, 0.0, 1.0))
+	var ry: float = lerpf(24.0, max_ry, clampf(t * 1.4, 0.0, 1.0))
+
+	# Outer shadow-violet ellipse ring
+	var outer_pts := PackedVector2Array()
+	var inner_pts := PackedVector2Array()
+	for i in range(16):
+		var a: float = (TAU * float(i)) / 16.0 + elapsed * 7.0
+		outer_pts.append(Vector2(cos(a) * rx, sin(a) * ry).round())
+		inner_pts.append(Vector2(cos(a) * rx * 0.58, sin(a) * ry * 0.58).round())
+	draw_colored_polygon(outer_pts, Color(0.54, 0.14, 0.96, 0.52 * fade))
+	draw_colored_polygon(inner_pts, Color(0.95, 0.36, 1.0, 0.48 * fade))
+
+	# Rainbow candy / emerald-gold rays bursting outward
+	var ray_colors: Array[Color] = [
+		Color(0.88, 0.34, 1.0, 0.92 * fade),
+		Color(0.28, 1.0, 0.65, 0.92 * fade),
+		Color(1.0, 0.82, 0.25, 0.92 * fade),
+		Color(1.0, 0.35, 0.78, 0.92 * fade),
+	]
+	for i in range(12):
+		var ang: float = (TAU * float(i)) / 12.0 + elapsed * 9.0
+		var p0: Vector2 = Vector2(cos(ang) * rx * 0.28, sin(ang) * ry * 0.28).round()
+		var p1: Vector2 = Vector2(cos(ang) * rx * 1.06, sin(ang) * ry * 1.06).round()
+		draw_line(p0, p1, ray_colors[i % ray_colors.size()], 7.0 if variant == &\"abyssal_eclipse\" else 5.0)
+"
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vortex"]
+size = Vector2(440, 260)
+
+[node name="OskoVoidVortexVFX" type="Node2D"]
+script = ExtResource("1_vortex")
+
+[node name="AdditiveVisual" type="Node2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+script = SubResource("GDScript_vortex_draw")
+
+[node name="VortexParticles" type="CPUParticles2D" parent="AdditiveVisual"]
+use_parent_material = true
+texture_filter = 1
+position = Vector2(0, -48)
+amount = 24
+lifetime = 0.38
+explosiveness = 0.55
+emission_shape = 3
+emission_rect_extents = Vector2(180, 64)
+direction = Vector2(0, -1)
+spread = 180.0
+gravity = Vector2(0, -40)
+initial_velocity_min = 120.0
+initial_velocity_max = 360.0
+scale_amount_min = 1.0
+scale_amount_max = 2.2
+color = Color(0.85, 0.42, 1, 0.95)
+
+[node name="Hitbox" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 192
+script = ExtResource("2_hit")
+team = &"player"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+shape = SubResource("RectangleShape2D_vortex")

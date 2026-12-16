@@ -2,14 +2,16 @@ class_name GreyboxStage
 extends Node2D
 
 ## Phase 1 Greybox playground verifying 2.5D movement, y_sort, combat, barrel/craving drops,
-## and live hero switching (Tab / F5: Ari <-> JJ <-> Ñat) with F1-F4 debug keys.
+## and live hero switching (Tab / F5: Osko <-> Ari <-> JJ <-> Ñat) with F1-F4 debug keys.
 
 const GRUNT_SCENE: PackedScene = preload("res://src/enemies/greybox_grunt.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://src/items/item_pickup.tscn")
 const COFFEE_ITEM: ItemData = preload("res://data/items/coffee.tres")
 const HERBAL_TEA_ITEM: ItemData = preload("res://data/items/herbal_tea.tres")
 const KALIMOTXO_ITEM: ItemData = preload("res://data/items/kalimotxo.tres")
+const NUBES_ITEM: ItemData = preload("res://data/items/nubes.tres")
 const HERO_SCENES: Array[PackedScene] = [
+	preload("res://src/heroes/osko/osko.tscn"),
 	preload("res://src/heroes/ari/ari.tscn"),
 	preload("res://src/heroes/jj/jj.tscn"),
 	preload("res://src/heroes/nat/nat.tscn"),
@@ -26,16 +28,20 @@ var hero: FighterBase = null
 func _ready() -> void:
 	if camera != null:
 		HitstopManager.register_camera(camera)
-	hero = actors.get_node_or_null("AriHero") as FighterBase
+	hero = actors.get_node_or_null("OskoHero") as FighterBase
 	if hero != null:
 		_active_hero_idx = 0
 	else:
-		hero = actors.get_node_or_null("JjHero") as FighterBase
+		hero = actors.get_node_or_null("AriHero") as FighterBase
 		if hero != null:
 			_active_hero_idx = 1
 		else:
-			hero = actors.get_node_or_null("NatHero") as FighterBase
-			_active_hero_idx = 2
+			hero = actors.get_node_or_null("JjHero") as FighterBase
+			if hero != null:
+				_active_hero_idx = 2
+			else:
+				hero = actors.get_node_or_null("NatHero") as FighterBase
+				_active_hero_idx = 3
 	if hud != null and hero != null:
 		hud.bind_hero(hero)
 
@@ -131,7 +137,9 @@ func _spawn_grunt_and_craving() -> void:
 
 	var cur_id: StringName = StringName(hero.get("hero_id"))
 	var item_res: ItemData = COFFEE_ITEM
-	if cur_id == &"ari":
+	if cur_id == &"osko":
+		item_res = NUBES_ITEM
+	elif cur_id == &"ari":
 		item_res = KALIMOTXO_ITEM
 	elif cur_id == &"jj":
 		item_res = HERBAL_TEA_ITEM

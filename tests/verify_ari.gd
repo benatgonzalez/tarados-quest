@@ -46,7 +46,17 @@ func _run_suite() -> void:
 	get_tree().root.add_child(stage)
 	await get_tree().process_frame
 
-	var ari: AriHero = stage.get_node_or_null("Actors/AriHero") as AriHero
+	var actors_node: Node = stage.get_node("Actors")
+	var ari: AriHero = actors_node.get_node_or_null("AriHero") as AriHero
+	if ari == null:
+		for child in actors_node.get_children():
+			if child.is_in_group("players"):
+				child.queue_free()
+		var ari_scene: PackedScene = load("res://src/heroes/ari/ari.tscn") as PackedScene
+		ari = ari_scene.instantiate() as AriHero
+		ari.position = Vector2(444, 804)
+		actors_node.add_child(ari)
+		await get_tree().process_frame
 	var grunt: GreyboxGrunt = stage.get_node("Actors/GreyboxGrunt") as GreyboxGrunt
 	_assert_true(ari != null, "AriHero missing in greybox_stage")
 	_assert_true(grunt != null, "GreyboxGrunt missing in greybox_stage")

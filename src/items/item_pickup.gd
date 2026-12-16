@@ -48,6 +48,11 @@ func _apply_item_visuals() -> void:
 		bag_rect.color = Color(0.98, 0.85, 0.15, 1.0)
 	elif item_data.id == &"coffee":
 		bag_rect.color = Color(0.95, 0.92, 0.86, 1.0)
+	elif item_data.id == &"nubes":
+		bag_rect.color = Color(1.0, 0.72, 0.88, 1.0)
+		var stripe: ColorRect = bag_rect.get_node_or_null("StripeRect") as ColorRect
+		if stripe != null:
+			stripe.color = Color(0.98, 0.96, 1.0, 1.0)
 
 
 func _physics_process(delta: float) -> void:

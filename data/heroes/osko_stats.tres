@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="HeroStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/hero_stats.gd" id="1_stats"]
+
+[resource]
+script = ExtResource("1_stats")
+hero_id = &"osko"
+display_name = "Osko"
+role = "Black Mage"
+sprite_height_px = 385
+craving_item_id = &"nubes"
+might = PackedInt32Array(1, 1, 2, 2)
+agility = PackedInt32Array(3, 4, 4, 5)
+arcana = PackedInt32Array(5, 6, 7, 9)
+vigor = PackedInt32Array(1, 1, 1, 2)
+overcharge_duration = 22.0
+duo_pairings = {
+&"ari": "Red Curtain Pyro-Show",
+&"george": "See You Next Year",
+&"jj": "No Microtransactions!",
+&"nat": "Twilight Dividend"
+}

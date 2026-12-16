@@ -191,7 +191,7 @@ offset_top = 8.0
 offset_right = 1700.0
 offset_bottom = 36.0
 theme_override_font_sizes/font_size = 20
-text = "WASD:Move  J/Z:Atk(Hold)  K/X:Jump  L/C:Power  F1:Armor  F2:MP100%  F3:MP0%  F4:Spawn"
+text = "WASD:Move  J/Z:Atk(Hold)  K/X:Jump  L/C:Power  F1:Armor  F2:MP100%  F3:MP0%  F4:Spawn  Tab/F5:Hero"
 horizontal_alignment = 1
 
 [node name="PadsLabel" type="Label" parent="Root/LegendBar"]

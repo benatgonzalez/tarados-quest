@@ -1,0 +1,81 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/vfx/osko_dark_bolt.gd" id="1_bolt"]
+[ext_resource type="Script" path="res://src/core/hitbox.gd" id="2_hit"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="GDScript" id="GDScript_bolt_draw"]
+script/source = "extends Node2D
+
+var variant: StringName = &\"shadow_orb\"
+var elapsed: float = 0.0
+var detonated: bool = false
+var burst_elapsed: float = 0.0
+
+func _draw() -> void:
+	if detonated:
+		var t: float = clampf(burst_elapsed / 0.24, 0.0, 1.0)
+		var fade: float = 1.0 - t
+		var outer_r: float = lerpf(42.0, 128.0, t)
+		var inner_r: float = lerpf(24.0, 74.0, t)
+		draw_circle(Vector2.ZERO, outer_r, Color(0.55, 0.14, 0.92, 0.55 * fade))
+		draw_circle(Vector2.ZERO, inner_r, Color(1.0, 0.36, 0.88, 0.72 * fade))
+		for i in range(8):
+			var ang: float = (TAU * float(i)) / 8.0 + elapsed * 10.0
+			var p1: Vector2 = Vector2(cos(ang) * (outer_r * 0.4), sin(ang) * (outer_r * 0.4)).round()
+			var p2: Vector2 = Vector2(cos(ang) * (outer_r * 1.15), sin(ang) * (outer_r * 1.15)).round()
+			var col: Color = Color(0.32, 1.0, 0.62, 0.9 * fade) if (i % 2 == 0) else Color(1.0, 0.86, 0.28, 0.9 * fade)
+			draw_line(p1, p2, col, 6.0)
+		return
+
+	var spin: float = elapsed * 16.0
+	var base_r: float = 38.0 if variant == &\"candy_mortar\" else 28.0
+	# Dark shadow outer aura
+	draw_circle(Vector2(-8.0, 0.0), base_r * 1.15, Color(0.28, 0.06, 0.52, 0.78))
+	# Radiant royal-violet sphere
+	draw_circle(Vector2.ZERO, base_r * 0.88, Color(0.72, 0.24, 1.0, 0.92))
+	# Striped candy diagonal band / core
+	var band_pts := PackedVector2Array()
+	for i in range(8):
+		var a: float = spin + (TAU * float(i)) / 8.0
+		var r: float = (base_r * 0.92) if (i % 2 == 0) else (base_r * 0.42)
+		band_pts.append(Vector2(cos(a) * r, sin(a) * r).round())
+	draw_colored_polygon(band_pts, Color(1.0, 0.42, 0.92, 0.95))
+	draw_circle(Vector2.ZERO, base_r * 0.34, Color(1.0, 0.96, 1.0, 0.98))
+"
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bolt"]
+size = Vector2(112, 92)
+
+[node name="OskoDarkBoltVFX" type="Node2D"]
+script = ExtResource("1_bolt")
+
+[node name="AdditiveVisual" type="Node2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+script = SubResource("GDScript_bolt_draw")
+
+[node name="TrailParticles" type="CPUParticles2D" parent="AdditiveVisual"]
+use_parent_material = true
+texture_filter = 1
+amount = 18
+lifetime = 0.26
+explosiveness = 0.2
+direction = Vector2(-1, 0)
+spread = 55.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 120.0
+initial_velocity_max = 280.0
+scale_amount_min = 1.0
+scale_amount_max = 2.0
+color = Color(0.78, 0.36, 1, 0.92)
+
+[node name="Hitbox" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 192
+script = ExtResource("2_hit")
+team = &"player"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+shape = SubResource("RectangleShape2D_bolt")
