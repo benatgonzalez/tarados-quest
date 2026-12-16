@@ -13,7 +13,7 @@ size = Vector2(62, 28)
 size = Vector2(76, 40)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
-size = Vector2(142, 68)
+size = Vector2(158, 76)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vault"]
 size = Vector2(146, 92)
@@ -28,10 +28,10 @@ melee_engage_dx = 146.0
 melee_engage_dy = 38.0
 base_move_speed = 245.0
 boss_display_name = "EL FUNDIDOR"
-boss_scale = Vector2(1.48, 1.48)
+boss_scale = Vector2(1.74, 1.74)
 
 [node name="GroundShadow" type="Polygon2D" parent="."]
-scale = Vector2(0.78, 0.74)
+scale = Vector2(0.92, 0.86)
 color = Color(0.0705882, 0.054902, 0.109804, 0.45)
 polygon = PackedVector2Array(-56, -12, 56, -12, 66, 0, 56, 12, -56, 12, -66, 0)
 
@@ -39,7 +39,7 @@ polygon = PackedVector2Array(-56, -12, 56, -12, 66, 0, 56, 12, -56, 12, -66, 0)
 
 [node name="Sprite2D" type="Sprite2D" parent="VisualPivot"]
 texture_filter = 1
-scale = Vector2(1.48, 1.48)
+scale = Vector2(1.74, 1.74)
 texture = ExtResource("2_idle")
 centered = false
 offset = Vector2(-96, -192)
@@ -61,7 +61,7 @@ color = Color(1, 0.68, 0.16, 1)
 [node name="GroundHitboxes" type="Node2D" parent="."]
 
 [node name="MeleeHitbox" type="Area2D" parent="GroundHitboxes"]
-position = Vector2(88, 0)
+position = Vector2(98, 0)
 collision_layer = 32
 collision_mask = 16
 script = ExtResource("5_hit")
@@ -87,14 +87,14 @@ shape = SubResource("RectangleShape2D_body")
 
 [node name="HealthComponent" type="Node" parent="."]
 script = ExtResource("3_hp")
-max_hp = 300
+max_hp = 410
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 64
 collision_mask = 0
 script = ExtResource("4_hurt")
 team = &"enemy"
-body_height = 248.0
+body_height = 286.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 shape = SubResource("RectangleShape2D_hurt")

@@ -17,7 +17,7 @@ var _special_did_slam: bool = false
 
 func _ready() -> void:
 	boss_display_name = "EL FORJADOR"
-	boss_scale = Vector2(1.56, 1.56)
+	boss_scale = Vector2(1.82, 1.82)
 	super._ready()
 
 	_tongs_attack = AttackData.new()

@@ -15,7 +15,7 @@ var _vault_did_dive: bool = false
 
 func _ready() -> void:
 	boss_display_name = "EL FUNDIDOR"
-	boss_scale = Vector2(1.48, 1.48)
+	boss_scale = Vector2(1.74, 1.74)
 	super._ready()
 
 	_lance_attack = AttackData.new()

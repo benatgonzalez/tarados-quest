@@ -26,7 +26,7 @@ var _dash_dir: float = -1.0
 
 func _ready() -> void:
 	boss_display_name = "VÍCTOR CHÁVARRI"
-	boss_scale = Vector2(1.58, 1.58)
+	boss_scale = Vector2(1.88, 1.88)
 	super._ready()
 
 	_saber_attack = AttackData.new()

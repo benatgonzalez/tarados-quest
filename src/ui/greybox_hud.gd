@@ -8,8 +8,10 @@ signal stage_timer_expired()
 const MAX_SLOTS: int = 4
 const BAR_WIDTH: float = 298.0
 const OC_BAR_WIDTH: float = 192.0
+const ENEMY_HUD_SCRIPT: GDScript = preload("res://src/ui/enemy_hud_strip.gd")
 
 var _slots: Array[Dictionary] = []
+var _enemy_hud_strip: EnemyHudStrip = null
 var _heroes: Array[Node] = [null, null, null, null]
 var _popup_timer: float = 0.0
 var _timer_active: bool = false
@@ -38,6 +40,7 @@ var _go_timer: float = 0.0
 func _ready() -> void:
 	add_to_group("stage_hud")
 	_build_player_slots()
+	_setup_enemy_hud_strip()
 	InputRouter.pad_assignments_changed.connect(_on_pad_assignments_changed)
 	_on_pad_assignments_changed(InputRouter.connected_pads)
 	_refresh_gold_label()
@@ -73,6 +76,20 @@ func _build_player_slots() -> void:
 		(slot_refs["tag"] as Label).text = "P%d" % (i + 1)
 		_slots.append(slot_refs)
 		_set_slot_unbound(i)
+
+
+func _setup_enemy_hud_strip() -> void:
+	var root_ctrl: Control = get_node_or_null("Root") as Control
+	if root_ctrl == null or ENEMY_HUD_SCRIPT == null:
+		return
+	_enemy_hud_strip = ENEMY_HUD_SCRIPT.new() as EnemyHudStrip
+	_enemy_hud_strip.name = "EnemyHudStrip"
+	root_ctrl.add_child(_enemy_hud_strip)
+
+
+func notify_enemy_engaged(enemy: Node, duration: float = 2.0) -> void:
+	if _enemy_hud_strip != null:
+		_enemy_hud_strip.notify_enemy_engaged(enemy, duration)
 
 
 func _set_slot_unbound(slot_index: int) -> void:

@@ -4,7 +4,49 @@ extends FighterBase
 ## Shared 2.5D base class for Stage 1 PixelLab-animated enemies with AttackSlotManager flanking, Time-Stop, callouts, and Relic drops.
 
 const RELIC_SCENE: PackedScene = preload("res://src/items/relic_pickup.tscn")
+const ENEMY_PALETTE_SHADER: Shader = preload("res://src/enemies/enemy_palette_swap.gdshader")
 const SPRITE_SCALE: Vector2 = Vector2(1.42, 1.42)
+
+const VARIANT_PROFILES: Dictionary = {
+	&"jabber_male": [
+		{"name": "KEPA", "tag": "BAKALA", "cloth_hue": 0.0, "sat": 1.0, "skin_hue": 0.0, "skin_val": 1.0},
+		{"name": "UNAI", "tag": "BAKALA", "cloth_hue": 0.34, "sat": 1.08, "skin_hue": -0.015, "skin_val": 0.90},
+		{"name": "MIKEL", "tag": "BAKALA", "cloth_hue": 0.68, "sat": 1.12, "skin_hue": 0.015, "skin_val": 1.06},
+	],
+	&"drunk_thrower": [
+		{"name": "PATXI", "tag": "BOTELLÓN", "cloth_hue": 0.0, "sat": 1.0, "skin_hue": 0.0, "skin_val": 1.0},
+		{"name": "GORKA", "tag": "BOTELLÓN", "cloth_hue": 0.28, "sat": 1.10, "skin_hue": -0.02, "skin_val": 0.88},
+		{"name": "JOSU", "tag": "BOTELLÓN", "cloth_hue": 0.62, "sat": 1.05, "skin_hue": 0.02, "skin_val": 1.05},
+	],
+	&"jabber_female": [
+		{"name": "NEREA", "tag": "BAKALA", "cloth_hue": 0.0, "sat": 1.0, "skin_hue": 0.0, "skin_val": 1.0},
+		{"name": "MAITANE", "tag": "BAKALA", "cloth_hue": 0.38, "sat": 1.15, "skin_hue": -0.018, "skin_val": 0.92},
+		{"name": "LEIRE", "tag": "BAKALA", "cloth_hue": 0.72, "sat": 1.10, "skin_hue": 0.012, "skin_val": 1.06},
+	],
+	&"knife_duelist": [
+		{"name": "IKER", "tag": "NAVAJERO", "cloth_hue": 0.0, "sat": 1.0, "skin_hue": 0.0, "skin_val": 1.0},
+		{"name": "JAVI", "tag": "NAVAJERO", "cloth_hue": 0.32, "sat": 1.12, "skin_hue": -0.02, "skin_val": 0.90},
+		{"name": "TXEMA", "tag": "NAVAJERO", "cloth_hue": 0.64, "sat": 1.08, "skin_hue": 0.015, "skin_val": 1.04},
+	],
+	&"local_police": [
+		{"name": "AGIRRE", "tag": "MUNIPA", "cloth_hue": 0.0, "sat": 1.0, "skin_hue": 0.0, "skin_val": 1.0},
+		{"name": "ETXEBARRIA", "tag": "MUNIPA", "cloth_hue": 0.44, "sat": 0.95, "skin_hue": -0.015, "skin_val": 0.90},
+		{"name": "URRUTIA", "tag": "MUNIPA", "cloth_hue": 0.76, "sat": 1.05, "skin_hue": 0.018, "skin_val": 1.06},
+	],
+}
+
+const FACE_PORTRAIT_SPECS: Dictionary = {
+	&"jabber_male": {"path": "res://assets/sprites/enemies/jabber_male/master_idle.png", "rect": Rect2(66, 38, 62, 62)},
+	&"drunk_thrower": {"path": "res://assets/sprites/enemies/drunk_thrower/master_idle.png", "rect": Rect2(71, 38, 62, 62)},
+	&"jabber_female": {"path": "res://assets/sprites/enemies/jabber_female/master_idle.png", "rect": Rect2(65, 34, 62, 62)},
+	&"knife_duelist": {"path": "res://assets/sprites/enemies/knife_duelist/master_idle.png", "rect": Rect2(78, 36, 62, 62)},
+	&"local_police": {"path": "res://assets/sprites/enemies/local_police/master_idle.png", "rect": Rect2(62, 24, 62, 62)},
+	&"el_forjador": {"path": "res://assets/sprites/bosses/el_forjador/master_idle.png", "rect": Rect2(61, 12, 64, 64)},
+	&"el_fundidor": {"path": "res://assets/sprites/bosses/el_fundidor/master_idle.png", "rect": Rect2(68, 18, 64, 64)},
+	&"victor_chavarri": {"path": "res://assets/sprites/bosses/victor_chavarri/master_idle.png", "rect": Rect2(34, 2, 64, 64)},
+}
+
+static var _cached_portraits: Dictionary = {}
 
 enum BaseState {
 	IDLE_OR_PACE,
@@ -20,11 +62,17 @@ enum BaseState {
 
 @export var enemy_id: StringName = &"enemy"
 @export var enemy_scale: Vector2 = Vector2(1.42, 1.42)
+@export var palette_variant: int = -1
 @export var drops_relic_on_ko: bool = false
 @export var uses_melee_slots: bool = true
 @export var melee_engage_dx: float = 92.0
 @export var melee_engage_dy: float = 34.0
 @export var base_move_speed: float = 220.0
+
+var display_name: String = "THUG"
+var subtype_label: String = "STREET"
+var _variant_params: Dictionary = {"cloth_hue": 0.0, "sat": 1.0, "skin_hue": 0.0, "skin_val": 1.0}
+var engagement_linger_timer: float = 0.0
 
 var state: BaseState = BaseState.APPROACH
 var _state_timer: float = 0.0
@@ -63,9 +111,72 @@ func _ready() -> void:
 		health.died.connect(_on_health_died)
 		_on_health_changed(health.current_hp, health.max_hp)
 
+	_setup_variant_palette()
+	_hide_overhead_hp_bar()
 	_setup_callout_label()
 	_load_anim_sheets()
 	_play_anim(&"idle", 9.0, true)
+
+
+func _hide_overhead_hp_bar() -> void:
+	if hp_bar_fill != null and hp_bar_fill.get_parent() is CanvasItem:
+		(hp_bar_fill.get_parent() as CanvasItem).visible = false
+
+
+func _setup_variant_palette() -> void:
+	var profiles: Array = VARIANT_PROFILES.get(enemy_id, []) as Array
+	if profiles.is_empty():
+		display_name = String(enemy_id).to_upper().replace("_", " ")
+		subtype_label = "BOSS" if is_in_group("bosses") else "ENEMY"
+		return
+	var idx: int = palette_variant if (palette_variant >= 0 and palette_variant < profiles.size()) else _rng.randi_range(0, profiles.size() - 1)
+	var p: Dictionary = profiles[idx] as Dictionary
+	display_name = String(p.get("name", "THUG"))
+	subtype_label = String(p.get("tag", "ENEMY"))
+	_variant_params = p
+	if sprite != null and ENEMY_PALETTE_SHADER != null:
+		var mat := ShaderMaterial.new()
+		mat.shader = ENEMY_PALETTE_SHADER
+		mat.set_shader_parameter("flash_amount", 0.0)
+		mat.set_shader_parameter("flash_color", Color.WHITE)
+		mat.set_shader_parameter("cloth_hue_shift", float(p.get("cloth_hue", 0.0)))
+		mat.set_shader_parameter("cloth_sat_mult", float(p.get("sat", 1.0)))
+		mat.set_shader_parameter("skin_warm_shift", float(p.get("skin_hue", 0.0)))
+		mat.set_shader_parameter("skin_val_mult", float(p.get("skin_val", 1.0)))
+		sprite.material = mat
+		_hit_flash_material = mat
+
+
+func get_hud_title() -> String:
+	if is_in_group("bosses"):
+		return String(get("boss_display_name")) if get("boss_display_name") != null else display_name
+	return "%s · %s" % [display_name, subtype_label]
+
+
+func get_hud_portrait_texture() -> Texture2D:
+	if _cached_portraits.has(enemy_id):
+		return _cached_portraits[enemy_id] as Texture2D
+	var spec: Dictionary = FACE_PORTRAIT_SPECS.get(enemy_id, {}) as Dictionary
+	if spec.is_empty():
+		return null
+	var sheet: Texture2D = load(String(spec["path"])) as Texture2D
+	if sheet == null:
+		return null
+	var atlas := AtlasTexture.new()
+	atlas.atlas = sheet
+	atlas.region = spec["rect"] as Rect2
+	_cached_portraits[enemy_id] = atlas
+	return atlas
+
+
+func get_hud_palette_params() -> Dictionary:
+	return _variant_params
+
+
+func mark_engaged(duration: float = 2.0) -> void:
+	engagement_linger_timer = maxf(engagement_linger_timer, duration)
+	if get_tree() != null:
+		get_tree().call_group("stage_hud", "notify_enemy_engaged", self, duration)
 
 
 func _load_anim_sheets() -> void:
@@ -183,6 +294,12 @@ func _tick_sprite_anim(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if state in [BaseState.WINDUP, BaseState.ATTACK, BaseState.SPECIAL]:
+		mark_engaged(2.0)
+	elif is_in_group("bosses") and not bool(get("is_descending_from_statue")) and health != null and not health.is_dead():
+		mark_engaged(2.0)
+	if engagement_linger_timer > 0.0:
+		engagement_linger_timer = maxf(0.0, engagement_linger_timer - delta)
 	if _callout_timer > 0.0 and _callout_label != null:
 		_callout_timer = maxf(0.0, _callout_timer - delta)
 		_callout_label.position.y -= 18.0 * delta
@@ -246,6 +363,8 @@ func _ai_approach_or_pace(delta: float) -> void:
 		var dx: float = dest.x - global_position.x
 		var dy: float = dest.y - global_position.y
 		set_facing(target_hero.global_position.x - global_position.x)
+		if absf(target_hero.global_position.x - global_position.x) <= 240.0 and absf(target_hero.global_position.y - global_position.y) <= 95.0:
+			mark_engaged(2.0)
 		if absf(target_hero.global_position.x - global_position.x) <= melee_engage_dx and absf(target_hero.global_position.y - global_position.y) <= melee_engage_dy:
 			_enter_windup()
 			return
@@ -272,6 +391,7 @@ func _ai_approach_or_pace(delta: float) -> void:
 
 
 func _enter_windup() -> void:
+	mark_engaged(2.0)
 	state = BaseState.WINDUP
 	_state_timer = 0.30
 	velocity = Vector2.ZERO
@@ -285,6 +405,7 @@ func _ai_windup(delta: float) -> void:
 
 
 func _enter_attack() -> void:
+	mark_engaged(2.0)
 	state = BaseState.ATTACK
 	_state_timer = 0.16
 
@@ -374,6 +495,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 	if health != null:
 		health.take_damage(data.damage)
 	trigger_hit_flash()
+	mark_engaged(2.0)
 
 	var dir_x: float = 1.0
 	if attacker_hitbox != null and attacker_hitbox.owner_fighter != null:
@@ -406,6 +528,7 @@ func _on_health_changed(current: int, maximum: int) -> void:
 
 func _on_health_died() -> void:
 	_release_my_slot()
+	mark_engaged(2.0)
 	if melee_hitbox != null:
 		melee_hitbox.deactivate()
 	if hurtbox != null:

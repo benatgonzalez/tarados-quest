@@ -104,6 +104,7 @@ func _step_pedestal_descent(delta: float) -> void:
 			show_callout(_descent_callout, _descent_callout_color, 1.4)
 		_play_anim(&"idle", 9.0, true)
 		state = BaseState.APPROACH
+		mark_engaged(2.0)
 		boss_landed_on_arena.emit(self)
 
 
@@ -130,6 +131,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 		if health != null:
 			health.take_damage(data.damage)
 		trigger_hit_flash()
+		mark_engaged(2.0)
 		return
 	var filtered: AttackData = data
 	if data != null and data.attack_name in [&"espresso_dash_thrust", &"shoulder_check_cleave", &"slide_tackle_slash", &"smoke_step_palm"]:
