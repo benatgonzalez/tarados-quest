@@ -1,7 +1,9 @@
 class_name GreyboxHUD
 extends CanvasLayer
 
-## 1920x1080 Capcom CPS-1 style 4-player arcade HUD with 128x128 portrait frames, HP, Mana, Armor Lv.0-3, and Overcharge.
+## 1920x1080 Capcom CPS-1 style 4-player arcade HUD with portraits, HP, Mana, Armor Lv.0-3, Overcharge, Timer, Gold, and GO! arrow.
+
+signal stage_timer_expired()
 
 const MAX_SLOTS: int = 4
 const BAR_WIDTH: float = 298.0
@@ -10,17 +12,35 @@ const OC_BAR_WIDTH: float = 192.0
 var _slots: Array[Dictionary] = []
 var _heroes: Array[Node] = [null, null, null, null]
 var _popup_timer: float = 0.0
+var _timer_active: bool = false
+var _timer_expired_emitted: bool = false
+var _time_remaining: float = 180.0
+var _gold_total: int = 0
+var _banner_timer: float = 0.0
+var _go_timer: float = 0.0
 
 @onready var player_bar: HBoxContainer = $Root/PlayerBar
 @onready var template_slot: ColorRect = $Root/PlayerBar/P1Slot
 @onready var pads_label: Label = $Root/LegendBar/PadsLabel
+@onready var legend_label: Label = $Root/LegendBar/LegendLabel
 @onready var status_label: Label = $Root/StatusLabel
+@onready var stage_top_panel: ColorRect = $Root/StageTopPanel
+@onready var zone_label: Label = $Root/StageTopPanel/ZoneLabel
+@onready var timer_label: Label = $Root/StageTopPanel/TimerLabel
+@onready var gold_label: Label = $Root/StageTopPanel/GoldLabel
+@onready var stage_banner: ColorRect = $Root/StageBanner
+@onready var banner_label: Label = $Root/StageBanner/BannerLabel
+@onready var go_arrow_panel: ColorRect = $Root/GoArrowPanel
+@onready var go_label: Label = $Root/GoArrowPanel/GoLabel
+@onready var go_chime_player: AudioStreamPlayer = $GoChimePlayer
 
 
 func _ready() -> void:
+	add_to_group("stage_hud")
 	_build_player_slots()
 	InputRouter.pad_assignments_changed.connect(_on_pad_assignments_changed)
 	_on_pad_assignments_changed(InputRouter.connected_pads)
+	_refresh_gold_label()
 
 
 func _build_player_slots() -> void:
@@ -134,11 +154,113 @@ func bind_hero(hero: Node, slot_index: int = 0) -> void:
 	_on_armor_level_changed(int(lvl_val) if lvl_val != null else 0, float(oc_val) if oc_val != null else 0.0, idx)
 
 
+func start_stage_timer(seconds: float = 180.0) -> void:
+	_time_remaining = maxf(0.0, seconds)
+	_timer_active = true
+	_timer_expired_emitted = false
+	if stage_top_panel != null:
+		stage_top_panel.visible = true
+	_refresh_timer_label()
+
+
+func stop_stage_timer() -> void:
+	_timer_active = false
+
+
+func get_time_remaining() -> float:
+	return _time_remaining
+
+
+func add_gold(amount: int) -> void:
+	if amount <= 0:
+		return
+	_gold_total += amount
+	_refresh_gold_label()
+
+
+func get_gold() -> int:
+	return _gold_total
+
+
+func set_zone_title(title: String) -> void:
+	if zone_label != null:
+		zone_label.text = title.to_upper()
+
+
+func set_legend_text(text: String) -> void:
+	if legend_label != null:
+		legend_label.text = text
+
+
+func show_stage_banner(text: String, duration: float = 2.6, color: Color = Color(1.0, 0.88, 0.25, 1.0)) -> void:
+	if stage_banner == null or banner_label == null:
+		return
+	banner_label.text = text
+	banner_label.modulate = color
+	stage_banner.visible = true
+	_banner_timer = maxf(0.2, duration)
+
+
+func show_go_arrow() -> void:
+	if go_arrow_panel != null:
+		go_arrow_panel.visible = true
+	_go_timer = 3.2
+	if go_chime_player != null:
+		go_chime_player.play()
+
+
+func _refresh_gold_label() -> void:
+	if gold_label != null:
+		gold_label.text = "GOLD %05d" % _gold_total
+		gold_label.modulate = Color(1.0, 0.88, 0.28, 1.0)
+
+
+func _refresh_timer_label() -> void:
+	if timer_label == null:
+		return
+	if _time_remaining <= 0.0:
+		timer_label.text = "LAST CALL!"
+		var pulse: bool = int(Time.get_ticks_msec() / 160) % 2 == 0
+		timer_label.modulate = Color(1.0, 0.28, 0.22, 1.0) if pulse else Color(1.0, 0.82, 0.24, 1.0)
+	else:
+		var secs: int = ceili(_time_remaining)
+		timer_label.text = "TIME %03d" % secs
+		if secs <= 30:
+			var warn_pulse: bool = int(Time.get_ticks_msec() / 200) % 2 == 0
+			timer_label.modulate = Color(1.0, 0.3, 0.22, 1.0) if warn_pulse else Color(1.0, 0.85, 0.25, 1.0)
+		else:
+			timer_label.modulate = Color(1.0, 0.88, 0.26, 1.0)
+
+
 func _process(delta: float) -> void:
 	if _popup_timer > 0.0:
 		_popup_timer = maxf(0.0, _popup_timer - delta)
 		if _popup_timer <= 0.0 and status_label != null:
 			status_label.text = ""
+
+	if _banner_timer > 0.0:
+		_banner_timer = maxf(0.0, _banner_timer - delta)
+		if _banner_timer <= 0.0 and stage_banner != null:
+			stage_banner.visible = false
+
+	if _go_timer > 0.0:
+		_go_timer = maxf(0.0, _go_timer - delta)
+		if go_arrow_panel != null:
+			var flash_on: bool = int(_go_timer * 10.0) % 2 == 0
+			go_arrow_panel.visible = _go_timer > 0.0 and flash_on
+			if go_label != null:
+				go_label.modulate = Color(1.0, 0.92, 0.25, 1.0)
+			if _go_timer <= 0.0:
+				go_arrow_panel.visible = false
+
+	if _timer_active:
+		if _time_remaining > 0.0:
+			_time_remaining = maxf(0.0, _time_remaining - delta)
+			if _time_remaining <= 0.0 and not _timer_expired_emitted:
+				_timer_expired_emitted = true
+				stage_timer_expired.emit()
+		_refresh_timer_label()
+
 	for i in range(mini(_heroes.size(), _slots.size())):
 		var hero: Node = _heroes[i]
 		if hero == null or not is_instance_valid(hero):

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Tarados Quest"
-run/main_scene="res://src/stages/greybox_stage.tscn"
+run/main_scene="res://src/stages/stage_1/stage_1.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 run/max_fps=60
 

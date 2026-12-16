@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://src/ui/greybox_hud.gd" id="1_hud"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/go_chime.wav" id="2_chime"]
 
 [node name="GreyboxHUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -167,13 +168,110 @@ offset_bottom = 142.0
 theme_override_font_sizes/font_size = 15
 text = "OC 22.0s"
 
+[node name="StageTopPanel" type="ColorRect" parent="Root"]
+visible = false
+layout_mode = 0
+offset_left = 610.0
+offset_top = 164.0
+offset_right = 1310.0
+offset_bottom = 212.0
+color = Color(0.06, 0.07, 0.12, 0.9)
+
+[node name="BorderTop" type="ColorRect" parent="Root/StageTopPanel"]
+layout_mode = 0
+offset_right = 700.0
+offset_bottom = 3.0
+color = Color(0.86, 0.68, 0.24, 1)
+
+[node name="BorderBottom" type="ColorRect" parent="Root/StageTopPanel"]
+layout_mode = 0
+offset_top = 45.0
+offset_right = 700.0
+offset_bottom = 48.0
+color = Color(0.86, 0.68, 0.24, 1)
+
+[node name="ZoneLabel" type="Label" parent="Root/StageTopPanel"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 10.0
+offset_right = 278.0
+offset_bottom = 38.0
+theme_override_font_sizes/font_size = 19
+text = "MONOLITH CORNER"
+
+[node name="TimerLabel" type="Label" parent="Root/StageTopPanel"]
+layout_mode = 0
+offset_left = 282.0
+offset_top = 6.0
+offset_right = 434.0
+offset_bottom = 42.0
+theme_override_font_sizes/font_size = 28
+text = "TIME 180"
+horizontal_alignment = 1
+
+[node name="GoldLabel" type="Label" parent="Root/StageTopPanel"]
+layout_mode = 0
+offset_left = 442.0
+offset_top = 10.0
+offset_right = 686.0
+offset_bottom = 38.0
+theme_override_font_sizes/font_size = 20
+text = "GOLD 00000"
+horizontal_alignment = 2
+
 [node name="StatusLabel" type="Label" parent="Root"]
 layout_mode = 0
 offset_left = 480.0
-offset_top = 174.0
+offset_top = 222.0
 offset_right = 1440.0
-offset_bottom = 224.0
+offset_bottom = 272.0
 theme_override_font_sizes/font_size = 30
+horizontal_alignment = 1
+
+[node name="StageBanner" type="ColorRect" parent="Root"]
+visible = false
+layout_mode = 0
+offset_left = 420.0
+offset_top = 282.0
+offset_right = 1500.0
+offset_bottom = 350.0
+color = Color(0.05, 0.05, 0.09, 0.9)
+
+[node name="BannerLabel" type="Label" parent="Root/StageBanner"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 10.0
+offset_right = 1064.0
+offset_bottom = 58.0
+theme_override_font_sizes/font_size = 34
+text = "STAGE 1: TIMED TAVERN STREET"
+horizontal_alignment = 1
+
+[node name="GoArrowPanel" type="ColorRect" parent="Root"]
+visible = false
+layout_mode = 0
+offset_left = 1628.0
+offset_top = 440.0
+offset_right = 1888.0
+offset_bottom = 556.0
+color = Color(0.86, 0.16, 0.14, 0.94)
+
+[node name="GoInner" type="ColorRect" parent="Root/GoArrowPanel"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 254.0
+offset_bottom = 110.0
+color = Color(0.1, 0.06, 0.08, 0.94)
+
+[node name="GoLabel" type="Label" parent="Root/GoArrowPanel"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 20.0
+offset_right = 250.0
+offset_bottom = 96.0
+theme_override_font_sizes/font_size = 52
+text = "GO! →"
 horizontal_alignment = 1
 
 [node name="LegendBar" type="ColorRect" parent="Root"]
@@ -203,3 +301,7 @@ offset_bottom = 36.0
 theme_override_font_sizes/font_size = 20
 text = "Pads: 0"
 horizontal_alignment = 2
+
+[node name="GoChimePlayer" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_chime")
+volume_db = -4.0

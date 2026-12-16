@@ -1,0 +1,41 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/objects/breakable_prop.gd" id="1_prop"]
+[ext_resource type="Texture2D" path="res://assets/sprites/objects/tavern_table_intact.png" id="2_intact"]
+[ext_resource type="Texture2D" path="res://assets/sprites/objects/tavern_table_shattered.png" id="3_shattered"]
+[ext_resource type="Script" path="res://src/core/health_component.gd" id="4_hp"]
+[ext_resource type="Script" path="res://src/core/hurtbox.gd" id="5_hurt"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_table"]
+size = Vector2(180, 64)
+
+[node name="TavernTable" type="Node2D"]
+script = ExtResource("1_prop")
+prop_name = "Tavern Table"
+intact_texture = ExtResource("2_intact")
+shattered_texture = ExtResource("3_shattered")
+sprite_scale = Vector2(2.5, 2.5)
+
+[node name="GroundShadow" type="Polygon2D" parent="."]
+color = Color(0.07, 0.055, 0.11, 0.45)
+polygon = PackedVector2Array(-92, -14, 92, -14, 104, 0, 92, 14, -92, 14, -104, 0)
+
+[node name="VisualPivot" type="Node2D" parent="."]
+
+[node name="Sprite2D" type="Sprite2D" parent="VisualPivot"]
+texture_filter = 1
+centered = false
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("4_hp")
+max_hp = 30
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 128
+collision_mask = 0
+script = ExtResource("5_hurt")
+team = &"prop"
+body_height = 152.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("RectangleShape2D_table")

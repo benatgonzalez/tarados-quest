@@ -12,6 +12,8 @@ const POP_GRAVITY: float = 2080.0
 
 var z_height: float = 0.0
 var z_velocity: float = 0.0
+var _ground_vel: Vector2 = Vector2.ZERO
+var _bounces_remaining: int = 0
 var _age: float = 0.0
 var _collected: bool = false
 
@@ -25,9 +27,11 @@ func _ready() -> void:
 	_apply_item_visuals()
 
 
-func pop_up(initial_z_vel: float = 540.0) -> void:
+func pop_up(initial_z_vel: float = 540.0, horizontal_vel: Vector2 = Vector2.ZERO) -> void:
 	z_velocity = initial_z_vel
 	z_height = 8.0
+	_ground_vel = horizontal_vel
+	_bounces_remaining = 2
 
 
 func _apply_item_visuals() -> void:
@@ -40,9 +44,11 @@ func _apply_item_visuals() -> void:
 			icon_sprite = Sprite2D.new()
 			icon_sprite.name = "IconSprite"
 			icon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			icon_sprite.position = Vector2(0.0, -40.0)
-			icon_sprite.scale = Vector2(4.0, 4.0)
+			icon_sprite.position = Vector2(0.0, -38.0)
 			visual_pivot.add_child(icon_sprite)
+		var tex_w: float = maxf(16.0, float(item_data.icon.get_width()))
+		var target_scale: float = clampf(72.0 / tex_w, 1.5, 4.5)
+		icon_sprite.scale = Vector2(target_scale, target_scale)
 		icon_sprite.texture = item_data.icon
 	elif item_data.id == &"lays":
 		bag_rect.color = Color(0.98, 0.85, 0.15, 1.0)
@@ -61,11 +67,21 @@ func _physics_process(delta: float) -> void:
 
 	_age += delta
 	if z_height > 0.0 or z_velocity > 0.0:
+		if _ground_vel != Vector2.ZERO:
+			position += _ground_vel * delta
+			position.y = clampf(position.y, 608.0, 996.0)
 		z_height += z_velocity * delta
 		z_velocity -= POP_GRAVITY * delta
 		if z_height <= 0.0:
-			z_height = 0.0
-			z_velocity = 0.0
+			if _bounces_remaining > 0 and absf(z_velocity) > 160.0:
+				z_height = 1.0
+				z_velocity = absf(z_velocity) * 0.42
+				_ground_vel *= 0.55
+				_bounces_remaining -= 1
+			else:
+				z_height = 0.0
+				z_velocity = 0.0
+				_ground_vel = Vector2.ZERO
 
 	if visual_pivot != null:
 		var bob_offset: float = roundf(sin(_age * 5.0) * 8.0) if z_height <= 0.0 else 0.0
@@ -93,6 +109,14 @@ func try_collect_by(body: Node2D) -> bool:
 		return false
 	if hero.z_height > 96.0:
 		return false
+	if item_data.gold_value > 0 or item_data.xp_value > 0:
+		_collected = true
+		if get_tree() != null:
+			get_tree().call_group("stage_hud", "add_gold", item_data.gold_value)
+		if hero.has_signal("status_popup"):
+			hero.emit_signal("status_popup", "+%d GOLD" % item_data.gold_value, Color(1.0, 0.88, 0.22))
+		queue_free()
+		return true
 	if hero.call("collect_item", item_data):
 		_collected = true
 		queue_free()

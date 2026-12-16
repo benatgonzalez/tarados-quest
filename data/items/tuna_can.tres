@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/core/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://assets/sprites/items/tuna_can_icon.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"tuna_can"
+display_name = "Tuna Can"
+icon = ExtResource("2_icon")
+hp_restore_pct = 0.45
+mana_restore_pct = 0.0
+favorite_heroes = Array[StringName]([])
+bonus_hp_pct = 0.0
+bonus_mana_pct = 0.0
+gold_value = 0
+xp_value = 0

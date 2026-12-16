@@ -1,0 +1,301 @@
+class_name Stage1
+extends Node2D
+
+## Stage 1: Timed Tavern Street (9,600 px / 5 screens: Monolith -> Rancheria -> Pintxo Alley -> Bridge Promenade -> Ironworker Boss Arena).
+
+const STAGE_WIDTH: float = 9600.0
+const WALKBOX_MIN_Y: float = 600.0
+const WALKBOX_MAX_Y: float = 1008.0
+const WALKBOX_PAD_X: float = 64.0
+const STAGE_TIMER_SECONDS: float = 180.0
+
+const GRUNT_SCENE: PackedScene = preload("res://src/enemies/greybox_grunt.tscn")
+const PICKUP_SCENE: PackedScene = preload("res://src/items/item_pickup.tscn")
+const COFFEE_ITEM: ItemData = preload("res://data/items/coffee.tres")
+const HERBAL_TEA_ITEM: ItemData = preload("res://data/items/herbal_tea.tres")
+const KALIMOTXO_ITEM: ItemData = preload("res://data/items/kalimotxo.tres")
+const NUBES_ITEM: ItemData = preload("res://data/items/nubes.tres")
+const HERO_SCENES: Array[PackedScene] = [
+	preload("res://src/heroes/nat/nat.tscn"),
+	preload("res://src/heroes/jj/jj.tscn"),
+	preload("res://src/heroes/ari/ari.tscn"),
+	preload("res://src/heroes/osko/osko.tscn"),
+]
+
+var _active_hero_idx: int = 0
+var hero: FighterBase = null
+var _cam_min_x: float = 0.0
+var _cam_max_x: float = STAGE_WIDTH
+var _active_zone: EncounterZone = null
+var _cam_tween: Tween = null
+var _stage_cleared: bool = false
+var _last_district: String = ""
+
+@onready var camera: Camera2D = $Camera2D
+@onready var actors: Node2D = $Actors
+@onready var encounter_zones: Node2D = $EncounterZones
+@onready var hud: GreyboxHUD = $GreyboxHUD
+@onready var boss_awaken_sfx: AudioStreamPlayer = $BossAwakenSfx
+@onready var boss_flash_rect: ColorRect = $BossFlashLayer/FlashRect
+
+
+func _ready() -> void:
+	if camera != null:
+		HitstopManager.register_camera(camera)
+		camera.limit_left = 0
+		camera.limit_right = int(STAGE_WIDTH)
+
+	hero = actors.get_node_or_null("NatHero") as FighterBase
+	if hero != null:
+		_active_hero_idx = 0
+		_sync_hero_walkbox(hero)
+
+	if encounter_zones != null:
+		for child: Node in encounter_zones.get_children():
+			if child is EncounterZone:
+				var zone: EncounterZone = child as EncounterZone
+				zone.actors_container = actors
+				zone.zone_locked.connect(_on_zone_locked)
+				zone.zone_cleared.connect(_on_zone_cleared)
+				zone.boss_awakened.connect(_on_boss_awakened)
+
+	if hud != null:
+		if hero != null:
+			hud.bind_hero(hero)
+		hud.set_legend_text(
+			"WASD:Move  J/Z:Atk  K/X:Jump  L/C:Power  F1:Armor  F2:MP100%  F3:MP0%  F4:Spawn  F5/Tab:Hero  F6:SkipZone"
+		)
+		hud.start_stage_timer(STAGE_TIMER_SECONDS)
+		hud.stage_timer_expired.connect(_on_stage_timer_expired)
+		hud.show_stage_banner("STAGE 1: TIMED TAVERN STREET", 2.8)
+		_update_district_label()
+
+
+func _process(_delta: float) -> void:
+	if hero == null or not is_instance_valid(hero):
+		return
+	_sync_hero_walkbox(hero)
+	if camera != null:
+		camera.position.x = clampf(hero.position.x, _cam_min_x + 960.0, _cam_max_x - 960.0)
+		camera.position.y = 540.0
+	_update_district_label()
+
+
+func _sync_hero_walkbox(target_hero: FighterBase) -> void:
+	if target_hero == null:
+		return
+	target_hero.walkbox_min_x = _cam_min_x + WALKBOX_PAD_X
+	target_hero.walkbox_max_x = _cam_max_x - WALKBOX_PAD_X
+	target_hero.walkbox_min_y = WALKBOX_MIN_Y
+	target_hero.walkbox_max_y = WALKBOX_MAX_Y
+
+
+func _update_district_label() -> void:
+	if hud == null or hero == null:
+		return
+	var x: float = hero.position.x
+	var district: String = "MONOLITH CORNER"
+	if x >= 7680.0:
+		district = "PLAZA DEL SOLAR"
+	elif x >= 5760.0:
+		district = "HANGING BRIDGE"
+	elif x >= 3840.0:
+		district = "PINTXO ALLEY"
+	elif x >= 1920.0:
+		district = "PLAZA RANCHERIA"
+	if district != _last_district:
+		_last_district = district
+		hud.set_zone_title(district)
+
+
+func _tween_camera_limits(new_min_x: float, new_max_x: float) -> void:
+	_cam_min_x = new_min_x
+	_cam_max_x = new_max_x
+	if camera == null:
+		return
+	if _cam_tween != null and _cam_tween.is_valid():
+		_cam_tween.kill()
+	_cam_tween = create_tween().set_parallel(true)
+	_cam_tween.tween_property(camera, "limit_left", int(new_min_x), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_cam_tween.tween_property(camera, "limit_right", int(new_max_x), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _on_zone_locked(zone: EncounterZone) -> void:
+	_active_zone = zone
+	_tween_camera_limits(zone.lock_min_x, zone.lock_max_x)
+	if hero != null:
+		_sync_hero_walkbox(hero)
+	if hud != null:
+		hud.set_zone_title(zone.zone_title)
+
+
+func _on_zone_cleared(zone: EncounterZone) -> void:
+	if _active_zone == zone:
+		_active_zone = null
+	_tween_camera_limits(0.0, STAGE_WIDTH)
+	if hero != null:
+		_sync_hero_walkbox(hero)
+	if hud == null:
+		return
+	if zone.is_boss_zone:
+		_stage_cleared = true
+		hud.stop_stage_timer()
+		var time_bonus: int = int(ceilf(hud.get_time_remaining())) * 50
+		hud.add_gold(time_bonus)
+		hud.show_stage_banner("STAGE 1 CLEAR! LAST CALL BONUS +%d GOLD" % time_bonus, 6.0, Color(1.0, 0.92, 0.28, 1.0))
+	else:
+		hud.show_go_arrow()
+
+
+func _on_boss_awakened(_zone: EncounterZone) -> void:
+	HitstopManager.add_shake(0.6)
+	if boss_awaken_sfx != null:
+		boss_awaken_sfx.play()
+	if boss_flash_rect != null:
+		boss_flash_rect.color = Color(1.0, 0.78, 0.32, 0.55)
+		var flash_tw: Tween = create_tween()
+		flash_tw.tween_property(boss_flash_rect, "color:a", 0.0, 0.45)
+	if hud != null:
+		hud.show_stage_banner("LOS FERRONES AWAKEN!", 3.0, Color(1.0, 0.74, 0.28, 1.0))
+
+
+func _on_stage_timer_expired() -> void:
+	if _stage_cleared:
+		return
+	if hud != null:
+		hud.show_stage_banner("HURRY UP! LAST CALL!", 3.2, Color(1.0, 0.32, 0.24, 1.0))
+	if encounter_zones != null:
+		for child: Node in encounter_zones.get_children():
+			if child is EncounterZone:
+				(child as EncounterZone).set_hurry_up(true)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey):
+		return
+	var key_ev: InputEventKey = event as InputEventKey
+	if not key_ev.pressed or key_ev.echo:
+		return
+
+	if key_ev.physical_keycode == KEY_F1:
+		_cycle_armor_level()
+	elif key_ev.physical_keycode == KEY_F2:
+		_set_full_mana()
+	elif key_ev.physical_keycode == KEY_F3:
+		_set_zero_mana()
+	elif key_ev.physical_keycode == KEY_F4:
+		_spawn_grunt_and_craving()
+	elif key_ev.physical_keycode == KEY_F5 or key_ev.physical_keycode == KEY_TAB:
+		_switch_active_hero()
+	elif key_ev.physical_keycode == KEY_F6:
+		_skip_active_zone()
+
+
+func _switch_active_hero() -> void:
+	if actors == null or HERO_SCENES.is_empty():
+		return
+	var spawn_pos: Vector2 = hero.position if hero != null else Vector2(360.0, 804.0)
+	var old_facing: int = hero.facing if hero != null else 1
+	if hero != null and is_instance_valid(hero):
+		hero.queue_free()
+
+	_active_hero_idx = (_active_hero_idx + 1) % HERO_SCENES.size()
+	var next_hero: FighterBase = HERO_SCENES[_active_hero_idx].instantiate() as FighterBase
+	if next_hero == null:
+		return
+	next_hero.position = spawn_pos
+	next_hero.set("play_intro_on_ready", false)
+	actors.add_child(next_hero)
+	next_hero.set_facing(float(old_facing))
+	_sync_hero_walkbox(next_hero)
+	hero = next_hero
+	if hud != null:
+		hud.bind_hero(hero)
+	if hero.has_signal("status_popup"):
+		var label_name: String = String(hero.get("hero_id")).to_upper()
+		hero.emit_signal("status_popup", "SWITCHED -> %s (TAB/F5)" % label_name, Color(0.95, 0.9, 0.4))
+
+
+func _skip_active_zone() -> void:
+	if _active_zone != null and is_instance_valid(_active_zone):
+		_active_zone.force_clear()
+		if hero != null and hero.has_signal("status_popup"):
+			hero.emit_signal("status_popup", "ZONE UNLOCKED (F6)", Color(0.55, 0.95, 1.0))
+		return
+	if hero != null:
+		hero.position.x = clampf(hero.position.x + 960.0, _cam_min_x + WALKBOX_PAD_X, _cam_max_x - WALKBOX_PAD_X)
+		if hero.has_signal("status_popup"):
+			hero.emit_signal("status_popup", "WARP +960px (F6)", Color(0.55, 0.95, 1.0))
+
+
+func _cycle_armor_level() -> void:
+	if hero == null or not hero.has_method("apply_armor_level"):
+		return
+	var cur_lvl: int = int(hero.get("armor_level"))
+	var next_lvl: int = (cur_lvl + 1) % 4
+	if next_lvl == 3:
+		hero.set("overcharge_timer", float(hero.get("overcharge_duration")))
+		hero.call("apply_armor_level", 3)
+		if hero.has_signal("status_popup"):
+			hero.emit_signal("status_popup", "LV.3 OVERCHARGE (DEBUG)", Color(1.0, 0.92, 0.25))
+	else:
+		hero.set("overcharge_timer", 0.0)
+		hero.call("apply_armor_level", next_lvl)
+		if hero.has_signal("status_popup"):
+			hero.emit_signal("status_popup", "ARMOR LV.%d (DEBUG)" % next_lvl, Color(1.0, 0.85, 0.35))
+
+
+func _set_full_mana() -> void:
+	if hero == null:
+		return
+	var hero_mana: ManaComponent = hero.get("mana") as ManaComponent
+	if hero_mana != null:
+		hero_mana.add_mana_percent(1.0)
+		if hero.has_signal("status_popup"):
+			hero.emit_signal("status_popup", "MP 100% (DEBUG)", Color(0.45, 0.85, 1.0))
+
+
+func _set_zero_mana() -> void:
+	if hero == null:
+		return
+	var hero_mana: ManaComponent = hero.get("mana") as ManaComponent
+	if hero_mana != null:
+		hero_mana.reset()
+		if hero.has_signal("status_popup"):
+			hero.emit_signal("status_popup", "MP 0% (DEBUG)", Color(0.95, 0.78, 0.45))
+
+
+func _spawn_grunt_and_craving() -> void:
+	if actors == null or hero == null:
+		return
+	var min_x: float = _cam_min_x + 96.0
+	var max_x: float = _cam_max_x - 96.0
+	var grunt: GreyboxGrunt = GRUNT_SCENE.instantiate() as GreyboxGrunt
+	if grunt != null:
+		var grunt_dx: float = 288.0 if hero.position.x < (_cam_max_x - 360.0) else -288.0
+		grunt.position = Vector2(clampf(hero.position.x + grunt_dx, min_x, max_x), hero.position.y)
+		actors.add_child(grunt)
+		grunt.walkbox_min_x = min_x
+		grunt.walkbox_max_x = max_x
+		grunt.walkbox_min_y = WALKBOX_MIN_Y
+		grunt.walkbox_max_y = WALKBOX_MAX_Y
+
+	var cur_id: StringName = StringName(hero.get("hero_id"))
+	var item_res: ItemData = COFFEE_ITEM
+	if cur_id == &"osko":
+		item_res = NUBES_ITEM
+	elif cur_id == &"ari":
+		item_res = KALIMOTXO_ITEM
+	elif cur_id == &"jj":
+		item_res = HERBAL_TEA_ITEM
+	var pickup: ItemPickup = PICKUP_SCENE.instantiate() as ItemPickup
+	if pickup != null:
+		pickup.item_data = item_res
+		pickup.enable_despawn = false
+		var item_dx: float = 126.0 if hero.position.x < (_cam_max_x - 200.0) else -126.0
+		pickup.position = Vector2(clampf(hero.position.x + item_dx, min_x, max_x), hero.position.y)
+		actors.add_child(pickup)
+
+	if hero.has_signal("status_popup"):
+		var craving_name: String = item_res.display_name.to_upper()
+		hero.emit_signal("status_popup", "SPAWNED GRUNT + %s" % craving_name, Color(0.6, 1.0, 0.6))

@@ -1,0 +1,289 @@
+[gd_scene load_steps=34 format=3]
+
+[ext_resource type="Script" path="res://src/stages/stage_1/stage_1.gd" id="1_stage"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/sky_01.png" id="2_sky1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/sky_02.png" id="3_sky2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/mid_03.png" id="4_mid3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/mid_01.png" id="5_mid1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/mid_02.png" id="6_mid2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/street_s1_monolith.png" id="7_s1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/street_s2_rancheria.png" id="8_s2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/street_01.png" id="9_s3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/street_03.png" id="10_s4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/street_02.png" id="11_s5"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/fg_01.png" id="12_fg1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/fg_02_clean.png" id="13_fg2"]
+[ext_resource type="PackedScene" path="res://src/heroes/nat/nat.tscn" id="14_nat"]
+[ext_resource type="PackedScene" path="res://src/objects/wooden_barrel.tscn" id="15_barrel"]
+[ext_resource type="PackedScene" path="res://src/objects/pintxo_crate.tscn" id="16_crate"]
+[ext_resource type="PackedScene" path="res://src/objects/tavern_table.tscn" id="17_table"]
+[ext_resource type="Script" path="res://src/core/encounter_zone.gd" id="18_zone"]
+[ext_resource type="PackedScene" path="res://src/ui/greybox_hud.tscn" id="19_hud"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/statue_awaken.wav" id="20_awaken"]
+[ext_resource type="Resource" path="res://data/items/lays.tres" id="21_lays"]
+[ext_resource type="Resource" path="res://data/items/doritos.tres" id="22_doritos"]
+[ext_resource type="Resource" path="res://data/items/nubes.tres" id="23_nubes"]
+[ext_resource type="Resource" path="res://data/items/tuna_can.tres" id="24_tuna"]
+[ext_resource type="Resource" path="res://data/items/herbal_tea.tres" id="25_tea"]
+[ext_resource type="Resource" path="res://data/items/coke.tres" id="26_coke"]
+[ext_resource type="Resource" path="res://data/items/coffee.tres" id="27_coffee"]
+[ext_resource type="Resource" path="res://data/items/kalimotxo.tres" id="28_kali"]
+[ext_resource type="Resource" path="res://data/items/cocktail.tres" id="29_cocktail"]
+[ext_resource type="Resource" path="res://data/items/chuleton.tres" id="30_chuleton"]
+[ext_resource type="Resource" path="res://data/items/mana_orb.tres" id="31_mana"]
+[ext_resource type="Resource" path="res://data/items/gold_pouch.tres" id="32_gold"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_zone"]
+size = Vector2(96, 408)
+
+[node name="Stage1" type="Node2D"]
+script = ExtResource("1_stage")
+
+[node name="ParallaxBackground" type="ParallaxBackground" parent="."]
+layer = -10
+
+[node name="FarSkyLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.2, 0)
+motion_mirroring = Vector2(3840, 0)
+
+[node name="Sky1" type="Sprite2D" parent="ParallaxBackground/FarSkyLayer"]
+texture_filter = 1
+scale = Vector2(7.5, 7.5)
+texture = ExtResource("2_sky1")
+centered = false
+
+[node name="Sky2" type="Sprite2D" parent="ParallaxBackground/FarSkyLayer"]
+texture_filter = 1
+position = Vector2(1920, 0)
+scale = Vector2(7.5, 7.5)
+texture = ExtResource("3_sky2")
+centered = false
+
+[node name="MidgroundLayer" type="ParallaxLayer" parent="ParallaxBackground"]
+motion_scale = Vector2(0.5, 0)
+
+[node name="Mid1" type="Sprite2D" parent="ParallaxBackground/MidgroundLayer"]
+texture_filter = 1
+position = Vector2(0, -36)
+scale = Vector2(3, 3)
+texture = ExtResource("4_mid3")
+centered = false
+
+[node name="Mid2" type="Sprite2D" parent="ParallaxBackground/MidgroundLayer"]
+texture_filter = 1
+position = Vector2(1920, -36)
+scale = Vector2(3, 3)
+texture = ExtResource("5_mid1")
+centered = false
+
+[node name="Mid3" type="Sprite2D" parent="ParallaxBackground/MidgroundLayer"]
+texture_filter = 1
+position = Vector2(3840, -36)
+scale = Vector2(3, 3)
+texture = ExtResource("6_mid2")
+centered = false
+
+[node name="Mid4" type="Sprite2D" parent="ParallaxBackground/MidgroundLayer"]
+texture_filter = 1
+position = Vector2(5760, -36)
+scale = Vector2(3, 3)
+texture = ExtResource("6_mid2")
+centered = false
+
+[node name="StreetLayer" type="Node2D" parent="."]
+
+[node name="Screen1_Monolith" type="Sprite2D" parent="StreetLayer"]
+texture_filter = 1
+scale = Vector2(3, 3)
+texture = ExtResource("7_s1")
+centered = false
+
+[node name="Screen2_Rancheria" type="Sprite2D" parent="StreetLayer"]
+texture_filter = 1
+position = Vector2(1920, 0)
+scale = Vector2(3, 3)
+texture = ExtResource("8_s2")
+centered = false
+
+[node name="Screen3_PintxoAlley" type="Sprite2D" parent="StreetLayer"]
+texture_filter = 1
+position = Vector2(3840, 0)
+scale = Vector2(3, 3)
+texture = ExtResource("9_s3")
+centered = false
+
+[node name="Screen4_BridgePromenade" type="Sprite2D" parent="StreetLayer"]
+texture_filter = 1
+position = Vector2(5760, 0)
+scale = Vector2(3, 3)
+texture = ExtResource("10_s4")
+centered = false
+
+[node name="Screen5_IronworkerBoss" type="Sprite2D" parent="StreetLayer"]
+texture_filter = 1
+position = Vector2(7680, 0)
+scale = Vector2(3, 3)
+texture = ExtResource("11_s5")
+centered = false
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(960, 540)
+limit_left = 0
+limit_top = 0
+limit_right = 9600
+limit_bottom = 1080
+position_smoothing_enabled = true
+position_smoothing_speed = 7.0
+
+[node name="Actors" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="NatHero" parent="Actors" instance=ExtResource("14_nat")]
+position = Vector2(360, 804)
+
+[node name="S1_Barrel_LaysGold" parent="Actors" instance=ExtResource("15_barrel")]
+position = Vector2(860, 680)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("21_lays"), ExtResource("32_gold")])
+
+[node name="S1_Crate_Coffee" parent="Actors" instance=ExtResource("16_crate")]
+position = Vector2(1260, 860)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("27_coffee")])
+
+[node name="S1_Table_NubesMana" parent="Actors" instance=ExtResource("17_table")]
+position = Vector2(1580, 720)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("23_nubes"), ExtResource("31_mana")])
+
+[node name="S2_Barrel_DoritosGold" parent="Actors" instance=ExtResource("15_barrel")]
+position = Vector2(2320, 675)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("22_doritos"), ExtResource("32_gold")])
+
+[node name="S2_Crate_HerbalTea" parent="Actors" instance=ExtResource("16_crate")]
+position = Vector2(3420, 880)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("25_tea")])
+
+[node name="S3_Table_CokeGold" parent="Actors" instance=ExtResource("17_table")]
+position = Vector2(4300, 675)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("26_coke"), ExtResource("32_gold")])
+
+[node name="S3_Barrel_Kalimotxo" parent="Actors" instance=ExtResource("15_barrel")]
+position = Vector2(5260, 890)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("28_kali")])
+
+[node name="S3_Crate_Relic" parent="Actors" instance=ExtResource("16_crate")]
+position = Vector2(5580, 700)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("32_gold")])
+drop_relic = true
+
+[node name="S4_Barrel_CocktailMana" parent="Actors" instance=ExtResource("15_barrel")]
+position = Vector2(6240, 685)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("29_cocktail"), ExtResource("31_mana")])
+
+[node name="S4_Table_Gold" parent="Actors" instance=ExtResource("17_table")]
+position = Vector2(7040, 885)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("32_gold")])
+
+[node name="S4_Crate_Chuleton" parent="Actors" instance=ExtResource("16_crate")]
+position = Vector2(7460, 740)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("30_chuleton")])
+
+[node name="S5_Barrel_Tuna" parent="Actors" instance=ExtResource("15_barrel")]
+position = Vector2(7960, 675)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("24_tuna")])
+
+[node name="S5_Crate_ManaGold" parent="Actors" instance=ExtResource("16_crate")]
+position = Vector2(9300, 885)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("31_mana"), ExtResource("32_gold")])
+
+[node name="EncounterZones" type="Node2D" parent="."]
+
+[node name="Zone1_Rancheria" type="Area2D" parent="EncounterZones"]
+position = Vector2(2760, 804)
+script = ExtResource("18_zone")
+zone_id = &"zone_1"
+zone_title = "PLAZA RANCHERIA"
+trigger_x = 2760.0
+lock_min_x = 1920.0
+lock_max_x = 3840.0
+wave_enemy_counts = Array[int]([2, 2])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone1_Rancheria"]
+shape = SubResource("RectangleShape2D_zone")
+
+[node name="Zone2_PintxoAlley" type="Area2D" parent="EncounterZones"]
+position = Vector2(4680, 804)
+script = ExtResource("18_zone")
+zone_id = &"zone_2"
+zone_title = "PINTXO ALLEY"
+trigger_x = 4680.0
+lock_min_x = 3840.0
+lock_max_x = 5760.0
+wave_enemy_counts = Array[int]([3, 2])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone2_PintxoAlley"]
+shape = SubResource("RectangleShape2D_zone")
+
+[node name="Zone3_BridgePromenade" type="Area2D" parent="EncounterZones"]
+position = Vector2(6600, 804)
+script = ExtResource("18_zone")
+zone_id = &"zone_3"
+zone_title = "HANGING BRIDGE"
+trigger_x = 6600.0
+lock_min_x = 5760.0
+lock_max_x = 7680.0
+wave_enemy_counts = Array[int]([3, 3])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone3_BridgePromenade"]
+shape = SubResource("RectangleShape2D_zone")
+
+[node name="Zone4_IronworkerBoss" type="Area2D" parent="EncounterZones"]
+position = Vector2(8420, 804)
+script = ExtResource("18_zone")
+zone_id = &"zone_4_boss"
+zone_title = "PLAZA DEL SOLAR"
+trigger_x = 8420.0
+lock_min_x = 7680.0
+lock_max_x = 9600.0
+wave_enemy_counts = Array[int]([2])
+is_boss_zone = true
+boss_duo_hp = 240
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone4_IronworkerBoss"]
+shape = SubResource("RectangleShape2D_zone")
+
+[node name="ForegroundParallax" type="ParallaxBackground" parent="."]
+layer = 5
+
+[node name="ForegroundLayer" type="ParallaxLayer" parent="ForegroundParallax"]
+motion_scale = Vector2(1.2, 0)
+motion_mirroring = Vector2(3840, 0)
+
+[node name="Fg1" type="Sprite2D" parent="ForegroundParallax/ForegroundLayer"]
+texture_filter = 1
+scale = Vector2(3, 3)
+texture = ExtResource("12_fg1")
+centered = false
+
+[node name="Fg2" type="Sprite2D" parent="ForegroundParallax/ForegroundLayer"]
+texture_filter = 1
+position = Vector2(1920, 0)
+scale = Vector2(3, 3)
+texture = ExtResource("13_fg2")
+centered = false
+
+[node name="BossAwakenSfx" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("20_awaken")
+volume_db = -3.0
+
+[node name="BossFlashLayer" type="CanvasLayer" parent="."]
+layer = 8
+
+[node name="FlashRect" type="ColorRect" parent="BossFlashLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.78, 0.32, 0)
+
+[node name="GreyboxHUD" parent="." instance=ExtResource("19_hud")]
