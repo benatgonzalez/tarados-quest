@@ -1,4 +1,4 @@
-[gd_scene load_steps=49 format=3]
+[gd_scene load_steps=50 format=3]
 
 [ext_resource type="Script" path="res://src/stages/stage_1/stage_1.gd" id="1_stage"]
 [ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1/sky_01_clean.png" id="2_sky1"]
@@ -39,6 +39,7 @@
 [ext_resource type="PackedScene" path="res://src/enemies/knife_duelist.tscn" id="37_knife"]
 [ext_resource type="PackedScene" path="res://src/enemies/local_police.tscn" id="38_police"]
 [ext_resource type="Script" path="res://src/core/wave_subwave.gd" id="39_subwave"]
+[ext_resource type="PackedScene" path="res://src/objects/spawn_door.tscn" id="40_door"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_zone"]
 size = Vector2(96, 408)
@@ -293,6 +294,22 @@ drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("24_tun
 position = Vector2(9300, 885)
 drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("31_mana"), ExtResource("32_gold")])
 
+[node name="Door_Ziaboga" parent="Actors" instance=ExtResource("40_door")]
+position = Vector2(4170, 602)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("28_kali"), ExtResource("31_mana")])
+
+[node name="Door_Boxer" parent="Actors" instance=ExtResource("40_door")]
+position = Vector2(4785, 602)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("27_coffee"), ExtResource("31_mana")])
+
+[node name="Door_PortuZaharra" parent="Actors" instance=ExtResource("40_door")]
+position = Vector2(5405, 602)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("29_cocktail"), ExtResource("31_mana")])
+
+[node name="Door_Estropo" parent="Actors" instance=ExtResource("40_door")]
+position = Vector2(6160, 602)
+drop_items = Array[Resource("res://src/core/item_data.gd")]([ExtResource("28_kali"), ExtResource("31_mana")])
+
 [node name="EncounterZones" type="Node2D" parent="."]
 
 [node name="Zone1_Rancheria" type="Area2D" parent="EncounterZones"]
@@ -319,6 +336,7 @@ lock_min_x = 3840.0
 lock_max_x = 5760.0
 wave_enemy_counts = Array[int]([5, 5, 4])
 subwaves = Array[Resource("res://src/core/wave_subwave.gd")]([SubResource("Resource_z2_w1"), SubResource("Resource_z2_w2"), SubResource("Resource_z2_w3")])
+spawn_door_paths = Array[NodePath]([NodePath("../../Actors/Door_Ziaboga"), NodePath("../../Actors/Door_Boxer"), NodePath("../../Actors/Door_PortuZaharra")])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone2_PintxoAlley"]
 shape = SubResource("RectangleShape2D_zone")
@@ -333,6 +351,7 @@ lock_min_x = 5760.0
 lock_max_x = 7680.0
 wave_enemy_counts = Array[int]([5, 6, 5])
 subwaves = Array[Resource("res://src/core/wave_subwave.gd")]([SubResource("Resource_z3_w1"), SubResource("Resource_z3_w2"), SubResource("Resource_z3_w3")])
+spawn_door_paths = Array[NodePath]([NodePath("../../Actors/Door_Estropo")])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/Zone3_BridgePromenade"]
 shape = SubResource("RectangleShape2D_zone")

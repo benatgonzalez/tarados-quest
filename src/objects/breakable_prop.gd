@@ -66,7 +66,7 @@ func _process(delta: float) -> void:
 				visual_pivot.modulate = Color.WHITE
 				visual_pivot.position.x = 0.0
 
-	if _broken:
+	if _broken and shatter_fade_delay >= 0.0:
 		_fade_timer += delta
 		if not _fade_started and _fade_timer >= shatter_fade_delay:
 			_fade_started = true
@@ -78,7 +78,7 @@ func _process(delta: float) -> void:
 
 
 func _on_hurtbox_hit_received(_attacker_hitbox: Hitbox, data: AttackData) -> void:
-	if _broken:
+	if _broken and shatter_fade_delay >= 0.0:
 		return
 	_flash_timer = 0.14
 	if visual_pivot != null:
@@ -89,7 +89,7 @@ func _on_hurtbox_hit_received(_attacker_hitbox: Hitbox, data: AttackData) -> voi
 
 
 func _on_health_died() -> void:
-	if _broken:
+	if _broken and shatter_fade_delay >= 0.0:
 		return
 	_broken = true
 	_fade_timer = 0.0

@@ -26,6 +26,7 @@ const VICTOR_CHAVARRI_SCENE: PackedScene = preload("res://src/enemies/bosses/vic
 @export var enemy_scene: PackedScene = preload("res://src/enemies/greybox_grunt.tscn")
 @export var boss_escort_scene: PackedScene = preload("res://src/enemies/jabber_male.tscn")
 @export var door_spawn_points: Array[Vector2] = []
+@export var spawn_door_paths: Array[NodePath] = []
 
 var actors_container: Node2D = null
 var is_active: bool = false
@@ -34,6 +35,7 @@ var is_cleared: bool = false
 var _current_wave_idx: int = 0
 var _wave_delay_timer: float = -1.0
 var _alive_enemies: Array[Node] = []
+var _spawn_doors: Array[SpawnDoor] = []
 var _hurry_up_active: bool = false
 var _boss_phase: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -41,6 +43,15 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
+	_resolve_spawn_doors()
+
+
+func _resolve_spawn_doors() -> void:
+	_spawn_doors.clear()
+	for door_path: NodePath in spawn_door_paths:
+		var node: Node = get_node_or_null(door_path)
+		if node is SpawnDoor:
+			_spawn_doors.append(node as SpawnDoor)
 
 
 func _physics_process(delta: float) -> void:
@@ -124,6 +135,17 @@ func _spawn_wave(wave_idx: int) -> void:
 		var scene_res: PackedScene = scenes_to_spawn[i]
 		if scene_res == null:
 			continue
+		if not _spawn_doors.is_empty() and (i % 3 == 2):
+			var door: SpawnDoor = _spawn_doors[i % _spawn_doors.size()]
+			if door != null and is_instance_valid(door):
+				if door.is_broken():
+					continue
+				var ambusher: FighterBase = door.burst_open_and_spawn(
+					scene_res, actors_container, lock_min_x, lock_max_x, _hurry_up_active
+				)
+				if ambusher != null:
+					_alive_enemies.append(ambusher)
+				continue
 		var enemy: FighterBase = scene_res.instantiate() as FighterBase
 		if enemy == null:
 			continue
