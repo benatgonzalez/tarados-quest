@@ -45,7 +45,17 @@ func _run_suite() -> void:
 	get_tree().root.add_child(stage)
 	await get_tree().process_frame
 
-	var jj: JjHero = stage.get_node("Actors/JjHero") as JjHero
+	var actors_node: Node = stage.get_node("Actors")
+	var jj: JjHero = actors_node.get_node_or_null("JjHero") as JjHero
+	if jj == null:
+		for child in actors_node.get_children():
+			if child.is_in_group("players"):
+				child.queue_free()
+		var jj_scene: PackedScene = load("res://src/heroes/jj/jj.tscn") as PackedScene
+		jj = jj_scene.instantiate() as JjHero
+		jj.position = Vector2(444, 804)
+		actors_node.add_child(jj)
+		await get_tree().process_frame
 	var grunt: GreyboxGrunt = stage.get_node("Actors/GreyboxGrunt") as GreyboxGrunt
 	_assert_true(jj != null, "JjHero missing in greybox_stage")
 	_assert_true(grunt != null, "GreyboxGrunt missing in greybox_stage")

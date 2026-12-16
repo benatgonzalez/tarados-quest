@@ -1,7 +1,7 @@
 [gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/stages/greybox_stage.gd" id="1_stage"]
-[ext_resource type="PackedScene" path="res://src/heroes/jj/jj.tscn" id="2_hero"]
+[ext_resource type="PackedScene" path="res://src/heroes/ari/ari.tscn" id="2_hero"]
 [ext_resource type="PackedScene" path="res://src/enemies/greybox_grunt.tscn" id="3_grunt"]
 [ext_resource type="PackedScene" path="res://src/items/breakable_barrel.tscn" id="4_barrel"]
 [ext_resource type="PackedScene" path="res://src/items/relic_pickup.tscn" id="5_relic"]
@@ -51,7 +51,7 @@ position = Vector2(960, 540)
 [node name="Actors" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="JjHero" parent="Actors" instance=ExtResource("2_hero")]
+[node name="AriHero" parent="Actors" instance=ExtResource("2_hero")]
 position = Vector2(444, 804)
 
 [node name="BreakableBarrel" parent="Actors" instance=ExtResource("4_barrel")]
