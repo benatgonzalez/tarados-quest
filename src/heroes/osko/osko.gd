@@ -1168,7 +1168,12 @@ func _activate_hitbox_scaled(
 		return
 	var scaled: AttackData = _build_scaled_attack(base_data, is_magic, per_point)
 	if box == melee_hitbox:
-		GameAudio.play_sfx(&"osko_dark_bolt" if is_magic else &"osko_smoke_swipe", -1.0, 0.06, 45)
+		var cue: StringName = &"osko_smoke_swipe"
+		if scaled.attack_name == &"manifesto_smack":
+			cue = &"osko_book_smack"
+		elif is_magic:
+			cue = &"osko_dark_bolt"
+		GameAudio.play_sfx(cue, -1.0, 0.06, 45)
 	if strike_delay <= 0.0:
 		_pending_hitbox = null
 		_pending_attack_data = null

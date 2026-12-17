@@ -1109,8 +1109,12 @@ func _activate_hitbox_scaled(
 		return
 	var scaled: AttackData = _build_scaled_attack(base_data, is_magic, per_point)
 	if box == melee_hitbox:
-		var pierce: bool = scaled.attack_name in [&"staff_poke", &"espresso_dash_thrust", &"staff_thrust_fallback"]
-		GameAudio.play_sfx(&"nat_staff_pierce" if pierce else &"nat_staff_sweep", -1.0, 0.06, 45)
+		var cue: StringName = &"nat_staff_sweep"
+		if scaled.attack_name in [&"staff_poke", &"espresso_dash_thrust", &"staff_thrust_fallback"]:
+			cue = &"nat_staff_pierce"
+		elif scaled.attack_name == &"staff_whack_fallback":
+			cue = &"nat_staff_whack"
+		GameAudio.play_sfx(cue, -1.0, 0.06, 45)
 	if strike_delay <= 0.0:
 		_pending_hitbox = null
 		_pending_attack_data = null

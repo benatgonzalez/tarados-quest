@@ -984,8 +984,14 @@ func _activate_hitbox_scaled(
 		return
 	var scaled: AttackData = _build_scaled_attack(base_data, per_point)
 	if box == melee_hitbox:
-		var heavy_swing: bool = scaled.is_guard_break or scaled.causes_knockdown or heavy_shake
-		GameAudio.play_sfx(&"jj_axe_cleave" if heavy_swing else &"jj_axe_swing", -1.0, 0.06, 45)
+		var cue: StringName = &"jj_axe_swing"
+		if scaled.attack_name == &"pommel_smash":
+			cue = &"jj_pommel_bash"
+		elif scaled.attack_name == &"shoulder_check_cleave":
+			cue = &"jj_shoulder_rush"
+		elif scaled.is_guard_break or scaled.causes_knockdown or heavy_shake:
+			cue = &"jj_axe_cleave"
+		GameAudio.play_sfx(cue, -1.0, 0.06, 45)
 	if strike_delay <= 0.0:
 		_pending_hitbox = null
 		_pending_attack_data = null

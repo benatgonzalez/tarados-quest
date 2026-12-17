@@ -1106,7 +1106,19 @@ func _activate_hitbox_scaled(
 		return
 	var scaled: AttackData = _build_scaled_attack(base_data, per_point)
 	if box == melee_hitbox:
-		GameAudio.play_sfx(&"ari_dagger_slash", -1.0, 0.06, 45)
+		var cue: StringName = &"ari_dagger_slash"
+		match scaled.attack_name:
+			&"twin_crosscut":
+				cue = &"ari_twin_crosscut"
+			&"spinning_heel_slash":
+				cue = &"ari_heel_kick"
+			&"ripper_finisher":
+				cue = &"ari_ripper_finisher"
+			&"slide_tackle_slash":
+				cue = &"ari_slide_slash"
+			&"dive_kick_slash":
+				cue = &"ari_dive_kick"
+		GameAudio.play_sfx(cue, -1.0, 0.06, 40)
 	if strike_delay <= 0.0:
 		_pending_hitbox = null
 		_pending_attack_data = null
