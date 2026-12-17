@@ -591,7 +591,12 @@ func _launch_selected_stage() -> void:
 	if _launching:
 		return
 	_launching = true
-	GameManager.goto_stage(&"stage_1")
+	var err: Error = GameManager.goto_stage(&"stage_1")
+	if err != OK:
+		_launching = false
+		if _banner_label != null:
+			_banner_label.text = "FAILED TO LOAD STAGE (ERR %d)" % err
+			_banner_label.modulate = Color(1.0, 0.3, 0.25, 1.0)
 
 
 func _return_to_title_refund_unstarted() -> void:

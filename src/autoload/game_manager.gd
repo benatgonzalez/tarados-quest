@@ -487,7 +487,7 @@ func goto_character_select() -> void:
 	get_tree().change_scene_to_file(CHAR_SELECT_SCENE_PATH)
 
 
-func goto_stage(stage_id: StringName = &"stage_1") -> void:
+func goto_stage(stage_id: StringName = &"stage_1") -> Error:
 	selected_stage_id = stage_id
 	start_stage_run()
-	get_tree().change_scene_to_file(get_stage_scene_path(stage_id))
+	return get_tree().change_scene_to_file(get_stage_scene_path(stage_id))
