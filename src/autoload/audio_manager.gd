@@ -14,6 +14,10 @@ const BGM_TRACKS: Dictionary = {
 	&"game_over": "res://assets/audio/bgm/game_over.ogg",
 }
 
+const BGM_LOOP_OFFSETS: Dictionary = {
+	&"stage_1": 25.0,
+}
+
 const SFX_CUES: Dictionary = {
 	# Existing HUD / World
 	&"go_chime": "res://assets/audio/sfx/go_chime.wav",
@@ -408,7 +412,9 @@ func start_bgm(track_id: StringName, fade_sec: float = 0.65, loop_track: bool = 
 		return
 
 	if stream is AudioStreamOggVorbis:
-		(stream as AudioStreamOggVorbis).loop = loop_track
+		var ogg: AudioStreamOggVorbis = stream as AudioStreamOggVorbis
+		ogg.loop = loop_track
+		ogg.loop_offset = float(BGM_LOOP_OFFSETS.get(track_id, 0.0))
 	elif stream is AudioStreamWAV:
 		(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD if loop_track else AudioStreamWAV.LOOP_DISABLED
 
