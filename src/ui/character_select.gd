@@ -1,5 +1,6 @@
 class_name CharacterSelect
 extends Control
+const GameAudio := preload("res://src/autoload/audio_manager.gd")
 
 ## 1920x1080 1-4P Capcom CPS-1 Medieval Stone & Brass Character Select Screen.
 ## Uses PixelLab stone/crimson 9-slice panels, portrait frames, locked George crest,
@@ -444,8 +445,10 @@ func _process(delta: float) -> void:
 	var coin_p: int = InputRouter.get_any_coin_just_pressed()
 	if coin_p >= 0:
 		GameManager.insert_coin(1)
+		GameAudio.play_sfx(&"coin_insert", 0.0, 0.0, 80)
 
 	if InputRouter.is_pause_just_pressed():
+		GameAudio.play_sfx(&"menu_back", 0.0, 0.02, 80)
 		_return_to_title_refund_unstarted()
 		return
 
@@ -474,6 +477,7 @@ func _handle_player_input(p: int) -> void:
 	if not joined:
 		if InputRouter.is_action_just_pressed(p, "start"):
 			if GameManager.join_player_in_char_select(p):
+				GameAudio.play_sfx(&"menu_confirm", 0.0, 0.02, 60)
 				_sync_cursor_to_slot(p)
 				_countdown = maxf(_countdown, 15.0)
 				_refresh_all()
@@ -482,8 +486,10 @@ func _handle_player_input(p: int) -> void:
 	if ready:
 		if InputRouter.is_action_just_pressed(p, "jump") or InputRouter.is_action_just_pressed(p, "power"):
 			slot["ready"] = false
+			GameAudio.play_sfx(&"menu_back", 0.0, 0.02, 60)
 			_refresh_all()
 		elif InputRouter.is_action_just_pressed(p, "start") and _all_joined_players_ready():
+			GameAudio.play_sfx(&"menu_char_select", 0.5, 0.0, 120)
 			_launch_selected_stage()
 		return
 
@@ -499,6 +505,7 @@ func _handle_player_input(p: int) -> void:
 	if step_dir != 0:
 		_player_nav_cd[p] = 0.18
 		_player_cursor_idx[p] = posmod(_player_cursor_idx[p] + step_dir, defs.size())
+		GameAudio.play_sfx(&"menu_move", -1.0, 0.03, 50)
 		var chosen_def: Dictionary = defs[_player_cursor_idx[p]]
 		if not bool(chosen_def.get("locked", false)):
 			slot["hero_id"] = StringName(chosen_def["id"])
@@ -509,6 +516,7 @@ func _handle_player_input(p: int) -> void:
 		if absf(move_y) > 0.55 or InputRouter.is_action_just_pressed(0, "up") or InputRouter.is_action_just_pressed(0, "down"):
 			_player_nav_cd[0] = 0.22
 			_selected_stage_idx = (_selected_stage_idx + 1) % GameManager.STAGES.size()
+			GameAudio.play_sfx(&"menu_move", -1.0, 0.03, 50)
 			_refresh_stage_banner()
 
 	if InputRouter.is_action_just_pressed(p, "attack") or InputRouter.is_action_just_pressed(p, "start"):
@@ -520,6 +528,7 @@ func _handle_player_input(p: int) -> void:
 			return
 		slot["hero_id"] = target_id
 		slot["ready"] = true
+		GameAudio.play_sfx(&"menu_char_select", 0.5, 0.0, 80)
 		_refresh_all()
 		if _all_joined_players_ready():
 			_launch_selected_stage()

@@ -21,6 +21,12 @@ const SFX_CUES: Dictionary = {
 	&"coin_insert": "res://assets/audio/sfx/coin_insert.wav",
 	&"hurry_up_alarm": "res://assets/audio/sfx/hurry_up_alarm.wav",
 
+	# Menus & UI
+	&"menu_move": "res://assets/audio/sfx/menu_move.wav",
+	&"menu_confirm": "res://assets/audio/sfx/menu_confirm.wav",
+	&"menu_back": "res://assets/audio/sfx/menu_back.wav",
+	&"menu_char_select": "res://assets/audio/sfx/menu_char_select.wav",
+
 	# Combat Core & Heroes
 	&"swing_light": "res://assets/audio/sfx/swing_light.wav",
 	&"swing_heavy": "res://assets/audio/sfx/swing_heavy.wav",

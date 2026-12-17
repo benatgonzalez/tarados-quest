@@ -1,5 +1,6 @@
 class_name PauseOverlay
 extends CanvasLayer
+const GameAudio := preload("res://src/autoload/audio_manager.gd")
 
 ## CPS-1 Medieval Stone & Brass Pause Overlay (layer = 30) with Gauntlet cursor & Controls modal.
 
@@ -147,11 +148,13 @@ func _process(delta: float) -> void:
 		return
 
 	if InputRouter.is_pause_just_pressed() or InputRouter.get_any_start_just_pressed() >= 0:
+		GameAudio.play_sfx(&"menu_back", 0.0, 0.02, 60)
 		close_pause()
 		return
 
 	for p: int in range(InputRouter.MAX_PLAYERS):
 		if InputRouter.is_action_just_pressed(p, "attack") or InputRouter.is_action_just_pressed(p, "jump"):
+			GameAudio.play_sfx(&"menu_confirm", 0.0, 0.02, 60)
 			_activate(_selected_idx)
 			return
 		if _nav_cooldown <= 0.0:
@@ -159,11 +162,13 @@ func _process(delta: float) -> void:
 			if move_y > 0.5 or InputRouter.is_action_just_pressed(p, "down"):
 				_selected_idx = (_selected_idx + 1) % ITEMS.size()
 				_nav_cooldown = 0.18
+				GameAudio.play_sfx(&"menu_move", -1.0, 0.03, 50)
 				_refresh_cursor()
 				return
 			elif move_y < -0.5 or InputRouter.is_action_just_pressed(p, "up"):
 				_selected_idx = posmod(_selected_idx - 1, ITEMS.size())
 				_nav_cooldown = 0.18
+				GameAudio.play_sfx(&"menu_move", -1.0, 0.03, 50)
 				_refresh_cursor()
 				return
 

@@ -1,5 +1,6 @@
 class_name TitleScreen
 extends Control
+const GameAudio := preload("res://src/autoload/audio_manager.gd")
 
 ## 1920x1080 1991 Capcom CPS-1 Title / Attract Screen with scrolling Portugalete panorama,
 ## PixelLab ornate heraldic banner, stone-and-brass panels, gauntlet cursor, and pixel fonts.
@@ -323,29 +324,35 @@ func _poll_inputs() -> void:
 	var coin_p: int = InputRouter.get_any_coin_just_pressed()
 	if coin_p >= 0:
 		GameManager.insert_coin(1)
+		GameAudio.play_sfx(&"coin_insert", 0.0, 0.0, 80)
 		_coin_warn_timer = 0.0
 
 	if _controls_panel != null and _controls_panel.visible:
 		if InputRouter.is_pause_just_pressed() or InputRouter.get_any_start_just_pressed() >= 0:
+			GameAudio.play_sfx(&"menu_back", 0.0, 0.02, 60)
 			_controls_panel.call("close")
 			return
 		for p: int in range(InputRouter.MAX_PLAYERS):
 			if InputRouter.is_action_just_pressed(p, "attack") or InputRouter.is_action_just_pressed(p, "jump"):
+				GameAudio.play_sfx(&"menu_back", 0.0, 0.02, 60)
 				_controls_panel.call("close")
 				return
 		return
 
 	if InputRouter.is_pause_just_pressed():
 		_selected_idx = MENU_ITEMS.size() - 1
+		GameAudio.play_sfx(&"menu_move", -1.0, 0.03, 50)
 		_refresh_menu_cursor()
 		return
 
 	if InputRouter.get_any_start_just_pressed() >= 0:
+		GameAudio.play_sfx(&"menu_confirm", 0.0, 0.02, 60)
 		_activate_menu_item(_selected_idx)
 		return
 
 	for p: int in range(InputRouter.MAX_PLAYERS):
 		if InputRouter.is_action_just_pressed(p, "attack") or InputRouter.is_action_just_pressed(p, "jump"):
+			GameAudio.play_sfx(&"menu_confirm", 0.0, 0.02, 60)
 			_activate_menu_item(_selected_idx)
 			return
 		if _nav_cooldown <= 0.0:
@@ -353,11 +360,13 @@ func _poll_inputs() -> void:
 			if move_y > 0.5 or InputRouter.is_action_just_pressed(p, "down"):
 				_selected_idx = (_selected_idx + 1) % MENU_ITEMS.size()
 				_nav_cooldown = 0.20
+				GameAudio.play_sfx(&"menu_move", -1.0, 0.03, 50)
 				_refresh_menu_cursor()
 				return
 			elif move_y < -0.5 or InputRouter.is_action_just_pressed(p, "up"):
 				_selected_idx = posmod(_selected_idx - 1, MENU_ITEMS.size())
 				_nav_cooldown = 0.20
+				GameAudio.play_sfx(&"menu_move", -1.0, 0.03, 50)
 				_refresh_menu_cursor()
 				return
 
