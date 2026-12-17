@@ -9,6 +9,7 @@ const MAX_SLOTS: int = 4
 const BAR_WIDTH: float = 298.0
 const OC_BAR_WIDTH: float = 192.0
 const ENEMY_HUD_SCRIPT: GDScript = preload("res://src/ui/enemy_hud_strip.gd")
+const UI_THEME: GDScript = preload("res://src/ui/arcade_ui_theme.gd")
 
 var _slots: Array[Dictionary] = []
 var _enemy_hud_strip: EnemyHudStrip = null
@@ -42,8 +43,12 @@ func _ready() -> void:
 	_build_player_slots()
 	_setup_enemy_hud_strip()
 	InputRouter.pad_assignments_changed.connect(_on_pad_assignments_changed)
+	GameManager.credits_changed.connect(_on_credits_changed)
+	GameManager.player_slot_changed.connect(_on_player_slot_changed)
 	_on_pad_assignments_changed(InputRouter.connected_pads)
 	_refresh_gold_label()
+	for i: int in range(MAX_SLOTS):
+		_refresh_slot_session_ui(i)
 
 
 func _build_player_slots() -> void:
@@ -61,6 +66,8 @@ func _build_player_slots() -> void:
 			"frame": slot_root.get_node("PortraitFrame") as ColorRect,
 			"portrait": slot_root.get_node("PortraitFrame/PortraitTexture") as TextureRect,
 			"tag": slot_root.get_node("PortraitFrame/BadgeBg/PlayerTag") as Label,
+			"lives_bg": slot_root.get_node_or_null("PortraitFrame/LivesBg") as ColorRect,
+			"lives_label": slot_root.get_node_or_null("PortraitFrame/LivesBg/LivesLabel") as Label,
 			"name": slot_root.get_node("NameLabel") as Label,
 			"armor": slot_root.get_node("ArmorLabel") as Label,
 			"hp_fill": slot_root.get_node("HpBg/HpFill") as ColorRect,
@@ -72,8 +79,10 @@ func _build_player_slots() -> void:
 			"oc_label": slot_root.get_node("OverchargeLabel") as Label,
 			"insert_coin": slot_root.get_node("InsertCoinBadge") as ColorRect,
 			"insert_coin_label": slot_root.get_node("InsertCoinBadge/CoinLabel") as Label,
+			"insert_coin_sub": slot_root.get_node_or_null("InsertCoinBadge/CoinSubLabel") as Label,
 		}
 		(slot_refs["tag"] as Label).text = "P%d" % (i + 1)
+		(slot_refs["tag"] as Label).modulate = UI_THEME.get_player_color(i)
 		_slots.append(slot_refs)
 		_set_slot_unbound(i)
 
@@ -96,12 +105,14 @@ func _set_slot_unbound(slot_index: int) -> void:
 	if slot_index < 0 or slot_index >= _slots.size():
 		return
 	var s: Dictionary = _slots[slot_index]
-	(s["root"] as ColorRect).modulate = Color(1.0, 1.0, 1.0, 0.86)
+	(s["root"] as ColorRect).modulate = Color(1.0, 1.0, 1.0, 0.90)
 	(s["frame"] as ColorRect).color = Color(0.28, 0.3, 0.38, 0.9)
 	(s["portrait"] as TextureRect).texture = null
 	(s["name"] as Label).text = "P%d READY" % (slot_index + 1)
 	(s["armor"] as Label).text = "LV.-"
 	(s["armor"] as Label).modulate = Color(0.7, 0.72, 0.78, 1.0)
+	if s.get("lives_bg") != null:
+		(s["lives_bg"] as ColorRect).visible = false
 	(s["hp_fill"] as ColorRect).size.x = 0.0
 	(s["hp_label"] as Label).text = ""
 	(s["mana_fill"] as ColorRect).size.x = 0.0
@@ -110,6 +121,7 @@ func _set_slot_unbound(slot_index: int) -> void:
 	(s["oc_label"] as Label).visible = false
 	if s.get("insert_coin") != null:
 		(s["insert_coin"] as ColorRect).visible = true
+	_refresh_slot_session_ui(slot_index)
 
 
 func bind_hero(hero: Node, slot_index: int = 0) -> void:
@@ -175,6 +187,15 @@ func bind_hero(hero: Node, slot_index: int = 0) -> void:
 	var lvl_val: Variant = hero.get("armor_level")
 	var oc_val: Variant = hero.get("overcharge_timer")
 	_on_armor_level_changed(int(lvl_val) if lvl_val != null else 0, float(oc_val) if oc_val != null else 0.0, idx)
+	_refresh_slot_session_ui(idx)
+
+
+func add_gold(amount: int) -> void:
+	if amount <= 0:
+		return
+	_gold_total += amount
+	GameManager.session_gold = _gold_total
+	_refresh_gold_label()
 
 
 func start_stage_timer(seconds: float = 180.0) -> void:
@@ -192,13 +213,6 @@ func stop_stage_timer() -> void:
 
 func get_time_remaining() -> float:
 	return _time_remaining
-
-
-func add_gold(amount: int) -> void:
-	if amount <= 0:
-		return
-	_gold_total += amount
-	_refresh_gold_label()
 
 
 func get_gold() -> int:
@@ -286,11 +300,19 @@ func _process(delta: float) -> void:
 
 	for i in range(mini(_heroes.size(), _slots.size())):
 		var hero: Node = _heroes[i]
-		if hero == null or not is_instance_valid(hero):
+		var slot_data: Dictionary = GameManager.get_slot(i)
+		var is_dropping: bool = bool(slot_data.get("dropping_in", false))
+		var is_cont: bool = bool(slot_data.get("continue_active", false))
+		if hero == null or not is_instance_valid(hero) or is_dropping or is_cont:
 			var coin_lbl: Label = _slots[i].get("insert_coin_label") as Label
 			if coin_lbl != null:
-				var coin_on: bool = int(Time.get_ticks_msec() / 420) % 2 == 0
-				coin_lbl.modulate = Color(1.0, 0.88, 0.24, 1.0) if coin_on else Color(0.85, 0.42, 0.14, 0.55)
+				var coin_on: bool = int(Time.get_ticks_msec() / 360) % 2 == 0
+				if is_cont:
+					coin_lbl.modulate = Color(1.0, 0.34, 0.24, 1.0) if coin_on else Color(1.0, 0.88, 0.28, 1.0)
+				elif is_dropping:
+					coin_lbl.modulate = Color(0.45, 1.0, 0.56, 1.0)
+				else:
+					coin_lbl.modulate = Color(1.0, 0.88, 0.24, 1.0) if coin_on else Color(0.85, 0.42, 0.14, 0.55)
 			continue
 		var hero_mana: ManaComponent = hero.get("mana") as ManaComponent
 		var mana_fill: ColorRect = _slots[i]["mana_fill"] as ColorRect
@@ -360,9 +382,87 @@ func _on_armor_level_changed(level: int, overcharge_remaining: float, slot_index
 		oc_fill.size.x = roundf(OC_BAR_WIDTH * ratio)
 
 
-func _on_pad_assignments_changed(connected_pads: Array[int]) -> void:
+func _on_pad_assignments_changed(_connected_pads: Array[int]) -> void:
+	_refresh_pads_and_credits()
+
+
+func _on_credits_changed(_new_credits: int) -> void:
+	_refresh_pads_and_credits()
+	for i: int in range(_slots.size()):
+		_refresh_slot_session_ui(i)
+
+
+func _on_player_slot_changed(slot_index: int) -> void:
+	_refresh_slot_session_ui(slot_index)
+
+
+func _refresh_pads_and_credits() -> void:
 	if pads_label != null:
-		pads_label.text = "Pads: %d" % connected_pads.size()
+		pads_label.text = "CREDIT %02d  |  Pads: %d" % [GameManager.credits, InputRouter.connected_pads.size()]
+
+
+func _refresh_slot_session_ui(slot_index: int) -> void:
+	if slot_index < 0 or slot_index >= _slots.size():
+		return
+	var s_ui: Dictionary = _slots[slot_index]
+	var slot_data: Dictionary = GameManager.get_slot(slot_index)
+	var joined: bool = bool(slot_data.get("joined", false))
+	var dropping_in: bool = bool(slot_data.get("dropping_in", false))
+	var cont_active: bool = bool(slot_data.get("continue_active", false))
+	var lives: int = int(slot_data.get("lives", 0))
+
+	var lives_bg: ColorRect = s_ui.get("lives_bg") as ColorRect
+	var lives_lbl: Label = s_ui.get("lives_label") as Label
+	var badge: ColorRect = s_ui.get("insert_coin") as ColorRect
+	var coin_lbl: Label = s_ui.get("insert_coin_label") as Label
+	var coin_sub: Label = s_ui.get("insert_coin_sub") as Label
+
+	if lives_bg != null:
+		lives_bg.visible = joined and not dropping_in
+	if lives_lbl != null:
+		lives_lbl.text = "x%d" % lives
+		lives_lbl.modulate = Color(1.0, 0.35, 0.28, 1.0) if lives <= 1 else Color(1.0, 0.90, 0.32, 1.0)
+
+	if dropping_in:
+		var hid: StringName = StringName(slot_data.get("hero_id", &"nat"))
+		var hd: Dictionary = GameManager.get_hero_def(hid)
+		(s_ui["frame"] as ColorRect).color = hd["color"] as Color
+		(s_ui["portrait"] as TextureRect).texture = GameManager.get_cached_texture(String(hd["portrait_path"]))
+		(s_ui["name"] as Label).text = String(hd["name"])
+		(s_ui["armor"] as Label).text = "PICK"
+		if badge != null:
+			badge.visible = true
+			badge.color = Color(0.16, 0.48, 0.26, 0.95)
+		if coin_lbl != null:
+			coin_lbl.text = "◀ %s ▶" % String(hd["name"])
+		if coin_sub != null:
+			coin_sub.text = "ATK / START TO JOIN!"
+		return
+
+	if cont_active:
+		var secs: int = maxi(0, ceili(float(slot_data.get("continue_timer", 0.0))))
+		if badge != null:
+			badge.visible = true
+			badge.color = Color(0.68, 0.14, 0.14, 0.96)
+		if coin_lbl != null:
+			coin_lbl.text = "CONTINUE? %d" % secs
+		if coin_sub != null:
+			coin_sub.text = "PRESS START (1 CR)" if GameManager.credits > 0 else "INSERT COIN FIRST!"
+		return
+
+	if joined and _heroes[slot_index] != null and is_instance_valid(_heroes[slot_index]):
+		if badge != null:
+			badge.visible = false
+		return
+
+	# Unjoined or expired slot
+	if badge != null:
+		badge.visible = true
+		badge.color = Color(0.58, 0.14, 0.12, 0.92)
+	if coin_lbl != null:
+		coin_lbl.text = "PRESS START" if GameManager.credits > 0 else "INSERT COIN"
+	if coin_sub != null:
+		coin_sub.text = "DROP-IN CO-OP (1 CREDIT)" if GameManager.credits > 0 else "COIN: 5/6/7/8/SELECT"
 
 
 func _on_status_popup(text: String, color: Color) -> void:

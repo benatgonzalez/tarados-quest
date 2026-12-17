@@ -72,6 +72,24 @@ theme_override_font_sizes/font_size = 16
 text = "P1"
 horizontal_alignment = 1
 
+[node name="LivesBg" type="ColorRect" parent="Root/PlayerBar/P1Slot/PortraitFrame"]
+layout_mode = 0
+offset_left = 76.0
+offset_top = 106.0
+offset_right = 132.0
+offset_bottom = 132.0
+color = Color(0.06, 0.06, 0.1, 0.92)
+
+[node name="LivesLabel" type="Label" parent="Root/PlayerBar/P1Slot/PortraitFrame/LivesBg"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 1.0
+offset_right = 54.0
+offset_bottom = 25.0
+theme_override_font_sizes/font_size = 16
+text = "x3"
+horizontal_alignment = 1
+
 [node name="NameLabel" type="Label" parent="Root/PlayerBar/P1Slot"]
 layout_mode = 0
 offset_left = 152.0
@@ -173,9 +191,9 @@ text = "OC 22.0s"
 visible = false
 layout_mode = 0
 offset_left = 152.0
-offset_top = 42.0
+offset_top = 40.0
 offset_right = 450.0
-offset_bottom = 114.0
+offset_bottom = 134.0
 color = Color(0.58, 0.14, 0.12, 0.92)
 
 [node name="BadgeInner" type="ColorRect" parent="Root/PlayerBar/P1Slot/InsertCoinBadge"]
@@ -183,17 +201,27 @@ layout_mode = 0
 offset_left = 4.0
 offset_top = 4.0
 offset_right = 294.0
-offset_bottom = 68.0
+offset_bottom = 90.0
 color = Color(0.08, 0.06, 0.12, 0.95)
 
 [node name="CoinLabel" type="Label" parent="Root/PlayerBar/P1Slot/InsertCoinBadge"]
 layout_mode = 0
-offset_left = 6.0
-offset_top = 14.0
-offset_right = 292.0
-offset_bottom = 58.0
-theme_override_font_sizes/font_size = 30
+offset_left = 8.0
+offset_top = 10.0
+offset_right = 290.0
+offset_bottom = 52.0
+theme_override_font_sizes/font_size = 28
 text = "INSERT COIN"
+horizontal_alignment = 1
+
+[node name="CoinSubLabel" type="Label" parent="Root/PlayerBar/P1Slot/InsertCoinBadge"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 52.0
+offset_right = 290.0
+offset_bottom = 84.0
+theme_override_font_sizes/font_size = 16
+text = "PRESS START TO JOIN"
 horizontal_alignment = 1
 
 [node name="StageTopPanel" type="ColorRect" parent="Root"]
@@ -314,7 +342,7 @@ color = Color(0.06, 0.06, 0.08, 0.88)
 layout_mode = 0
 offset_left = 16.0
 offset_top = 8.0
-offset_right = 1700.0
+offset_right = 1520.0
 offset_bottom = 36.0
 theme_override_font_sizes/font_size = 20
 text = "WASD:Move  J/Z:Atk(Hold)  K/X:Jump  L/C:Power  F1:Armor  F2:MP100%  F3:MP0%  F4:Spawn  Tab/F5:Hero"
@@ -322,12 +350,12 @@ horizontal_alignment = 1
 
 [node name="PadsLabel" type="Label" parent="Root/LegendBar"]
 layout_mode = 0
-offset_left = 1710.0
+offset_left = 1530.0
 offset_top = 8.0
 offset_right = 1904.0
 offset_bottom = 36.0
 theme_override_font_sizes/font_size = 20
-text = "Pads: 0"
+text = "CREDIT 00  |  Pads: 0"
 horizontal_alignment = 2
 
 [node name="GoChimePlayer" type="AudioStreamPlayer" parent="."]

@@ -6,6 +6,7 @@ signal global_freeze_started(frames: int)
 signal global_freeze_ended()
 
 var global_freeze_timer: float = 0.0
+var manual_paused: bool = false
 var camera: Camera2D = null
 var shake_trauma: float = 0.0
 var shake_decay: float = 4.5
@@ -22,6 +23,24 @@ func register_camera(cam: Camera2D) -> void:
 	camera = cam
 	if camera != null:
 		camera.offset = Vector2.ZERO
+
+
+func set_manual_pause(paused: bool) -> void:
+	manual_paused = paused
+	_sync_tree_pause()
+
+
+func clear_effects() -> void:
+	global_freeze_timer = 0.0
+	shake_trauma = 0.0
+	if camera != null and is_instance_valid(camera):
+		camera.offset = Vector2.ZERO
+	_sync_tree_pause()
+
+
+func _sync_tree_pause() -> void:
+	if get_tree() != null:
+		get_tree().paused = manual_paused or (global_freeze_timer > 0.0)
 
 
 func add_shake(amount: float) -> void:
@@ -44,17 +63,18 @@ func trigger_global_freeze(frames: int) -> void:
 	if frames <= 0:
 		return
 	global_freeze_timer = float(frames) / 60.0
-	if get_tree() != null:
-		get_tree().paused = true
+	_sync_tree_pause()
 	global_freeze_started.emit(frames)
 
 
 func _process(delta: float) -> void:
+	if manual_paused:
+		return
+
 	if global_freeze_timer > 0.0:
 		global_freeze_timer = maxf(0.0, global_freeze_timer - delta)
 		if global_freeze_timer <= 0.0:
-			if get_tree() != null:
-				get_tree().paused = false
+			_sync_tree_pause()
 			global_freeze_ended.emit()
 
 	if camera != null and is_instance_valid(camera):

@@ -36,20 +36,33 @@ const HERO_SCENES: Array[PackedScene] = [
 	preload("res://src/heroes/osko/osko.tscn"),
 ]
 
+const UI_THEME: GDScript = preload("res://src/ui/arcade_ui_theme.gd")
+const PAUSE_OVERLAY_SCRIPT: GDScript = preload("res://src/ui/pause_overlay.gd")
+const GAME_OVER_OVERLAY_SCRIPT: GDScript = preload("res://src/ui/game_over_overlay.gd")
+const STAGE_CLEAR_OVERLAY_SCRIPT: GDScript = preload("res://src/ui/stage_clear_overlay.gd")
+
 var _active_hero_idx: int = 0
 var _debug_enemy_idx: int = 0
 var hero: FighterBase = null
+var _heroes: Array[FighterBase] = [null, null, null, null]
+var _drop_in_nav_cd: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _cam_min_x: float = 0.0
 var _cam_max_x: float = STAGE_WIDTH
 var _active_zone: EncounterZone = null
 var _cam_tween: Tween = null
 var _stage_cleared: bool = false
+var _game_over: bool = false
 var _last_district: String = ""
 var _forjadores_statue_sprites: Array[Sprite2D] = []
 var _victor_statue_sprite: Sprite2D = null
 
+var _pause_overlay: CanvasLayer = null
+var _game_over_overlay: CanvasLayer = null
+var _stage_clear_overlay: CanvasLayer = null
+
 @onready var camera: Camera2D = $Camera2D
 @onready var street_layer: Node2D = $StreetLayer
+@onready var walkable_bounds: Node2D = get_node_or_null("WalkableBounds") as Node2D
 @onready var actors: Node2D = $Actors
 @onready var encounter_zones: Node2D = $EncounterZones
 @onready var hud: GreyboxHUD = $GreyboxHUD
@@ -58,15 +71,23 @@ var _victor_statue_sprite: Sprite2D = null
 
 
 func _ready() -> void:
+	add_to_group("walkable_stage")
+	GameManager.set_paused(false)
+	HitstopManager.clear_effects()
+	GameManager.ensure_standalone_fallback()
+
 	if camera != null:
 		HitstopManager.register_camera(camera)
 		camera.limit_left = 0
 		camera.limit_right = int(STAGE_WIDTH)
 
-	hero = actors.get_node_or_null("NatHero") as FighterBase
-	if hero != null:
-		_active_hero_idx = 0
-		_sync_hero_walkbox(hero)
+	_spawn_session_heroes()
+	_setup_overlays()
+
+	if not GameManager.player_continue_expired.is_connected(_on_player_continue_expired):
+		GameManager.player_continue_expired.connect(_on_player_continue_expired)
+	if not GameManager.all_players_game_over.is_connected(_on_all_players_game_over):
+		GameManager.all_players_game_over.connect(_on_all_players_game_over)
 
 	if encounter_zones != null:
 		for child: Node in encounter_zones.get_children():
@@ -81,10 +102,11 @@ func _ready() -> void:
 	_setup_monument_statues()
 
 	if hud != null:
-		if hero != null:
-			hud.bind_hero(hero)
+		for p: int in range(GameManager.MAX_PLAYERS):
+			if _heroes[p] != null:
+				hud.bind_hero(_heroes[p], p)
 		hud.set_legend_text(
-			"WASD:Move  J/Z:Atk  K/X:Jump  L/C:Power  F1:Armor  F2:MP100%  F3:MP0%  F4:Spawn  F5/Tab:Hero  F6:SkipZone"
+			"Move:Stick/WASD  Atk:J/Z  Jmp:K/X  Pwr:L/C  Start:Pause/Join  Coin:5-8/Sel  F1-F6:Debug"
 		)
 		hud.start_stage_timer(STAGE_TIMER_SECONDS)
 		hud.stage_timer_expired.connect(_on_stage_timer_expired)
@@ -92,23 +114,238 @@ func _ready() -> void:
 		_update_district_label()
 
 
-func _process(_delta: float) -> void:
-	if hero == null or not is_instance_valid(hero):
+func _spawn_session_heroes() -> void:
+	var preplaced: FighterBase = actors.get_node_or_null("NatHero") as FighterBase
+	var p1_slot: Dictionary = GameManager.get_slot(0)
+	var p1_joined: bool = bool(p1_slot.get("joined", false))
+	var p1_hero_id: StringName = StringName(p1_slot.get("hero_id", &"nat"))
+
+	if preplaced != null:
+		if p1_joined and p1_hero_id == &"nat":
+			preplaced.player_index = 0
+			_heroes[0] = preplaced
+			hero = preplaced
+			_active_hero_idx = 0
+			_sync_hero_walkbox(preplaced)
+		else:
+			preplaced.remove_from_group("players")
+			preplaced.queue_free()
+
+	var spawn_offsets: Array[Vector2] = [
+		Vector2(360.0, 820.0),
+		Vector2(290.0, 885.0),
+		Vector2(430.0, 775.0),
+		Vector2(260.0, 785.0),
+	]
+	for p: int in range(GameManager.MAX_PLAYERS):
+		if _heroes[p] != null:
+			continue
+		var slot: Dictionary = GameManager.get_slot(p)
+		if not bool(slot.get("joined", false)):
+			continue
+		var hid: StringName = StringName(slot.get("hero_id", &"nat"))
+		var spawned: FighterBase = _instantiate_hero(hid, p, spawn_offsets[p], true)
+		_heroes[p] = spawned
+		if hero == null:
+			hero = spawned
+			if p == 0:
+				_active_hero_idx = maxi(0, GameManager.PLAYABLE_HERO_IDS.find(hid))
+
+
+func _instantiate_hero(hero_id: StringName, player_idx: int, spawn_pos: Vector2, play_intro: bool) -> FighterBase:
+	var scene_res: PackedScene = GameManager.get_hero_scene(hero_id)
+	if scene_res == null:
+		scene_res = HERO_SCENES[0]
+	var inst: FighterBase = scene_res.instantiate() as FighterBase
+	if inst == null:
+		return null
+	inst.set("player_index", player_idx)
+	inst.set("play_intro_on_ready", play_intro)
+	inst.position = spawn_pos
+	actors.add_child(inst)
+	_sync_hero_walkbox(inst)
+	return inst
+
+
+func _setup_overlays() -> void:
+	_pause_overlay = PAUSE_OVERLAY_SCRIPT.new() as CanvasLayer
+	add_child(_pause_overlay)
+	_pause_overlay.connect("restart_requested", _on_restart_requested)
+	_pause_overlay.connect("title_requested", _on_title_requested)
+
+	_game_over_overlay = GAME_OVER_OVERLAY_SCRIPT.new() as CanvasLayer
+	add_child(_game_over_overlay)
+	_game_over_overlay.connect("retry_requested", _on_restart_requested)
+	_game_over_overlay.connect("char_select_requested", _on_char_select_requested)
+	_game_over_overlay.connect("title_requested", _on_title_requested)
+
+	_stage_clear_overlay = STAGE_CLEAR_OVERLAY_SCRIPT.new() as CanvasLayer
+	add_child(_stage_clear_overlay)
+	_stage_clear_overlay.connect("play_again_requested", _on_restart_requested)
+	_stage_clear_overlay.connect("char_select_requested", _on_char_select_requested)
+	_stage_clear_overlay.connect("title_requested", _on_title_requested)
+
+
+func _process(delta: float) -> void:
+	if _stage_cleared or _game_over or GameManager.is_paused:
 		return
-	_sync_hero_walkbox(hero)
-	if camera != null:
-		camera.position.x = clampf(hero.position.x, _cam_min_x + 960.0, _cam_max_x - 960.0)
-		camera.position.y = 540.0
-	_update_district_label()
+
+	_handle_session_inputs(delta)
+	GameManager.tick_continues(delta)
+
+	var living: Array[FighterBase] = _get_living_heroes()
+	if not living.is_empty():
+		hero = living[0]
+		var sum_x: float = 0.0
+		for h: FighterBase in living:
+			sum_x += h.position.x
+		var avg_x: float = sum_x / float(living.size())
+		if camera != null:
+			camera.position.x = clampf(avg_x, _cam_min_x + 960.0, _cam_max_x - 960.0)
+			camera.position.y = 540.0
+		for h: FighterBase in living:
+			_sync_hero_walkbox(h, living.size() >= 2)
+		_update_district_label()
 
 
-func _sync_hero_walkbox(target_hero: FighterBase) -> void:
+func _get_living_heroes() -> Array[FighterBase]:
+	var out: Array[FighterBase] = []
+	for h: FighterBase in _heroes:
+		if h != null and is_instance_valid(h):
+			if h.health != null and h.health.is_dead():
+				continue
+			out.append(h)
+	return out
+
+
+func _handle_session_inputs(delta: float) -> void:
+	if InputRouter.get_any_coin_just_pressed() >= 0:
+		GameManager.insert_coin(1)
+
+	if InputRouter.is_pause_just_pressed():
+		if _pause_overlay != null:
+			_pause_overlay.open_pause()
+		return
+
+	for p: int in range(GameManager.MAX_PLAYERS):
+		if _drop_in_nav_cd[p] > 0.0:
+			_drop_in_nav_cd[p] = maxf(0.0, _drop_in_nav_cd[p] - delta)
+
+		var slot: Dictionary = GameManager.get_slot(p)
+		var joined: bool = bool(slot.get("joined", false))
+		var dropping_in: bool = bool(slot.get("dropping_in", false))
+		var cont_active: bool = bool(slot.get("continue_active", false))
+
+		if dropping_in:
+			var move_x: float = InputRouter.get_move_vector(p).x
+			if _drop_in_nav_cd[p] <= 0.0:
+				if move_x > 0.45 or InputRouter.is_action_just_pressed(p, "right"):
+					_drop_in_nav_cd[p] = 0.18
+					GameManager.cycle_midgame_drop_in(p, 1)
+				elif move_x < -0.45 or InputRouter.is_action_just_pressed(p, "left"):
+					_drop_in_nav_cd[p] = 0.18
+					GameManager.cycle_midgame_drop_in(p, -1)
+			if InputRouter.is_action_just_pressed(p, "attack") or InputRouter.is_action_just_pressed(p, "start"):
+				var chosen_hid: StringName = GameManager.confirm_midgame_drop_in(p)
+				if chosen_hid != &"":
+					_spawn_drop_in_hero(p, chosen_hid)
+			continue
+
+		if cont_active:
+			if InputRouter.is_action_just_pressed(p, "start") or InputRouter.is_action_just_pressed(p, "attack"):
+				if GameManager.try_continue_player(p):
+					var ko_hero: FighterBase = _heroes[p]
+					if ko_hero != null and is_instance_valid(ko_hero) and ko_hero.has_method("revive_from_ko"):
+						ko_hero.call("revive_from_ko")
+			continue
+
+		if not joined:
+			if InputRouter.is_action_just_pressed(p, "start"):
+				GameManager.start_midgame_drop_in(p)
+			continue
+
+		# Active, living player pressing Start opens Pause.
+		if not bool(slot.get("is_ko", false)) and InputRouter.is_action_just_pressed(p, "start"):
+			if _pause_overlay != null:
+				_pause_overlay.open_pause()
+			return
+
+
+func _spawn_drop_in_hero(player_idx: int, hero_id: StringName) -> void:
+	var old_h: FighterBase = _heroes[player_idx]
+	if old_h != null and is_instance_valid(old_h):
+		old_h.remove_from_group("players")
+		old_h.queue_free()
+	var center_x: float = camera.position.x if camera != null else 960.0
+	var lane_offsets: Array[float] = [820.0, 880.0, 780.0, 930.0]
+	var spawn_x: float = clampf(center_x + float(player_idx - 1) * 70.0, _cam_min_x + 120.0, _cam_max_x - 120.0)
+	var spawn_pos := Vector2(spawn_x, lane_offsets[player_idx % lane_offsets.size()])
+	var new_hero: FighterBase = _instantiate_hero(hero_id, player_idx, spawn_pos, false)
+	if new_hero == null:
+		return
+	new_hero.invuln_timer = 2.4
+	_heroes[player_idx] = new_hero
+	if hud != null:
+		hud.bind_hero(new_hero, player_idx)
+	if new_hero.has_signal("status_popup"):
+		new_hero.emit_signal("status_popup", "P%d JOINED!" % (player_idx + 1), UI_THEME.get_player_color(player_idx))
+
+
+func _on_player_continue_expired(player_idx: int) -> void:
+	if player_idx < 0 or player_idx >= _heroes.size():
+		return
+	var h: FighterBase = _heroes[player_idx]
+	if h != null and is_instance_valid(h):
+		h.visible = false
+		h.remove_from_group("players")
+		h.queue_free()
+		_heroes[player_idx] = null
+	if hud != null:
+		hud.bind_hero(null, player_idx)
+
+
+func _on_all_players_game_over() -> void:
+	if _stage_cleared or _game_over:
+		return
+	_game_over = true
+	if hud != null:
+		hud.stop_stage_timer()
+	if _game_over_overlay != null:
+		var gold_earned: int = hud.get_gold() if hud != null else GameManager.session_gold
+		_game_over_overlay.open_game_over(gold_earned)
+
+
+func _on_restart_requested() -> void:
+	GameManager.restart_current_stage()
+
+
+func _on_char_select_requested() -> void:
+	GameManager.goto_character_select()
+
+
+func _on_title_requested() -> void:
+	GameManager.goto_title()
+
+
+func get_walkbox_y_at(world_x: float) -> Vector2:
+	if walkable_bounds != null and walkable_bounds.has_method("get_bounds_y"):
+		return walkable_bounds.call("get_bounds_y", world_x) as Vector2
+	return Vector2(WALKBOX_MIN_Y, WALKBOX_MAX_Y)
+
+
+func _sync_hero_walkbox(target_hero: FighterBase, clamp_to_viewport: bool = false) -> void:
 	if target_hero == null:
 		return
-	target_hero.walkbox_min_x = _cam_min_x + WALKBOX_PAD_X
-	target_hero.walkbox_max_x = _cam_max_x - WALKBOX_PAD_X
-	target_hero.walkbox_min_y = WALKBOX_MIN_Y
-	target_hero.walkbox_max_y = WALKBOX_MAX_Y
+	var min_x: float = _cam_min_x + WALKBOX_PAD_X
+	var max_x: float = _cam_max_x - WALKBOX_PAD_X
+	if clamp_to_viewport and camera != null:
+		min_x = maxf(min_x, camera.position.x - 960.0 + WALKBOX_PAD_X)
+		max_x = minf(max_x, camera.position.x + 960.0 - WALKBOX_PAD_X)
+	var y_bounds: Vector2 = get_walkbox_y_at(target_hero.position.x)
+	target_hero.walkbox_min_x = min_x
+	target_hero.walkbox_max_x = max_x
+	target_hero.walkbox_min_y = y_bounds.x
+	target_hero.walkbox_max_y = y_bounds.y
 
 
 func _update_district_label() -> void:
@@ -152,8 +389,8 @@ func _tween_camera_limits(new_min_x: float, new_max_x: float) -> void:
 func _on_zone_locked(zone: EncounterZone) -> void:
 	_active_zone = zone
 	_tween_camera_limits(zone.lock_min_x, zone.lock_max_x)
-	if hero != null:
-		_sync_hero_walkbox(hero)
+	for h: FighterBase in _get_living_heroes():
+		_sync_hero_walkbox(h)
 	if hud != null:
 		hud.set_zone_title(zone.zone_title)
 
@@ -162,16 +399,28 @@ func _on_zone_cleared(zone: EncounterZone) -> void:
 	if _active_zone == zone:
 		_active_zone = null
 	_tween_camera_limits(0.0, STAGE_WIDTH)
-	if hero != null:
-		_sync_hero_walkbox(hero)
+	for h: FighterBase in _get_living_heroes():
+		_sync_hero_walkbox(h)
 	if hud == null:
 		return
 	if zone.is_boss_zone:
 		_stage_cleared = true
 		hud.stop_stage_timer()
-		var time_bonus: int = int(ceilf(hud.get_time_remaining())) * 50
+		var base_gold: int = hud.get_gold()
+		var rem_secs: int = int(ceilf(hud.get_time_remaining()))
+		var time_bonus: int = rem_secs * 50
 		hud.add_gold(time_bonus)
+		var total_gold: int = hud.get_gold()
 		hud.show_stage_banner("STAGE 1 CLEAR! LAST CALL BONUS +%d GOLD" % time_bonus, 6.0, Color(1.0, 0.92, 0.28, 1.0))
+		for h: FighterBase in _get_living_heroes():
+			if h.has_method("play_victory"):
+				h.call("play_victory")
+		var clear_tw: Tween = create_tween()
+		clear_tw.tween_interval(1.6)
+		clear_tw.tween_callback(func() -> void:
+			if _stage_clear_overlay != null:
+				_stage_clear_overlay.open_stage_clear(base_gold, rem_secs, time_bonus, total_gold, _heroes)
+		)
 	else:
 		hud.show_go_arrow()
 
@@ -294,6 +543,8 @@ func _on_stage_timer_expired() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if GameManager.is_paused or _stage_cleared or _game_over:
+		return
 	if not (event is InputEventKey):
 		return
 	var key_ev: InputEventKey = event as InputEventKey
@@ -317,17 +568,20 @@ func _unhandled_input(event: InputEvent) -> void:
 func _switch_active_hero() -> void:
 	if actors == null or HERO_SCENES.is_empty():
 		return
-	var spawn_pos: Vector2 = hero.position if hero != null else Vector2(360.0, 820.0)
-	var old_facing: int = hero.facing if hero != null else 1
-	var prev_armor: int = int(hero.get("armor_level")) if hero != null else 0
-	var prev_oc: float = float(hero.get("overcharge_timer")) if hero != null else 0.0
-	if hero != null and is_instance_valid(hero):
-		hero.queue_free()
+	var p1_hero: FighterBase = _heroes[0] if (_heroes[0] != null and is_instance_valid(_heroes[0])) else hero
+	var spawn_pos: Vector2 = p1_hero.position if p1_hero != null else Vector2(360.0, 820.0)
+	var old_facing: int = p1_hero.facing if p1_hero != null else 1
+	var prev_armor: int = int(p1_hero.get("armor_level")) if p1_hero != null else 0
+	var prev_oc: float = float(p1_hero.get("overcharge_timer")) if p1_hero != null else 0.0
+	if p1_hero != null and is_instance_valid(p1_hero):
+		p1_hero.remove_from_group("players")
+		p1_hero.queue_free()
 
 	_active_hero_idx = (_active_hero_idx + 1) % HERO_SCENES.size()
 	var next_hero: FighterBase = HERO_SCENES[_active_hero_idx].instantiate() as FighterBase
 	if next_hero == null:
 		return
+	next_hero.set("player_index", 0)
 	next_hero.position = spawn_pos
 	next_hero.set("play_intro_on_ready", false)
 	actors.add_child(next_hero)
@@ -337,12 +591,20 @@ func _switch_active_hero() -> void:
 			next_hero.set("overcharge_timer", maxf(prev_oc, 1.0))
 		next_hero.call("apply_armor_level", prev_armor)
 	_sync_hero_walkbox(next_hero)
+	_heroes[0] = next_hero
 	hero = next_hero
+	var p1_slot: Dictionary = GameManager.get_slot(0)
+	if not p1_slot.is_empty():
+		p1_slot["hero_id"] = GameManager.PLAYABLE_HERO_IDS[_active_hero_idx]
+		p1_slot["joined"] = true
+		p1_slot["is_ko"] = false
+		if int(p1_slot["lives"]) <= 0:
+			p1_slot["lives"] = GameManager.DEFAULT_LIVES
 	if hud != null:
-		hud.bind_hero(hero)
-	if hero.has_signal("status_popup"):
-		var label_name: String = String(hero.get("hero_id")).to_upper()
-		hero.emit_signal("status_popup", "SWITCHED -> %s (TAB/F5)" % label_name, Color(0.95, 0.9, 0.4))
+		hud.bind_hero(next_hero, 0)
+	if next_hero.has_signal("status_popup"):
+		var label_name: String = String(next_hero.get("hero_id")).to_upper()
+		next_hero.emit_signal("status_popup", "SWITCHED -> %s (TAB/F5)" % label_name, Color(0.95, 0.9, 0.4))
 
 
 func _skip_active_zone() -> void:

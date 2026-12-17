@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Tarados Quest"
-run/main_scene="res://src/stages/stage_1/stage_1.tscn"
+run/main_scene="res://src/ui/title_screen.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 run/max_fps=60
 
@@ -19,6 +19,7 @@ run/max_fps=60
 
 HitstopManager="*res://src/autoload/hitstop_manager.gd"
 InputRouter="*res://src/autoload/input_router.gd"
+GameManager="*res://src/autoload/game_manager.gd"
 
 [display]
 

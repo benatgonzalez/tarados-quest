@@ -1241,15 +1241,55 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 
 
 func _on_health_died() -> void:
+	_end_active_hitbox()
+	overcharge_timer = 0.0
+	apply_armor_level(0)
+	if GameManager.handle_hero_ko(player_index):
+		if health != null:
+			health.reset()
+		invuln_timer = 2.0
+		is_knocked_down = false
+		state = State.IDLE
+		_play_anim("idle")
+		status_popup.emit("KO! -1 LIFE (LV.0)", Color(1.0, 0.45, 0.30))
+	else:
+		enter_ko_down()
+
+
+func enter_ko_down() -> void:
+	_end_active_hitbox()
+	velocity = Vector2.ZERO
+	knockback_velocity = Vector2.ZERO
+	z_height = 0.0
+	z_velocity = 0.0
+	_sync_visuals_to_z_height()
+	is_knocked_down = true
+	invuln_timer = 0.0
+	if hurtbox != null:
+		hurtbox.invulnerable = true
+		hurtbox.set_deferred("monitorable", false)
+	state = State.KNOCKDOWN
+	_play_anim("knockdown")
+	modulate = Color(1.0, 1.0, 1.0, 0.45)
+	set_physics_process(false)
+	status_popup.emit("CONTINUE?", Color(1.0, 0.28, 0.24))
+
+
+func revive_from_ko() -> void:
 	overcharge_timer = 0.0
 	apply_armor_level(0)
 	if health != null:
 		health.reset()
-	invuln_timer = 1.2
+	if hurtbox != null:
+		hurtbox.set_deferred("monitorable", true)
+		hurtbox.invulnerable = true
 	is_knocked_down = false
+	invuln_timer = 2.4
+	modulate = Color.WHITE
 	state = State.IDLE
 	_play_anim("idle")
-	status_popup.emit("KO -> LV.0!", Color(1.0, 0.35, 0.35))
+	set_physics_process(true)
+	status_popup.emit("BACK IN ACTION!", Color(0.45, 1.0, 0.55))
 
 
 func on_landed() -> void:

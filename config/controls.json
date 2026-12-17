@@ -1,0 +1,105 @@
+{
+  "_comment": "Tarados Quest 1-4P Arcade Control Mapping. Place a copy next to the Batocera executable (controls.json) or in user://controls.json to override defaults without rebuilding.",
+  "system": {
+    "pause_keys": ["Escape"],
+    "quit_hold_actions": ["start", "coin"]
+  },
+  "players": {
+    "p1": {
+      "keys": {
+        "left": ["A"],
+        "right": ["D"],
+        "up": ["W"],
+        "down": ["S"],
+        "attack": ["J", "Z"],
+        "jump": ["K", "X", "Space"],
+        "power": ["L", "C"],
+        "start": ["Enter", "1"],
+        "coin": ["5", "Backspace"]
+      },
+      "joy_buttons": {
+        "left": ["DPAD_LEFT"],
+        "right": ["DPAD_RIGHT"],
+        "up": ["DPAD_UP"],
+        "down": ["DPAD_DOWN"],
+        "attack": ["X", "B"],
+        "jump": ["A"],
+        "power": ["Y", "RIGHT_SHOULDER"],
+        "start": ["START"],
+        "coin": ["BACK"]
+      }
+    },
+    "p2": {
+      "keys": {
+        "left": ["Left"],
+        "right": ["Right"],
+        "up": ["Up"],
+        "down": ["Down"],
+        "attack": ["Comma", "KP_1"],
+        "jump": ["Period", "KP_2"],
+        "power": ["Slash", "KP_3"],
+        "start": ["KP_Enter", "2"],
+        "coin": ["6", "KP_0"]
+      },
+      "joy_buttons": {
+        "left": ["DPAD_LEFT"],
+        "right": ["DPAD_RIGHT"],
+        "up": ["DPAD_UP"],
+        "down": ["DPAD_DOWN"],
+        "attack": ["X", "B"],
+        "jump": ["A"],
+        "power": ["Y", "RIGHT_SHOULDER"],
+        "start": ["START"],
+        "coin": ["BACK"]
+      }
+    },
+    "p3": {
+      "keys": {
+        "left": ["F"],
+        "right": ["H"],
+        "up": ["T"],
+        "down": ["G"],
+        "attack": ["R"],
+        "jump": ["Y"],
+        "power": ["U"],
+        "start": ["3"],
+        "coin": ["7"]
+      },
+      "joy_buttons": {
+        "left": ["DPAD_LEFT"],
+        "right": ["DPAD_RIGHT"],
+        "up": ["DPAD_UP"],
+        "down": ["DPAD_DOWN"],
+        "attack": ["X", "B"],
+        "jump": ["A"],
+        "power": ["Y", "RIGHT_SHOULDER"],
+        "start": ["START"],
+        "coin": ["BACK"]
+      }
+    },
+    "p4": {
+      "keys": {
+        "left": ["KP_4"],
+        "right": ["KP_6"],
+        "up": ["KP_8"],
+        "down": ["KP_5"],
+        "attack": ["KP_7"],
+        "jump": ["KP_9"],
+        "power": ["KP_Add"],
+        "start": ["4"],
+        "coin": ["8"]
+      },
+      "joy_buttons": {
+        "left": ["DPAD_LEFT"],
+        "right": ["DPAD_RIGHT"],
+        "up": ["DPAD_UP"],
+        "down": ["DPAD_DOWN"],
+        "attack": ["X", "B"],
+        "jump": ["A"],
+        "power": ["Y", "RIGHT_SHOULDER"],
+        "start": ["START"],
+        "coin": ["BACK"]
+      }
+    }
+  }
+}
