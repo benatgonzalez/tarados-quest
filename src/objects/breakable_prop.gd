@@ -1,5 +1,6 @@
 class_name BreakableProp
 extends Node2D
+const GameAudio: GDScript = preload("res://src/autoload/audio_manager.gd")
 
 ## Reusable destructible tavern prop with intact/shattered sprites, debris burst, and arc-bounce ItemData/Relic drops.
 

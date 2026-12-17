@@ -1,5 +1,6 @@
 class_name Stage1
 extends Node2D
+const GameAudio: GDScript = preload("res://src/autoload/audio_manager.gd")
 
 ## Stage 1: Timed Tavern Street (~24,972 px seamless 15-screen chain: Crucifix Monolith -> Rancheria -> Basilica -> Torre Salazar -> Santa Maria St -> City Hall -> Churruca Kaia Bridge -> Plaza del Solar Boss).
 

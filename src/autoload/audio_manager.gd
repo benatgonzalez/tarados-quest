@@ -1,4 +1,3 @@
-class_name GameAudio
 extends Node
 
 ## Global 1991 CPS-1 arcade audio manager: pooled SFX/Voice/Ambience players,

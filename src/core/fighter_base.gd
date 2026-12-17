@@ -1,5 +1,6 @@
 class_name FighterBase
 extends CharacterBody2D
+const GameAudio: GDScript = preload("res://src/autoload/audio_manager.gd")
 
 ## Base 2.5D belt-scroller actor on the ground plane (X/Z) with simulated jump height (z_height).
 
