@@ -3,7 +3,6 @@ extends Control
 
 ## Bottom-of-screen 1991 Capcom arcade lifebar strip for engaged enemies (2.0s linger) and wide boss lifebars.
 
-const PALETTE_SHADER: Shader = preload("res://src/enemies/enemy_palette_swap.gdshader")
 const DEFAULT_LINGER: float = 2.0
 const MAX_REGULAR_CARDS: int = 3
 const MAX_BOSS_CARDS: int = 2
@@ -83,10 +82,6 @@ func _build_card(is_boss: bool, width: float, height: float) -> Dictionary:
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(portrait)
 
-	var mat := ShaderMaterial.new()
-	mat.shader = PALETTE_SHADER
-	portrait.material = mat
-
 	var info_x: float = p_size + 18.0
 	var bar_w: float = width - info_x - 12.0
 
@@ -124,7 +119,6 @@ func _build_card(is_boss: bool, width: float, height: float) -> Dictionary:
 	return {
 		"root": panel,
 		"portrait": portrait,
-		"material": mat,
 		"name": name_lbl,
 		"hp_label": hp_lbl,
 		"bar_fill": bar_fill,
@@ -234,9 +228,3 @@ func _sync_cards(cards: Array[Dictionary], data_list: Array[Dictionary], _scale:
 
 		var portrait: TextureRect = c["portrait"] as TextureRect
 		portrait.texture = d.get("portrait") as Texture2D
-		var mat: ShaderMaterial = c["material"] as ShaderMaterial
-		var p: Dictionary = d.get("params", {}) as Dictionary
-		mat.set_shader_parameter("cloth_hue_shift", float(p.get("cloth_hue", 0.0)))
-		mat.set_shader_parameter("cloth_sat_mult", float(p.get("sat", 1.0)))
-		mat.set_shader_parameter("skin_warm_shift", float(p.get("skin_hue", 0.0)))
-		mat.set_shader_parameter("skin_val_mult", float(p.get("skin_val", 1.0)))

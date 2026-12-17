@@ -174,20 +174,24 @@ func _spawn_single_enemy(spec: Dictionary) -> void:
 	if enemy == null:
 		return
 	var from_right: bool = (i % 2 == 0)
+	var spawn_x: float = (lock_max_x + 48.0) if from_right else (lock_min_x - 48.0)
+	var bounds: Vector2 = _get_walk_y_bounds(spawn_x)
 	var spawn_pos: Vector2
 	if not door_spawn_points.is_empty() and (i % 3 == 2):
 		spawn_pos = door_spawn_points[i % door_spawn_points.size()]
-		spawn_pos.y = maxf(spawn_pos.y, 742.0)
+		var dp_bounds: Vector2 = _get_walk_y_bounds(spawn_pos.x)
+		spawn_pos.y = clampf(spawn_pos.y, dp_bounds.x + 6.0, dp_bounds.y - 12.0)
+		bounds = dp_bounds
 	else:
-		var spawn_x: float = (lock_max_x + 48.0) if from_right else (lock_min_x - 48.0)
-		var lane_y: float = clampf(755.0 + float(i % 4) * 56.0 + _rng.randf_range(-18.0, 18.0), 742.0, 982.0)
+		var lane_span: float = maxf(24.0, bounds.y - bounds.x - 36.0)
+		var lane_y: float = clampf(bounds.x + 14.0 + (float(i % 4) / 3.0) * lane_span + _rng.randf_range(-14.0, 14.0), bounds.x + 6.0, bounds.y - 16.0)
 		spawn_pos = Vector2(spawn_x, lane_y)
 	enemy.position = spawn_pos
 	actors_container.add_child(enemy)
 	enemy.walkbox_min_x = lock_min_x + 56.0
 	enemy.walkbox_max_x = lock_max_x - 56.0
-	enemy.walkbox_min_y = 735.0
-	enemy.walkbox_max_y = 1008.0
+	enemy.walkbox_min_y = bounds.x
+	enemy.walkbox_max_y = bounds.y
 	enemy.set_facing(-1.0 if from_right else 1.0)
 	if _hurry_up_active:
 		if enemy.has_method("set_hurry_up"):
@@ -230,15 +234,18 @@ func _spawn_boss_duo() -> void:
 			continue
 		boss.position = spec["pedestal_pos"] as Vector2
 		actors_container.add_child(boss)
+		var land_p: Vector2 = spec["land_pos"] as Vector2
+		var b_bounds: Vector2 = _get_walk_y_bounds(land_p.x)
+		land_p.y = clampf(land_p.y, b_bounds.x + 8.0, b_bounds.y - 12.0)
 		boss.walkbox_min_x = lock_min_x + 64.0
 		boss.walkbox_max_x = lock_max_x - 64.0
-		boss.walkbox_min_y = 735.0
-		boss.walkbox_max_y = 1008.0
+		boss.walkbox_min_y = b_bounds.x
+		boss.walkbox_max_y = b_bounds.y
 		if _hurry_up_active:
 			boss.set_hurry_up(true)
 		boss.begin_pedestal_drop(
 			spec["pedestal_pos"] as Vector2,
-			spec["land_pos"] as Vector2,
+			land_p,
 			float(spec["z_start"]),
 			0.92,
 			String(spec["callout"]),
@@ -253,13 +260,14 @@ func _spawn_boss_duo() -> void:
 			continue
 		var from_right: bool = (i % 2 == 0)
 		var spawn_x: float = (lock_max_x + 48.0) if from_right else (lock_min_x - 48.0)
-		var lane_y: float = 760.0 if i == 0 else 920.0
+		var e_bounds: Vector2 = _get_walk_y_bounds(spawn_x)
+		var lane_y: float = clampf(e_bounds.x + 12.0 if i == 0 else e_bounds.y - 48.0, e_bounds.x + 6.0, e_bounds.y - 12.0)
 		escort.position = Vector2(spawn_x, lane_y)
 		actors_container.add_child(escort)
 		escort.walkbox_min_x = lock_min_x + 56.0
 		escort.walkbox_max_x = lock_max_x - 56.0
-		escort.walkbox_min_y = 735.0
-		escort.walkbox_max_y = 1008.0
+		escort.walkbox_min_y = e_bounds.x
+		escort.walkbox_max_y = e_bounds.y
 		escort.set_facing(-1.0 if from_right else 1.0)
 		if _hurry_up_active:
 			if escort.has_method("set_hurry_up"):
@@ -279,12 +287,14 @@ func _spawn_victor_chavarri() -> void:
 	var ped_x: float = monument_x if monument_x > 0.0 else (lock_max_x - 380.0)
 	var pedestal_pos := Vector2(ped_x, 536.0)
 	var land_pos := Vector2(lock_min_x + (ped_x - lock_min_x) * 0.54, 816.0)
+	var v_bounds: Vector2 = _get_walk_y_bounds(land_pos.x)
+	land_pos.y = clampf(land_pos.y, v_bounds.x + 10.0, v_bounds.y - 12.0)
 	victor.position = pedestal_pos
 	actors_container.add_child(victor)
 	victor.walkbox_min_x = lock_min_x + 64.0
 	victor.walkbox_max_x = lock_max_x - 64.0
-	victor.walkbox_min_y = 735.0
-	victor.walkbox_max_y = 1008.0
+	victor.walkbox_min_y = v_bounds.x
+	victor.walkbox_max_y = v_bounds.y
 	if _hurry_up_active:
 		victor.set_hurry_up(true)
 	victor.begin_pedestal_drop(
@@ -340,3 +350,11 @@ func set_hurry_up(active: bool) -> void:
 				e.call("set_hurry_up", true)
 			elif e is FighterBase:
 				(e as FighterBase).move_speed_x = 346.0
+
+
+func _get_walk_y_bounds(world_x: float) -> Vector2:
+	if get_tree() != null:
+		var stage_node: Node = get_tree().get_first_node_in_group("walkable_stage")
+		if stage_node != null and stage_node.has_method("get_walkbox_y_at"):
+			return stage_node.call("get_walkbox_y_at", world_x) as Vector2
+	return Vector2(780.0, 1008.0)

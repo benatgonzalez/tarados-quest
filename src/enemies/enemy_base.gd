@@ -4,7 +4,6 @@ extends FighterBase
 ## Shared 2.5D base class for Stage 1 PixelLab-animated enemies with AttackSlotManager flanking, Time-Stop, callouts, and Relic drops.
 
 const RELIC_SCENE: PackedScene = preload("res://src/items/relic_pickup.tscn")
-const ENEMY_PALETTE_SHADER: Shader = preload("res://src/enemies/enemy_palette_swap.gdshader")
 const SPRITE_SCALE: Vector2 = Vector2(1.42, 1.42)
 
 const VARIANT_PROFILES: Dictionary = {
@@ -133,18 +132,7 @@ func _setup_variant_palette() -> void:
 	var p: Dictionary = profiles[idx] as Dictionary
 	display_name = String(p.get("name", "THUG"))
 	subtype_label = String(p.get("tag", "ENEMY"))
-	_variant_params = p
-	if sprite != null and ENEMY_PALETTE_SHADER != null:
-		var mat := ShaderMaterial.new()
-		mat.shader = ENEMY_PALETTE_SHADER
-		mat.set_shader_parameter("flash_amount", 0.0)
-		mat.set_shader_parameter("flash_color", Color.WHITE)
-		mat.set_shader_parameter("cloth_hue_shift", float(p.get("cloth_hue", 0.0)))
-		mat.set_shader_parameter("cloth_sat_mult", float(p.get("sat", 1.0)))
-		mat.set_shader_parameter("skin_warm_shift", float(p.get("skin_hue", 0.0)))
-		mat.set_shader_parameter("skin_val_mult", float(p.get("skin_val", 1.0)))
-		sprite.material = mat
-		_hit_flash_material = mat
+	_variant_params = {}
 
 
 func get_hud_title() -> String:
@@ -170,7 +158,7 @@ func get_hud_portrait_texture() -> Texture2D:
 
 
 func get_hud_palette_params() -> Dictionary:
-	return _variant_params
+	return {}
 
 
 func mark_engaged(duration: float = 2.0) -> void:

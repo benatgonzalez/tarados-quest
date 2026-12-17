@@ -82,6 +82,7 @@ func _ready() -> void:
 		camera.limit_right = int(STAGE_WIDTH)
 
 	_spawn_session_heroes()
+	_snap_props_to_walkable_bounds()
 	_setup_overlays()
 
 	if not GameManager.player_continue_expired.is_connected(_on_player_continue_expired):
@@ -205,6 +206,7 @@ func _process(delta: float) -> void:
 			camera.position.y = 540.0
 		for h: FighterBase in living:
 			_sync_hero_walkbox(h, living.size() >= 2)
+		_sync_actor_walkboxes()
 		_update_district_label()
 
 
@@ -331,6 +333,29 @@ func get_walkbox_y_at(world_x: float) -> Vector2:
 	if walkable_bounds != null and walkable_bounds.has_method("get_bounds_y"):
 		return walkable_bounds.call("get_bounds_y", world_x) as Vector2
 	return Vector2(WALKBOX_MIN_Y, WALKBOX_MAX_Y)
+
+
+func _snap_props_to_walkable_bounds() -> void:
+	if actors == null:
+		return
+	for child: Node in actors.get_children():
+		if child is BreakableProp and not (child is SpawnDoor):
+			var p := child as BreakableProp
+			var bounds: Vector2 = get_walkbox_y_at(p.position.x)
+			p.position.y = clampf(p.position.y, bounds.x + 8.0, bounds.y - 8.0)
+
+
+func _sync_actor_walkboxes() -> void:
+	if actors == null:
+		return
+	for child: Node in actors.get_children():
+		if child is FighterBase and not child.is_in_group("players"):
+			var f := child as FighterBase
+			if f is BossEnemyBase and (f as BossEnemyBase).is_descending_from_statue:
+				continue
+			var bounds: Vector2 = get_walkbox_y_at(f.position.x)
+			f.walkbox_min_y = bounds.x
+			f.walkbox_max_y = bounds.y
 
 
 func _sync_hero_walkbox(target_hero: FighterBase, clamp_to_viewport: bool = false) -> void:
@@ -666,12 +691,14 @@ func _spawn_grunt_and_craving() -> void:
 	var grunt: FighterBase = enemy_scene.instantiate() as FighterBase
 	if grunt != null:
 		var grunt_dx: float = 288.0 if hero.position.x < (_cam_max_x - 360.0) else -288.0
-		grunt.position = Vector2(clampf(hero.position.x + grunt_dx, min_x, max_x), hero.position.y)
+		var spawn_x: float = clampf(hero.position.x + grunt_dx, min_x, max_x)
+		var g_bounds: Vector2 = get_walkbox_y_at(spawn_x)
+		grunt.position = Vector2(spawn_x, clampf(hero.position.y, g_bounds.x + 8.0, g_bounds.y - 8.0))
 		actors.add_child(grunt)
 		grunt.walkbox_min_x = min_x
 		grunt.walkbox_max_x = max_x
-		grunt.walkbox_min_y = WALKBOX_MIN_Y
-		grunt.walkbox_max_y = WALKBOX_MAX_Y
+		grunt.walkbox_min_y = g_bounds.x
+		grunt.walkbox_max_y = g_bounds.y
 
 	var cur_id: StringName = StringName(hero.get("hero_id"))
 	var item_res: ItemData = COFFEE_ITEM

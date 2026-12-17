@@ -1,4 +1,4 @@
-[gd_scene load_steps=69 format=3]
+[gd_scene load_steps=70 format=3]
 
 [ext_resource type="Script" path="res://src/stages/stage_1/stage_1.gd" id="1_stage"]
 [ext_resource type="Texture2D" path="res://assets/sprites/stages/stage_1_v2/v2_sky_town.png" id="2_sky"]
@@ -52,6 +52,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/objects/door_portu_zaharra_party_strip.png" id="50_dp_party"]
 [ext_resource type="Texture2D" path="res://assets/sprites/objects/door_estropo_leaf.png" id="51_de_leaf"]
 [ext_resource type="Texture2D" path="res://assets/sprites/objects/door_estropo_party_strip.png" id="52_de_party"]
+[ext_resource type="Script" path="res://src/core/walkable_bounds.gd" id="53_bounds"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_zone"]
 size = Vector2(96, 360)
@@ -194,6 +195,7 @@ texture = ExtResource("3_mid")
 centered = false
 
 [node name="StreetLayer" type="Node2D" parent="."]
+z_index = -5
 
 [node name="Pano_01" type="Sprite2D" parent="StreetLayer"]
 texture_filter = 1
@@ -284,6 +286,20 @@ position = Vector2(23040, 0)
 scale = Vector2(2, 2)
 texture = ExtResource("17_p13")
 centered = false
+
+[node name="WalkableBounds" type="Node2D" parent="."]
+z_index = 50
+script = ExtResource("53_bounds")
+
+[node name="WalkableTopEdge" type="Line2D" parent="WalkableBounds"]
+points = PackedVector2Array(0, 782, 1900, 782, 3800, 784, 5760, 780, 7680, 782, 9600, 784, 11520, 784, 13440, 782, 15360, 782, 17280, 782, 19200, 784, 21120, 788, 23040, 780, 24100, 774, 24250, 790, 24972, 790)
+width = 6.0
+default_color = Color(0.2, 1, 0.35, 0.85)
+
+[node name="WalkableBottomEdge" type="Line2D" parent="WalkableBounds"]
+points = PackedVector2Array(0, 1008, 24972, 1008)
+width = 6.0
+default_color = Color(1, 0.75, 0.2, 0.85)
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(960, 540)

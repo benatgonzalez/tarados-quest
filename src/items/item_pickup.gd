@@ -69,7 +69,12 @@ func _physics_process(delta: float) -> void:
 	if z_height > 0.0 or z_velocity > 0.0:
 		if _ground_vel != Vector2.ZERO:
 			position += _ground_vel * delta
-			position.y = clampf(position.y, 735.0, 996.0)
+			var bounds := Vector2(780.0, 996.0)
+			if get_tree() != null:
+				var stage_node: Node = get_tree().get_first_node_in_group("walkable_stage")
+				if stage_node != null and stage_node.has_method("get_walkbox_y_at"):
+					bounds = stage_node.call("get_walkbox_y_at", position.x) as Vector2
+			position.y = clampf(position.y, bounds.x, minf(bounds.y - 12.0, 996.0))
 		z_height += z_velocity * delta
 		z_velocity -= POP_GRAVITY * delta
 		if z_height <= 0.0:

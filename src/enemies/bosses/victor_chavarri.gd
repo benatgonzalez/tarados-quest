@@ -4,22 +4,29 @@ extends BossEnemyBase
 ## Phase 2 finale boss: Golden-Bronze Iron Baron with cane saber slashes, blitz dashes, and falling molten iron ingots.
 
 const INGOT_SCENE: GDScript = preload("res://src/vfx/molten_ingot.gd")
+const FOUNDRY_VFX_SCRIPT: GDScript = preload("res://src/vfx/victor_foundry_vfx.gd")
 
 enum BaronPattern {
 	NONE,
 	DASH_WINDUP,
 	DASH_BLITZ,
 	INGOT_SUMMON,
+	FURNACE_ULTIMATE_WINDUP,
+	FURNACE_ULTIMATE_ACTIVE,
 }
 
 var _saber_attack: AttackData = null
 var _dash_attack: AttackData = null
 var _special_cooldown: float = 1.8
 var _jump_cooldown: float = 2.8
+var _ultimate_cooldown: float = 0.0
+var _ultimate_used_at_low_hp: bool = false
 var _pattern: BaronPattern = BaronPattern.NONE
 var _use_ingots_next: bool = false
 var _spawned_ingots: bool = false
+var _ultimate_fired: bool = false
 var _dash_dir: float = -1.0
+var _dash_wave_spawned: bool = false
 
 @onready var dash_hitbox: Hitbox = get_node_or_null("GroundHitboxes/DashHitbox") as Hitbox
 
@@ -62,11 +69,19 @@ func _load_anim_sheets() -> void:
 func _ai_approach_or_pace(delta: float) -> void:
 	_special_cooldown = maxf(0.0, _special_cooldown - delta)
 	_jump_cooldown = maxf(0.0, _jump_cooldown - delta)
+	_ultimate_cooldown = maxf(0.0, _ultimate_cooldown - delta)
 	super._ai_approach_or_pace(delta)
 	if not is_grounded():
 		_play_anim(&"jump", 12.0, false)
 		return
 	if state == BaseState.APPROACH:
+		if health != null and health.max_hp > 0:
+			var hp_ratio: float = float(health.current_hp) / float(health.max_hp)
+			if (not _ultimate_used_at_low_hp and hp_ratio <= 0.55) or (_ultimate_used_at_low_hp and _ultimate_cooldown <= 0.0):
+				_ultimate_used_at_low_hp = true
+				_ultimate_cooldown = 14.0
+				_enter_furnace_ultimate()
+				return
 		var t: FighterBase = _find_target()
 		if t != null:
 			var dist: float = global_position.distance_to(t.global_position)
@@ -103,6 +118,7 @@ func _enter_dash_windup(target_hero: FighterBase) -> void:
 	state = BaseState.SPECIAL
 	_pattern = BaronPattern.DASH_WINDUP
 	_state_timer = 0.45
+	_dash_wave_spawned = false
 	has_super_armor = true
 	velocity = Vector2.ZERO
 	_dash_dir = 1.0 if target_hero.global_position.x >= global_position.x else -1.0
@@ -122,6 +138,18 @@ func _enter_ingot_summon() -> void:
 	show_callout("¡LLUVIA DE HIERRO!", Color(1.0, 0.56, 0.16, 1.0), 1.05)
 
 
+func _enter_furnace_ultimate() -> void:
+	state = BaseState.SPECIAL
+	_pattern = BaronPattern.FURNACE_ULTIMATE_WINDUP
+	_state_timer = 0.95
+	_ultimate_fired = false
+	has_super_armor = true
+	velocity = Vector2.ZERO
+	_play_anim(&"special", 10.0, false)
+	show_callout("¡ALTOS HORNOS DE BIZKAIA!", Color(1.0, 0.72, 0.18, 1.0), 1.55)
+	HitstopManager.add_shake(0.55)
+
+
 func _ai_special(delta: float) -> void:
 	_state_timer -= delta
 	match _pattern:
@@ -133,7 +161,12 @@ func _ai_special(delta: float) -> void:
 				_play_anim(&"attack", 20.0, false)
 				if dash_hitbox != null:
 					dash_hitbox.activate(_dash_attack)
-				HitstopManager.add_shake(0.25)
+				if not _dash_wave_spawned and get_parent() != null:
+					_dash_wave_spawned = true
+					FOUNDRY_VFX_SCRIPT.spawn_shockwave(
+						get_parent(), self, global_position + Vector2(_dash_dir * 72.0, 0.0), _dash_dir, 26
+					)
+				HitstopManager.add_shake(0.28)
 		BaronPattern.DASH_BLITZ:
 			velocity = Vector2(_dash_dir * 720.0, 0.0)
 			if _state_timer <= 0.0:
@@ -144,10 +177,22 @@ func _ai_special(delta: float) -> void:
 			velocity = Vector2.ZERO
 			if not _spawned_ingots and _state_timer <= 0.48:
 				_spawned_ingots = true
-				_drop_molten_ingots()
+				_drop_molten_ingots(5)
 				HitstopManager.add_shake(0.45)
 			if _state_timer <= 0.0:
 				_finish_baron_special(0.28)
+		BaronPattern.FURNACE_ULTIMATE_WINDUP:
+			velocity = Vector2.ZERO
+			if _state_timer <= 0.0:
+				_pattern = BaronPattern.FURNACE_ULTIMATE_ACTIVE
+				_state_timer = 1.65
+				if not _ultimate_fired:
+					_ultimate_fired = true
+					_trigger_furnace_ultimate()
+		BaronPattern.FURNACE_ULTIMATE_ACTIVE:
+			velocity = Vector2.ZERO
+			if _state_timer <= 0.0:
+				_finish_baron_special(0.45)
 		_:
 			_finish_baron_special(0.30)
 
@@ -161,26 +206,57 @@ func _finish_baron_special(recover_time: float) -> void:
 	_play_anim(&"idle", 10.0, true)
 
 
-func _drop_molten_ingots() -> void:
+func _drop_molten_ingots(count: int = 5) -> void:
 	if get_parent() == null:
 		return
 	var target_hero: FighterBase = _find_target()
 	var anchor: Vector2 = target_hero.global_position if target_hero != null else global_position + Vector2(-220.0, 0.0)
-	var offsets: Array[Vector2] = [
+	var base_offsets: Array[Vector2] = [
 		Vector2.ZERO,
-		Vector2(-190.0, _rng.randf_range(-75.0, 75.0)),
-		Vector2(190.0, _rng.randf_range(-75.0, 75.0)),
+		Vector2(-200.0, -56.0),
+		Vector2(200.0, 56.0),
+		Vector2(-380.0, 42.0),
+		Vector2(380.0, -48.0),
 	]
-	for off: Vector2 in offsets:
+	var total: int = mini(count, base_offsets.size())
+	for idx in range(total):
+		var off: Vector2 = base_offsets[idx]
 		var ingot: MoltenIngotProjectile = INGOT_SCENE.new() as MoltenIngotProjectile
 		if ingot == null:
 			continue
 		var drop_pos := Vector2(
 			clampf(anchor.x + off.x, walkbox_min_x + 48.0, walkbox_max_x - 48.0),
-			clampf(anchor.y + off.y, walkbox_min_y + 24.0, walkbox_max_y - 24.0)
+			clampf(anchor.y + off.y + _rng.randf_range(-20.0, 20.0), walkbox_min_y + 20.0, walkbox_max_y - 20.0)
 		)
 		get_parent().add_child(ingot)
 		ingot.setup(self, drop_pos, 24)
+
+
+func _trigger_furnace_ultimate() -> void:
+	if get_parent() == null:
+		return
+	var arena_left: float = walkbox_min_x - 64.0
+	var arena_right: float = walkbox_max_x + 64.0
+	FOUNDRY_VFX_SCRIPT.spawn_furnace_embers_curtain(get_parent(), arena_left, 2.2)
+	HitstopManager.add_shake(0.75)
+
+	# 8 sweeping lava pillars staggered across the entire arena with safe lane dodge spacing
+	var min_x: float = arena_left + 120.0
+	var max_x: float = arena_right - 220.0
+	var lanes: Array[float] = [
+		walkbox_min_y + 28.0,
+		(walkbox_min_y + walkbox_max_y) * 0.5,
+		walkbox_max_y - 28.0,
+		walkbox_min_y + 58.0,
+	]
+	for i in range(8):
+		var t: float = float(i) / 7.0
+		var px: float = lerpf(min_x, max_x, t) + _rng.randf_range(-32.0, 32.0)
+		var py: float = lanes[i % lanes.size()] + _rng.randf_range(-16.0, 16.0)
+		var pos := Vector2(clampf(px, min_x, max_x), clampf(py, walkbox_min_y + 18.0, walkbox_max_y - 18.0))
+		FOUNDRY_VFX_SCRIPT.spawn_lava_pillar(get_parent(), self, pos, 2.65, 28, 0.72 + float(i % 3) * 0.14)
+
+	_drop_molten_ingots(3)
 
 
 func _on_health_died() -> void:

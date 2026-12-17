@@ -65,8 +65,8 @@ func _setup_backdrop_aperture() -> void:
 
 	_aperture_root = Node2D.new()
 	_aperture_root.name = "ApertureRoot"
-	_aperture_root.z_index = -2
-	_aperture_root.scale = sprite_scale
+	_aperture_root.z_index = -1
+	_aperture_root.scale = Vector2(2.0, 2.0)
 	_aperture_root.visible = false
 	visual_pivot.add_child(_aperture_root)
 
@@ -232,15 +232,20 @@ func burst_open_and_spawn(
 	var enemy: FighterBase = enemy_scene.instantiate() as FighterBase
 	if enemy == null:
 		return null
-	enemy.position = Vector2(position.x, maxf(position.y + 12.0, 748.0))
+	var bounds := Vector2(782.0, 1008.0)
+	if get_tree() != null:
+		var stage_node: Node = get_tree().get_first_node_in_group("walkable_stage")
+		if stage_node != null and stage_node.has_method("get_walkbox_y_at"):
+			bounds = stage_node.call("get_walkbox_y_at", position.x) as Vector2
+	enemy.position = Vector2(position.x, clampf(maxf(position.y + 18.0, bounds.x + 6.0), bounds.x, bounds.y))
 	actors_container.add_child(enemy)
 	enemy.walkbox_min_x = lock_min_x + 56.0
 	enemy.walkbox_max_x = lock_max_x - 56.0
-	enemy.walkbox_min_y = 735.0
-	enemy.walkbox_max_y = 1008.0
+	enemy.walkbox_min_y = bounds.x
+	enemy.walkbox_max_y = bounds.y
 	enemy.set_facing(-1.0)
 	enemy.z_height = 6.0
-	enemy.z_velocity = 165.0
+	enemy.z_velocity = 155.0
 	if hurry_up:
 		if enemy.has_method("set_hurry_up"):
 			enemy.call("set_hurry_up", true)
