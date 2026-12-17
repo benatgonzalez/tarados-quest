@@ -67,7 +67,7 @@ func _enter_drink_then_throw() -> void:
 	velocity = Vector2.ZERO
 	_play_anim(&"drink", 12.0, false)
 	show_callout("*GULP*", Color(0.55, 0.95, 0.45, 1.0), 0.75)
-	GameAudio.play_voice(&"enemy_drunk_glug", 0.0, 0.05, 220)
+	GameAudio.play_enemy_sentence(&"enemy_drunk_glug", 0.5, 0.03)
 
 
 func _ai_special(delta: float) -> void:

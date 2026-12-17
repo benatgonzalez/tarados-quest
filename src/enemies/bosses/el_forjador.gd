@@ -99,6 +99,7 @@ func _enter_ember_slam() -> void:
 	velocity = Vector2.ZERO
 	_play_anim(&"special", 10.0, false)
 	show_callout("¡AL YUNQUE!", Color(1.0, 0.56, 0.18, 1.0), 0.95)
+	GameAudio.play_enemy_sentence(&"boss_forjador_line", 1.0, 0.02)
 
 
 func _ai_special(delta: float) -> void:

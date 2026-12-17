@@ -72,7 +72,46 @@ const SFX_CUES: Dictionary = {
 	&"enemy_parry_clang": "res://assets/audio/sfx/enemy_parry_clang.wav",
 	&"enemy_police_whistle": "res://assets/audio/sfx/enemy_police_whistle.wav",
 	&"enemy_police_shot": "res://assets/audio/sfx/enemy_police_shot.wav",
+	&"enemy_police_halt": "res://assets/audio/sfx/enemy_police_halt.wav",
+	&"enemy_hurt": "res://assets/audio/sfx/enemy_hurt.wav",
 	&"enemy_ko": "res://assets/audio/sfx/enemy_ko.wav",
+
+	# Hero & Boss Spanish Voice Lines / Grunts
+	&"voice_nat_select": "res://assets/audio/sfx/voice_nat_select.wav",
+	&"voice_nat_food": "res://assets/audio/sfx/voice_nat_food.wav",
+	&"voice_nat_lv3": "res://assets/audio/sfx/voice_nat_lv3.wav",
+	&"voice_nat_special": "res://assets/audio/sfx/voice_nat_special.wav",
+	&"voice_nat_ult": "res://assets/audio/sfx/voice_nat_ult.wav",
+	&"voice_nat_victory": "res://assets/audio/sfx/voice_nat_victory.wav",
+	&"voice_nat_hurt": "res://assets/audio/sfx/voice_nat_hurt.wav",
+
+	&"voice_jj_select": "res://assets/audio/sfx/voice_jj_select.wav",
+	&"voice_jj_food": "res://assets/audio/sfx/voice_jj_food.wav",
+	&"voice_jj_lv3": "res://assets/audio/sfx/voice_jj_lv3.wav",
+	&"voice_jj_special": "res://assets/audio/sfx/voice_jj_special.wav",
+	&"voice_jj_ult": "res://assets/audio/sfx/voice_jj_ult.wav",
+	&"voice_jj_victory": "res://assets/audio/sfx/voice_jj_victory.wav",
+	&"voice_jj_hurt": "res://assets/audio/sfx/voice_jj_hurt.wav",
+
+	&"voice_ari_select": "res://assets/audio/sfx/voice_ari_select.wav",
+	&"voice_ari_food": "res://assets/audio/sfx/voice_ari_food.wav",
+	&"voice_ari_lv3": "res://assets/audio/sfx/voice_ari_lv3.wav",
+	&"voice_ari_special": "res://assets/audio/sfx/voice_ari_special.wav",
+	&"voice_ari_ult": "res://assets/audio/sfx/voice_ari_ult.wav",
+	&"voice_ari_victory": "res://assets/audio/sfx/voice_ari_victory.wav",
+	&"voice_ari_hurt": "res://assets/audio/sfx/voice_ari_hurt.wav",
+
+	&"voice_osko_select": "res://assets/audio/sfx/voice_osko_select.wav",
+	&"voice_osko_food": "res://assets/audio/sfx/voice_osko_food.wav",
+	&"voice_osko_lv3": "res://assets/audio/sfx/voice_osko_lv3.wav",
+	&"voice_osko_special": "res://assets/audio/sfx/voice_osko_special.wav",
+	&"voice_osko_ult": "res://assets/audio/sfx/voice_osko_ult.wav",
+	&"voice_osko_victory": "res://assets/audio/sfx/voice_osko_victory.wav",
+	&"voice_osko_hurt": "res://assets/audio/sfx/voice_osko_hurt.wav",
+
+	&"boss_forjador_line": "res://assets/audio/sfx/boss_forjador_line.wav",
+	&"boss_fundidor_line": "res://assets/audio/sfx/boss_fundidor_line.wav",
+	&"boss_victor_line": "res://assets/audio/sfx/boss_victor_line.wav",
 
 	# Bosses
 	&"boss_forjador_hammer": "res://assets/audio/sfx/boss_forjador_hammer.wav",
@@ -152,6 +191,12 @@ static func play_voice(cue_id: StringName, volume_db: float = 0.0, pitch_jitter:
 	var mgr: Node = get_instance()
 	if mgr != null and mgr.has_method("trigger_voice"):
 		mgr.call("trigger_voice", cue_id, volume_db, pitch_jitter, cooldown_ms)
+
+
+static func play_enemy_sentence(cue_id: StringName, volume_db: float = 0.5, pitch_jitter: float = 0.02) -> void:
+	var mgr: Node = get_instance()
+	if mgr != null and mgr.has_method("trigger_enemy_sentence"):
+		mgr.call("trigger_enemy_sentence", cue_id, volume_db, pitch_jitter)
 
 
 static func play_ambience(cue_id: StringName, volume_db: float = -2.0, cooldown_ms: int = 200) -> void:
@@ -333,6 +378,12 @@ func trigger_sfx(cue_id: StringName, volume_db: float = 0.0, pitch_jitter: float
 
 func trigger_voice(cue_id: StringName, volume_db: float = 0.0, pitch_jitter: float = 0.03, cooldown_ms: int = 120) -> void:
 	_play_from_pool(_voice_pool, 1, cue_id, volume_db, pitch_jitter, cooldown_ms)
+
+
+func trigger_enemy_sentence(cue_id: StringName, volume_db: float = 0.5, pitch_jitter: float = 0.02) -> void:
+	if not _can_trigger(&"enemy_sentence_global", 10000):
+		return
+	_play_from_pool(_voice_pool, 1, cue_id, volume_db, pitch_jitter, 0)
 
 
 func trigger_ambience(cue_id: StringName, volume_db: float = -2.0, cooldown_ms: int = 200) -> void:

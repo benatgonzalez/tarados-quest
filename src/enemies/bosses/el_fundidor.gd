@@ -105,6 +105,7 @@ func _enter_vault_dive(target_hero: FighterBase) -> void:
 	_play_anim(&"special", 11.0, false)
 	GameAudio.play_sfx(&"jump_whoosh", 0.0, 0.04, 150)
 	show_callout("¡POR PORTU!", Color(0.45, 0.92, 0.85, 1.0), 0.95)
+	GameAudio.play_enemy_sentence(&"boss_fundidor_line", 1.0, 0.02)
 
 
 func _ai_special(delta: float) -> void:

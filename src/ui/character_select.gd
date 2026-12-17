@@ -529,6 +529,7 @@ func _handle_player_input(p: int) -> void:
 		slot["hero_id"] = target_id
 		slot["ready"] = true
 		GameAudio.play_sfx(&"menu_char_select", 0.5, 0.0, 80)
+		GameAudio.play_voice(StringName("voice_%s_select" % target_id), 0.5, 0.02, 200)
 		_refresh_all()
 		if _all_joined_players_ready():
 			_launch_selected_stage()

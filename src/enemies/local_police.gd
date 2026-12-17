@@ -87,6 +87,7 @@ func _start_shoot() -> void:
 	velocity = Vector2.ZERO
 	_play_anim(&"shoot", 15.0, false)
 	show_callout("¡QUIETO!", Color(1.0, 0.88, 0.3, 1.0), 0.7)
+	GameAudio.play_enemy_sentence(&"enemy_police_halt", 0.5, 0.02)
 
 
 func _ai_special(delta: float) -> void:

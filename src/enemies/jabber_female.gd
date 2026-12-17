@@ -76,7 +76,7 @@ func _enter_angry_taunt() -> void:
 	velocity = Vector2.ZERO
 	_play_anim(&"taunt", 14.0, false)
 	show_callout("#@!& ¡QUÉ MIRAS!", Color(1.0, 0.45, 0.82, 1.0), 0.9)
-	GameAudio.play_voice(&"enemy_female_yell", 0.0, 0.06, 250)
+	GameAudio.play_enemy_sentence(&"enemy_female_yell", 0.5, 0.03)
 
 
 func _ai_special(delta: float) -> void:

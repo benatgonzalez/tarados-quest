@@ -674,6 +674,7 @@ func trigger_special() -> bool:
 	_state_timer = 0.74
 	invuln_timer = maxf(invuln_timer, 0.80)
 	_play_anim("special_35")
+	GameAudio.play_voice(&"voice_nat_special", 0.5, 0.02, 250)
 	SuperCinemaOverlay.trigger(self, "SANCTUARY NOVA!", Color(1.0, 0.88, 0.35, 1.0), false)
 	status_popup.emit("SANCTUARY NOVA!", Color(1.0, 0.88, 0.35))
 	return true
@@ -702,6 +703,7 @@ func trigger_ultimate() -> bool:
 	_ult_shatter_pending = false
 	_ult_shatter_timer = 0.0
 	_play_anim("ultimate_solo")
+	GameAudio.play_voice(&"voice_nat_ult", 1.0, 0.02, 300)
 	SuperCinemaOverlay.trigger(self, "FASHIONABLY LATE!!", Color(1.0, 0.94, 0.42, 1.0), true)
 	status_popup.emit("FASHIONABLY LATE!", Color(1.0, 0.94, 0.45))
 	return true
@@ -812,6 +814,7 @@ func play_victory() -> void:
 	state = State.VICTORY
 	velocity = Vector2.ZERO
 	_play_anim("victory")
+	GameAudio.play_voice(&"voice_nat_victory", 0.5, 0.02, 1000)
 
 
 # ---------------------------------------------------------------------------
@@ -996,6 +999,7 @@ func collect_relic() -> void:
 		overcharge_timer = overcharge_duration
 		apply_armor_level(3)
 		GameAudio.play_sfx(&"level_up_overcharge", 1.0, 0.0, 200)
+		GameAudio.play_voice(&"voice_nat_lv3", 1.0, 0.02, 500)
 		HeroFeedbackVfx.play_level_up(self, "LV.3 RADIANT ARCH-MAGE!", Color(1.0, 0.92, 0.25, 1.0))
 		status_popup.emit("LV.3 RADIANT ARCH-MAGE!", Color(1.0, 0.92, 0.25))
 	else:
@@ -1044,6 +1048,7 @@ func collect_item(item: ItemData) -> bool:
 		GameAudio.play_sfx(&"pickup_snack", 0.0, 0.04, 80)
 	if is_craving:
 		GameAudio.play_sfx(&"pickup_craving", 0.5, 0.0, 120)
+	GameAudio.play_voice(&"voice_nat_food", 0.0, 0.02, 4000)
 	trigger_hit_flash(3)
 	return true
 
@@ -1199,6 +1204,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 
 	if data.causes_knockdown or (health != null and health.is_dead()):
 		GameAudio.play_sfx(&"hero_knockdown", 0.0, 0.04, 120)
+		GameAudio.play_voice(&"voice_nat_hurt", 0.0, 0.06, 150)
 		state = State.KNOCKDOWN
 		is_knocked_down = true
 		knockdown_timer = 0.65
@@ -1207,6 +1213,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 		_play_anim("knockdown")
 	else:
 		GameAudio.play_sfx(&"hero_hurt", -1.0, 0.05, 90)
+		GameAudio.play_voice(&"voice_nat_hurt", -1.0, 0.06, 150)
 		state = State.HITSTUN
 		hitstun_timer = data.hitstun
 		knockback_velocity = Vector2(dir_x * data.knockback.x, 0.0)

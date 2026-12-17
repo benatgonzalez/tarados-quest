@@ -729,6 +729,7 @@ func trigger_special() -> bool:
 	_state_timer = 0.74
 	invuln_timer = maxf(invuln_timer, 0.80)
 	_play_anim("special_35")
+	GameAudio.play_voice(&"voice_osko_special", 0.5, 0.02, 250)
 	SuperCinemaOverlay.trigger(self, "COLOR BOMB! VOID VORTEX!", Color(0.88, 0.42, 1.0, 1.0), false)
 	status_popup.emit("COLOR BOMB! VOID VORTEX!", Color(0.88, 0.42, 1.0))
 	return true
@@ -759,6 +760,7 @@ func trigger_ultimate() -> bool:
 	_ult_eclipse_pending = false
 	_ult_eclipse_timer = 0.0
 	_play_anim("ultimate_solo")
+	GameAudio.play_voice(&"voice_osko_ult", 1.0, 0.02, 300)
 	SuperCinemaOverlay.trigger(self, "THE SMOKE MONSTER ARRIVES!!", Color(0.76, 0.35, 1.0, 1.0), true)
 	status_popup.emit("THE SMOKE MONSTER ARRIVES!", Color(0.76, 0.35, 1.0))
 	return true
@@ -859,6 +861,7 @@ func play_victory() -> void:
 	state = State.VICTORY
 	_victory_time = 0.0
 	velocity = Vector2.ZERO
+	GameAudio.play_voice(&"voice_osko_victory", 0.5, 0.02, 1000)
 	if sprite != null:
 		sprite.modulate.a = 1.0
 	_play_anim("victory")
@@ -1052,6 +1055,7 @@ func collect_relic() -> void:
 		overcharge_timer = overcharge_duration
 		apply_armor_level(3)
 		GameAudio.play_sfx(&"level_up_overcharge", 1.0, 0.0, 200)
+		GameAudio.play_voice(&"voice_osko_lv3", 1.0, 0.02, 500)
 		HeroFeedbackVfx.play_level_up(self, "LV.3 VIP STONKS ARCHMAGE!!", Color(0.32, 1.0, 0.62, 1.0))
 		status_popup.emit("LV.3 VIP STONKS ARCHMAGE!!", Color(0.32, 1.0, 0.62))
 	elif armor_level == 1:
@@ -1104,6 +1108,7 @@ func collect_item(item: ItemData) -> bool:
 		GameAudio.play_sfx(&"pickup_snack", 0.0, 0.04, 80)
 	if is_craving:
 		GameAudio.play_sfx(&"pickup_craving", 0.5, 0.0, 120)
+	GameAudio.play_voice(&"voice_osko_food", 0.0, 0.02, 4000)
 	trigger_hit_flash(3)
 	return true
 
@@ -1253,6 +1258,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 
 	if data.causes_knockdown or (health != null and health.is_dead()):
 		GameAudio.play_sfx(&"hero_knockdown", 0.0, 0.04, 120)
+		GameAudio.play_voice(&"voice_osko_hurt", 0.0, 0.06, 150)
 		state = State.KNOCKDOWN
 		is_knocked_down = true
 		knockdown_timer = 0.65
@@ -1261,6 +1267,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 		_play_anim("knockdown")
 	else:
 		GameAudio.play_sfx(&"hero_hurt", -1.0, 0.05, 90)
+		GameAudio.play_voice(&"voice_osko_hurt", -1.0, 0.06, 150)
 		state = State.HITSTUN
 		hitstun_timer = data.hitstun
 		knockback_velocity = Vector2(dir_x * data.knockback.x, 0.0)

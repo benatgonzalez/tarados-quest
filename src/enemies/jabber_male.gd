@@ -47,7 +47,7 @@ func _enter_taunt() -> void:
 	velocity = Vector2.ZERO
 	_play_anim(&"taunt", 12.0, false)
 	show_callout("¿QUÉ, QUÉ?", Color(1.0, 0.9, 0.28, 1.0), 0.95)
-	GameAudio.play_voice(&"enemy_jabber_taunt", 0.0, 0.06, 220)
+	GameAudio.play_enemy_sentence(&"enemy_jabber_taunt", 0.5, 0.03)
 
 
 func _ai_special(delta: float) -> void:

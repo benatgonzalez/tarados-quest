@@ -55,7 +55,7 @@ func _ai_approach_or_pace(delta: float) -> void:
 		_scream_cooldown = _rng.randf_range(2.4, 4.0)
 		var lines: Array[String] = ["#@!&", "¡AY PAYO!", "¡TE RAJO!"]
 		show_callout(lines[_rng.randi_range(0, lines.size() - 1)], Color(1.0, 0.42, 0.32, 1.0), 0.9)
-		GameAudio.play_voice(&"enemy_duelist_scream", 0.0, 0.06, 300)
+		GameAudio.play_enemy_sentence(&"enemy_duelist_scream", 0.5, 0.03)
 
 
 func _enter_windup() -> void:

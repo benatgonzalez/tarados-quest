@@ -150,6 +150,7 @@ func _enter_furnace_ultimate() -> void:
 	show_callout("¡ALTOS HORNOS DE BIZKAIA!", Color(1.0, 0.72, 0.18, 1.0), 1.55)
 	HitstopManager.add_shake(0.55)
 	GameAudio.play_sfx(&"boss_victor_descend", 1.0, 0.02, 200)
+	GameAudio.play_enemy_sentence(&"boss_victor_line", 1.0, 0.02)
 
 
 func _ai_special(delta: float) -> void:
