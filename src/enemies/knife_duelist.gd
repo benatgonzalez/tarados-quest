@@ -53,7 +53,7 @@ func _ai_approach_or_pace(delta: float) -> void:
 	super._ai_approach_or_pace(delta)
 	if _scream_cooldown <= 0.0 and state == BaseState.APPROACH:
 		_scream_cooldown = _rng.randf_range(2.4, 4.0)
-		var lines: Array[String] = ["#@!&", "¡AY VA LA OSTIA!", "¡TE RAJO!"]
+		var lines: Array[String] = ["#@!&", "¡AY PAYO!", "¡TE RAJO!"]
 		show_callout(lines[_rng.randi_range(0, lines.size() - 1)], Color(1.0, 0.42, 0.32, 1.0), 0.9)
 		GameAudio.play_voice(&"enemy_duelist_scream", 0.0, 0.06, 300)
 
