@@ -704,7 +704,7 @@ func _execute_nordic_rampage_impact() -> void:
 	_ult_rampage_pending = false
 
 	var ult_data: AttackData = _build_scaled_attack(_atk_nordic_rampage, 0.085)
-	GameAudio.play_sfx(&"jj_axe_cleave", 1.5, 0.0, 180)
+	GameAudio.play_sfx(&"jj_nordic_ult", 1.5, 0.0, 180)
 	HitstopManager.add_shake(0.75)
 	_apply_squash(Vector2(1.22, 0.84))
 
@@ -980,7 +980,7 @@ func _activate_hitbox_scaled(
 	var scaled: AttackData = _build_scaled_attack(base_data, per_point)
 	if box == melee_hitbox:
 		var heavy_swing: bool = scaled.is_guard_break or scaled.causes_knockdown or heavy_shake
-		GameAudio.play_sfx(&"jj_axe_cleave" if heavy_swing else &"swing_heavy", -2.5, 0.06, 55)
+		GameAudio.play_sfx(&"jj_axe_cleave" if heavy_swing else &"jj_axe_swing", -1.0, 0.06, 45)
 	if strike_delay <= 0.0:
 		_pending_hitbox = null
 		_pending_attack_data = null

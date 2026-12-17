@@ -630,6 +630,7 @@ func perform_combo_step(step: int) -> void:
 				_state_timer = 0.42 / spd
 				_attack_lunge_vel = float(facing) * -80.0
 				_play_anim("attack_3")
+				GameAudio.play_sfx(&"osko_dark_bolt", 0.0, 0.04, 55)
 			else:
 				last_attack_used_fallback = true
 				_state_timer = 0.36 / spd
@@ -655,6 +656,7 @@ func perform_hold_attack() -> void:
 		_state_timer = 0.44
 		_attack_lunge_vel = float(facing) * -120.0
 		_play_anim("attack_hold_release")
+		GameAudio.play_sfx(&"osko_void_rumble", -1.0, 0.04, 100)
 		status_popup.emit("WRAPPED CANDY MORTAR!", Color(0.95, 0.48, 1.0))
 	else:
 		last_attack_used_fallback = true
@@ -1161,8 +1163,7 @@ func _activate_hitbox_scaled(
 		return
 	var scaled: AttackData = _build_scaled_attack(base_data, is_magic, per_point)
 	if box == melee_hitbox:
-		var heavy_swing: bool = scaled.is_guard_break or scaled.causes_knockdown or heavy_shake
-		GameAudio.play_sfx(&"osko_dark_bolt" if is_magic else (&"swing_heavy" if heavy_swing else &"swing_light"), -2.0, 0.06, 50)
+		GameAudio.play_sfx(&"osko_dark_bolt" if is_magic else &"osko_smoke_swipe", -1.0, 0.06, 45)
 	if strike_delay <= 0.0:
 		_pending_hitbox = null
 		_pending_attack_data = null

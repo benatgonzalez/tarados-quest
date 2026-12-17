@@ -1101,8 +1101,7 @@ func _activate_hitbox_scaled(
 		return
 	var scaled: AttackData = _build_scaled_attack(base_data, per_point)
 	if box == melee_hitbox:
-		var heavy_swing: bool = scaled.is_guard_break or scaled.causes_knockdown or heavy_shake
-		GameAudio.play_sfx(&"swing_heavy" if heavy_swing else &"swing_light", -2.0, 0.06, 50)
+		GameAudio.play_sfx(&"ari_dagger_slash", -1.0, 0.06, 45)
 	if strike_delay <= 0.0:
 		_pending_hitbox = null
 		_pending_attack_data = null

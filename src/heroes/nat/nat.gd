@@ -588,6 +588,7 @@ func perform_combo_step(step: int) -> void:
 				_state_timer = 0.38 / spd
 				_attack_lunge_vel = 0.0
 				_play_anim("attack_3")
+				GameAudio.play_sfx(&"nat_triforce_cast", 0.0, 0.03, 55)
 			else:
 				last_attack_used_fallback = true
 				_state_timer = 0.38 / spd
@@ -610,6 +611,7 @@ func perform_hold_attack() -> void:
 		last_attack_used_fallback = false
 		_state_timer = 0.38
 		_play_anim("attack_hold_release")
+		GameAudio.play_sfx(&"nat_beam_cast", 0.5, 0.02, 80)
 	else:
 		last_attack_used_fallback = true
 		_state_timer = 0.28
@@ -653,6 +655,7 @@ func perform_anti_air_attack() -> void:
 	if mana != null and mana.spend(RISING_UPPER_COST):
 		last_attack_used_fallback = false
 		_play_anim("attack_anti_air")
+		GameAudio.play_sfx(&"nat_triforce_cast", 0.0, 0.04, 60)
 		_activate_hitbox_scaled(melee_hitbox, _atk_rising_upper, true, 0.10, 0.18, 0.06)
 	else:
 		last_attack_used_fallback = true
@@ -1101,8 +1104,8 @@ func _activate_hitbox_scaled(
 		return
 	var scaled: AttackData = _build_scaled_attack(base_data, is_magic, per_point)
 	if box == melee_hitbox:
-		var heavy_swing: bool = scaled.is_guard_break or scaled.causes_knockdown
-		GameAudio.play_sfx(&"swing_heavy" if heavy_swing else &"swing_light", -2.0, 0.06, 50)
+		var pierce: bool = scaled.attack_name in [&"staff_poke", &"espresso_dash_thrust", &"staff_thrust_fallback"]
+		GameAudio.play_sfx(&"nat_staff_pierce" if pierce else &"nat_staff_sweep", -1.0, 0.06, 45)
 	if strike_delay <= 0.0:
 		_pending_hitbox = null
 		_pending_attack_data = null
