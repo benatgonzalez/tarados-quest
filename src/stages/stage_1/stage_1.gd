@@ -1,13 +1,13 @@
 class_name Stage1
 extends Node2D
 
-## Stage 1: Timed Tavern Street (15,360 px / 8 screens: Monolith -> Ave -> Rancheria -> Fountain -> Basilica -> Pintxo Alley -> Hanging Bridge -> Plaza del Solar Boss).
+## Stage 1: Timed Tavern Street (~24,972 px seamless 15-screen chain: Crucifix Monolith -> Rancheria -> Basilica -> Torre Salazar -> Santa Maria St -> City Hall -> Churruca Kaia Bridge -> Plaza del Solar Boss).
 
-const STAGE_WIDTH: float = 15360.0
+const STAGE_WIDTH: float = 24972.0
 const WALKBOX_MIN_Y: float = 735.0
 const WALKBOX_MAX_Y: float = 1008.0
 const WALKBOX_PAD_X: float = 64.0
-const STAGE_TIMER_SECONDS: float = 420.0
+const STAGE_TIMER_SECONDS: float = 480.0
 
 const FORJADOR_STATUE_TEX: Texture2D = preload("res://assets/sprites/bosses/el_forjador/master_idle.png")
 const FUNDIDOR_STATUE_TEX: Texture2D = preload("res://assets/sprites/bosses/el_fundidor/master_idle.png")
@@ -115,20 +115,22 @@ func _update_district_label() -> void:
 	if hud == null or hero == null:
 		return
 	var x: float = hero.position.x
-	var district: String = "MONOLITH CORNER"
-	if x >= 13440.0:
+	var district: String = "CRUCIFIX MONOLITH"
+	if x >= 23052.0:
 		district = "PLAZA DEL SOLAR"
-	elif x >= 11520.0:
-		district = "HANGING BRIDGE"
-	elif x >= 9600.0:
+	elif x >= 19360.0:
+		district = "CHURRUCA KAIA BRIDGE"
+	elif x >= 17600.0:
+		district = "CITY HALL COLONNADE"
+	elif x >= 13216.0:
 		district = "SANTA MARIA STREET"
-	elif x >= 7680.0:
+	elif x >= 10360.0:
+		district = "TORRE DE SALAZAR"
+	elif x >= 6792.0:
 		district = "BASILICA SANTA MARIA"
-	elif x >= 5760.0:
-		district = "RANCHERIA FOUNTAIN"
-	elif x >= 3840.0:
+	elif x >= 3800.0:
 		district = "PLAZA RANCHERIA"
-	elif x >= 1920.0:
+	elif x >= 1900.0:
 		district = "MONOLITH AVENUE"
 	if district != _last_district:
 		_last_district = district
@@ -179,34 +181,35 @@ func _setup_monument_statues() -> void:
 		return
 	var monument_root := Node2D.new()
 	monument_root.name = "MonumentStatues"
-	monument_root.position = Vector2(14404.0, 396.0)
+	# Far-right foreground granite pedestal of Plaza del Solar (v2_pano_13 bare pedestal top)
+	monument_root.position = Vector2(24592.0, 588.0)
 	street_layer.add_child(monument_root)
 
 	var specs: Array[Dictionary] = [
 		{
 			"name": "VictorStatue",
 			"tex": VICTOR_STATUE_TEX,
-			"pos": Vector2(-2.0, -304.0),
-			"scale": Vector2(-0.85, 0.85),
-			"tint": Color(0.76, 0.63, 0.28, 0.98),
+			"pos": Vector2(0.0, -52.0),
+			"scale": Vector2(-1.08, 1.08),
+			"tint": Color(0.80, 0.66, 0.30, 0.98),
 			"is_victor": true,
-			"bust_only": true,
+			"bust_only": false,
 		},
 		{
 			"name": "ForjadorStatue",
 			"tex": FORJADOR_STATUE_TEX,
-			"pos": Vector2(-34.0, 0.0),
-			"scale": Vector2(0.86, 0.86),
-			"tint": Color(0.56, 0.50, 0.36, 0.96),
+			"pos": Vector2(-62.0, 74.0),
+			"scale": Vector2(0.92, 0.92),
+			"tint": Color(0.58, 0.52, 0.38, 0.97),
 			"is_victor": false,
 			"bust_only": false,
 		},
 		{
 			"name": "FundidorStatue",
 			"tex": FUNDIDOR_STATUE_TEX,
-			"pos": Vector2(36.0, 0.0),
-			"scale": Vector2(-0.84, 0.84),
-			"tint": Color(0.56, 0.50, 0.36, 0.96),
+			"pos": Vector2(66.0, 74.0),
+			"scale": Vector2(-0.92, 0.92),
+			"tint": Color(0.58, 0.52, 0.38, 0.97),
 			"is_victor": false,
 			"bust_only": false,
 		},
@@ -233,9 +236,25 @@ func _setup_monument_statues() -> void:
 			_forjadores_statue_sprites.append(sp)
 
 
+func _spawn_monument_dust_burst(world_pos: Vector2, burst_scale: float = 1.0) -> void:
+	var dust_script: GDScript = preload("res://src/core/ground_dust.gd")
+	var host: Node = actors if actors != null else self
+	var offsets: Array[Vector2] = [
+		Vector2.ZERO,
+		Vector2(-48.0 * burst_scale, -26.0 * burst_scale),
+		Vector2(48.0 * burst_scale, -26.0 * burst_scale),
+		Vector2(0.0, -58.0 * burst_scale),
+	]
+	for off: Vector2 in offsets:
+		var d: Node = dust_script.spawn(host, world_pos + off, true)
+		if d is Node2D:
+			(d as Node2D).z_index = 18
+
+
 func _on_boss_awakened(_zone: EncounterZone) -> void:
 	for sp: Sprite2D in _forjadores_statue_sprites:
 		if sp != null and is_instance_valid(sp):
+			_spawn_monument_dust_burst(sp.global_position + Vector2(0.0, -84.0), 1.05)
 			sp.visible = false
 	HitstopManager.add_shake(0.6)
 	if boss_awaken_sfx != null:
@@ -250,6 +269,7 @@ func _on_boss_awakened(_zone: EncounterZone) -> void:
 
 func _on_boss_phase2_awakened(_zone: EncounterZone) -> void:
 	if _victor_statue_sprite != null and is_instance_valid(_victor_statue_sprite):
+		_spawn_monument_dust_burst(_victor_statue_sprite.global_position + Vector2(0.0, -40.0), 1.25)
 		_victor_statue_sprite.visible = false
 	HitstopManager.add_shake(0.75)
 	if boss_awaken_sfx != null:

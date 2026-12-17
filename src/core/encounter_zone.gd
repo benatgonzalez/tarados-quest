@@ -25,6 +25,7 @@ const VICTOR_CHAVARRI_SCENE: PackedScene = preload("res://src/enemies/bosses/vic
 @export var boss_escort_count: int = 2
 @export var enemy_scene: PackedScene = preload("res://src/enemies/greybox_grunt.tscn")
 @export var boss_escort_scene: PackedScene = preload("res://src/enemies/jabber_male.tscn")
+@export var monument_x: float = -1.0
 @export var door_spawn_points: Array[Vector2] = []
 @export var spawn_door_paths: Array[NodePath] = []
 
@@ -160,7 +161,7 @@ func _spawn_single_enemy(spec: Dictionary) -> void:
 	var i: int = int(spec.get("index", 0))
 	if scene_res == null or actors_container == null:
 		return
-	if not _spawn_doors.is_empty() and (i % 3 == 2):
+	if not _spawn_doors.is_empty() and (i % 2 == 1):
 		var door: SpawnDoor = _spawn_doors[i % _spawn_doors.size()]
 		if door != null and is_instance_valid(door):
 			var ambusher: FighterBase = door.burst_open_and_spawn(
@@ -200,20 +201,22 @@ func _spawn_boss_duo() -> void:
 	if actors_container == null:
 		return
 	wave_started.emit(self, 0)
+	var ped_x: float = monument_x if monument_x > 0.0 else (lock_max_x - 380.0)
+	var arena_mid_x: float = lock_min_x + (ped_x - lock_min_x) * 0.56
 	var specs: Array[Dictionary] = [
 		{
 			"scene": EL_FORJADOR_SCENE,
-			"pedestal_pos": Vector2(lock_min_x + 920.0, 666.0),
-			"land_pos": Vector2(lock_min_x + 710.0, 768.0),
-			"z_start": 270.0,
+			"pedestal_pos": Vector2(ped_x - 62.0, 662.0),
+			"land_pos": Vector2(arena_mid_x - 95.0, 774.0),
+			"z_start": 160.0,
 			"callout": "¡EL FORJADOR!",
 			"color": Color(1.0, 0.72, 0.24, 1.0),
 		},
 		{
 			"scene": EL_FUNDIDOR_SCENE,
-			"pedestal_pos": Vector2(lock_min_x + 1012.0, 666.0),
-			"land_pos": Vector2(lock_min_x + 1140.0, 882.0),
-			"z_start": 270.0,
+			"pedestal_pos": Vector2(ped_x + 66.0, 662.0),
+			"land_pos": Vector2(arena_mid_x + 150.0, 888.0),
+			"z_start": 160.0,
 			"callout": "¡EL FUNDIDOR!",
 			"color": Color(0.45, 0.92, 0.85, 1.0),
 		},
@@ -273,8 +276,9 @@ func _spawn_victor_chavarri() -> void:
 	var victor: BossEnemyBase = VICTOR_CHAVARRI_SCENE.instantiate() as BossEnemyBase
 	if victor == null:
 		return
-	var pedestal_pos := Vector2(lock_min_x + 964.0, 666.0)
-	var land_pos := Vector2(lock_min_x + 995.0, 804.0)
+	var ped_x: float = monument_x if monument_x > 0.0 else (lock_max_x - 380.0)
+	var pedestal_pos := Vector2(ped_x, 536.0)
+	var land_pos := Vector2(lock_min_x + (ped_x - lock_min_x) * 0.54, 816.0)
 	victor.position = pedestal_pos
 	actors_container.add_child(victor)
 	victor.walkbox_min_x = lock_min_x + 64.0
@@ -286,7 +290,7 @@ func _spawn_victor_chavarri() -> void:
 	victor.begin_pedestal_drop(
 		pedestal_pos,
 		land_pos,
-		420.0,
+		280.0,
 		1.02,
 		"¡AQUÍ MANDA CHÁVARRI!",
 		Color(1.0, 0.90, 0.25, 1.0)
