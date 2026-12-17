@@ -92,7 +92,7 @@ func _build_card(is_boss: bool, width: float, height: float) -> Dictionary:
 	var name_lbl := UI_THEME.make_label(
 		"",
 		Vector2(info_x, 8.0),
-		Vector2(bar_w - 86.0, 26.0),
+		Vector2(bar_w, 26.0),
 		16 if is_boss else 14,
 		Color(1.0, 0.90, 0.35, 1.0) if is_boss else Color(0.96, 0.94, 0.90, 1.0),
 		HORIZONTAL_ALIGNMENT_LEFT,
@@ -100,19 +100,22 @@ func _build_card(is_boss: bool, width: float, height: float) -> Dictionary:
 	)
 	panel.add_child(name_lbl)
 
-	var hp_lbl := UI_THEME.make_label(
-		"",
-		Vector2(width - 122.0, 8.0),
-		Vector2(106.0, 24.0),
-		14 if is_boss else 12,
-		Color(1.0, 0.85, 0.68, 1.0),
-		HORIZONTAL_ALIGNMENT_RIGHT,
-		3
-	)
-	panel.add_child(hp_lbl)
-
 	var bar_h: float = 22.0 if is_boss else 18.0
 	var bar_y: float = 41.0 if is_boss else 39.0
+	var bar_outer := ColorRect.new()
+	bar_outer.position = Vector2(info_x - 3.0, bar_y - 3.0)
+	bar_outer.size = Vector2(bar_w + 6.0, bar_h + 6.0)
+	bar_outer.color = Color(0.04, 0.03, 0.07, 1.0)
+	bar_outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(bar_outer)
+
+	var bar_brass := ColorRect.new()
+	bar_brass.position = Vector2(1.0, 1.0)
+	bar_brass.size = Vector2(bar_w + 4.0, bar_h + 4.0)
+	bar_brass.color = UI_THEME.GOLD_BORDER
+	bar_brass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_outer.add_child(bar_brass)
+
 	var bar_bg := ColorRect.new()
 	bar_bg.position = Vector2(info_x, bar_y)
 	bar_bg.size = Vector2(bar_w, bar_h)
@@ -120,28 +123,20 @@ func _build_card(is_boss: bool, width: float, height: float) -> Dictionary:
 	panel.add_child(bar_bg)
 
 	var bar_fill := ColorRect.new()
-	bar_fill.position = Vector2(2.0, 2.0)
-	bar_fill.size = Vector2(bar_w - 4.0, bar_h - 4.0)
+	bar_fill.position = Vector2(1.0, 1.0)
+	bar_fill.size = Vector2(bar_w - 2.0, bar_h - 2.0)
 	bar_fill.color = Color(1.0, 0.72, 0.14, 1.0) if is_boss else Color(0.96, 0.82, 0.22, 1.0)
 	bar_bg.add_child(bar_fill)
-
-	var bar_bezel := UI_THEME.make_ninepatch_panel(Vector2(-5.0, -4.0), Vector2(bar_w + 10.0, bar_h + 8.0), UI_THEME.TEX_BAR_FRAME, 44, 0.30)
-	bar_bezel.name = "BarBezel"
-	var bnp: NinePatchRect = bar_bezel.get_node("FrameNinePatch") as NinePatchRect
-	if bnp != null:
-		bnp.patch_margin_top = 16
-		bnp.patch_margin_bottom = 16
-	bar_bg.add_child(bar_bezel)
 
 	return {
 		"root": panel,
 		"card_bg": card_bg,
 		"portrait": portrait,
 		"name": name_lbl,
-		"hp_label": hp_lbl,
+		"bar_outer": bar_outer,
+		"bar_brass": bar_brass,
 		"bar_fill": bar_fill,
-		"bar_bezel": bar_bezel,
-		"max_bar_w": bar_w - 4.0,
+		"max_bar_w": bar_w - 2.0,
 		"is_boss": is_boss,
 	}
 
@@ -221,17 +216,17 @@ func _process(delta: float) -> void:
 				var np: NinePatchRect = card_bg.get_node_or_null("FrameNinePatch") as NinePatchRect
 				if np != null:
 					np.size.x = roundf(boss_width / np.scale.x)
-			(c["hp_label"] as Label).position.x = boss_width - 122.0
 			var bg: ColorRect = (c["bar_fill"] as ColorRect).get_parent() as ColorRect
 			var new_bar_w: float = boss_width - bg.position.x - 16.0
 			bg.size.x = new_bar_w
-			c["max_bar_w"] = new_bar_w - 4.0
-			var bar_bezel: Control = c.get("bar_bezel") as Control
-			if bar_bezel != null:
-				bar_bezel.size.x = new_bar_w + 10.0
-				var bnp: NinePatchRect = bar_bezel.get_node_or_null("FrameNinePatch") as NinePatchRect
-				if bnp != null:
-					bnp.size.x = roundf((new_bar_w + 10.0) / bnp.scale.x)
+			c["max_bar_w"] = new_bar_w - 2.0
+			(c["name"] as Label).size.x = new_bar_w
+			var bar_outer: ColorRect = c.get("bar_outer") as ColorRect
+			if bar_outer != null:
+				bar_outer.size.x = new_bar_w + 6.0
+			var bar_brass: ColorRect = c.get("bar_brass") as ColorRect
+			if bar_brass != null:
+				bar_brass.size.x = new_bar_w + 4.0
 	_sync_cards(_boss_cards, bosses, 1.0)
 
 
@@ -250,7 +245,6 @@ func _sync_cards(cards: Array[Dictionary], data_list: Array[Dictionary], _scale:
 		(c["name"] as Label).text = String(d["title"])
 		var hp: int = maxi(0, int(d["hp"]))
 		var max_hp: int = maxi(1, int(d["max_hp"]))
-		(c["hp_label"] as Label).text = "%d/%d" % [hp, max_hp]
 		var ratio: float = clampf(float(hp) / float(max_hp), 0.0, 1.0)
 		var fill: ColorRect = c["bar_fill"] as ColorRect
 		fill.size.x = roundf(float(c["max_bar_w"]) * ratio)

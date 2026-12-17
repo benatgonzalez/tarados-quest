@@ -136,27 +136,40 @@ func _skin_player_slot(slot_root: ColorRect) -> void:
 			if badge_bg != null:
 				p_frame.move_child(bezel, badge_bg.get_index())
 
-	# Add carved iron/brass bar bezels around HpBg and ManaBg
+	# Clean single-border hammered brass & iron frame around HpBg and ManaBg (no split rails)
 	for bar_name: String in ["HpBg", "ManaBg"]:
 		var bar_bg: ColorRect = slot_root.get_node_or_null(bar_name) as ColorRect
-		if bar_bg != null and bar_bg.get_node_or_null("BarBezel") == null:
-			var tick: ColorRect = bar_bg.get_node_or_null("Tick35") as ColorRect
-			if tick != null:
-				tick.offset_top = 3.0
-				tick.offset_bottom = 17.0
-			var bezel: Control = UI_THEME.make_ninepatch_panel(
-				Vector2(-13.0, -5.0),
-				Vector2(324.0, 30.0),
-				UI_THEME.TEX_BAR_FRAME,
-				44,
-				0.30
-			)
-			bezel.name = "BarBezel"
-			var np: NinePatchRect = bezel.get_node("FrameNinePatch") as NinePatchRect
-			if np != null:
-				np.patch_margin_top = 18
-				np.patch_margin_bottom = 18
-			bar_bg.add_child(bezel)
+		if bar_bg != null:
+			if bar_name == "ManaBg":
+				var tick: ColorRect = bar_bg.get_node_or_null("Tick35") as ColorRect
+				if tick != null:
+					tick.offset_top = 2.0
+					tick.offset_bottom = 18.0
+			if bar_bg.get_node_or_null("BarOuterFrame") == null:
+				var outer := ColorRect.new()
+				outer.name = "BarOuterFrame"
+				outer.position = Vector2(-3.0, -3.0)
+				outer.size = Vector2(304.0, 26.0)
+				outer.color = Color(0.04, 0.03, 0.07, 1.0)
+				outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				bar_bg.add_child(outer)
+				bar_bg.move_child(outer, 0)
+
+				var brass := ColorRect.new()
+				brass.name = "BarBrassBorder"
+				brass.position = Vector2(1.0, 1.0)
+				brass.size = Vector2(302.0, 24.0)
+				brass.color = UI_THEME.GOLD_BORDER
+				brass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				outer.add_child(brass)
+
+				var trough := ColorRect.new()
+				trough.name = "BarTrough"
+				trough.position = Vector2(2.0, 2.0)
+				trough.size = Vector2(298.0, 20.0)
+				trough.color = Color(0.18, 0.06, 0.08, 1.0) if bar_name == "HpBg" else Color(0.08, 0.11, 0.22, 1.0)
+				trough.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				brass.add_child(trough)
 
 	var name_lbl: Label = slot_root.get_node_or_null("NameLabel") as Label
 	if name_lbl != null:
@@ -488,7 +501,9 @@ func _on_health_changed(current: int, maximum: int, slot_index: int = 0) -> void
 	var hp_fill: ColorRect = s["hp_fill"] as ColorRect
 	var hp_label: Label = s["hp_label"] as Label
 	if hp_fill != null and maximum > 0:
-		hp_fill.size.x = roundf(BAR_WIDTH * clampf(float(current) / float(maximum), 0.0, 1.0))
+		var ratio: float = clampf(float(current) / float(maximum), 0.0, 1.0)
+		hp_fill.size.x = roundf(BAR_WIDTH * ratio)
+		hp_fill.color = Color(0.95, 0.20, 0.16, 1.0) if ratio < 0.20 else Color(0.24, 0.86, 0.36, 1.0)
 	if hp_label != null:
 		hp_label.text = "HP %d/%d" % [current, maximum]
 
