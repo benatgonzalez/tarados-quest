@@ -100,43 +100,49 @@ func _build_card(is_boss: bool, width: float, height: float) -> Dictionary:
 	)
 	panel.add_child(name_lbl)
 
-	var bar_h: float = 22.0 if is_boss else 18.0
-	var bar_y: float = 41.0 if is_boss else 39.0
-	var bar_outer := ColorRect.new()
-	bar_outer.position = Vector2(info_x - 3.0, bar_y - 3.0)
-	bar_outer.size = Vector2(bar_w + 6.0, bar_h + 6.0)
-	bar_outer.color = Color(0.04, 0.03, 0.07, 1.0)
-	bar_outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(bar_outer)
-
-	var bar_brass := ColorRect.new()
-	bar_brass.position = Vector2(1.0, 1.0)
-	bar_brass.size = Vector2(bar_w + 4.0, bar_h + 4.0)
-	bar_brass.color = UI_THEME.GOLD_BORDER
-	bar_brass.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar_outer.add_child(bar_brass)
+	var bar_h: float = 18.0 if is_boss else 16.0
+	var bar_y: float = 38.0 if is_boss else 36.0
+	var bezel_h: float = 29.0 if is_boss else 27.0
+	var bezel_scale: float = bezel_h / 38.0
+	var cap_pad: float = roundf(46.0 * bezel_scale)
+	var inner_w: float = maxf(40.0, bar_w - cap_pad * 2.0)
 
 	var bar_bg := ColorRect.new()
-	bar_bg.position = Vector2(info_x, bar_y)
-	bar_bg.size = Vector2(bar_w, bar_h)
+	bar_bg.position = Vector2(info_x + cap_pad, bar_y + roundf((bezel_h - bar_h) * 0.5))
+	bar_bg.size = Vector2(inner_w, bar_h)
 	bar_bg.color = Color(0.18, 0.05, 0.08, 1.0)
 	panel.add_child(bar_bg)
 
 	var bar_fill := ColorRect.new()
-	bar_fill.position = Vector2(1.0, 1.0)
-	bar_fill.size = Vector2(bar_w - 2.0, bar_h - 2.0)
+	bar_fill.position = Vector2.ZERO
+	bar_fill.size = Vector2(inner_w, bar_h)
 	bar_fill.color = Color(1.0, 0.72, 0.14, 1.0) if is_boss else Color(0.96, 0.82, 0.22, 1.0)
 	bar_bg.add_child(bar_fill)
+
+	var bar_bezel := UI_THEME.make_ninepatch_panel(
+		Vector2(info_x, bar_y),
+		Vector2(bar_w, bezel_h),
+		UI_THEME.TEX_BAR_FRAME,
+		46,
+		bezel_scale
+	)
+	bar_bezel.name = "BarBezel"
+	var bnp: NinePatchRect = bar_bezel.get_node("FrameNinePatch") as NinePatchRect
+	if bnp != null:
+		bnp.patch_margin_top = 8
+		bnp.patch_margin_bottom = 9
+	panel.add_child(bar_bezel)
 
 	return {
 		"root": panel,
 		"card_bg": card_bg,
 		"portrait": portrait,
 		"name": name_lbl,
-		"bar_outer": bar_outer,
-		"bar_brass": bar_brass,
+		"bar_bezel": bar_bezel,
 		"bar_fill": bar_fill,
-		"max_bar_w": bar_w - 2.0,
+		"cap_pad": cap_pad,
+		"info_x": info_x,
+		"max_bar_w": inner_w,
 		"is_boss": is_boss,
 	}
 
@@ -217,16 +223,18 @@ func _process(delta: float) -> void:
 				if np != null:
 					np.size.x = roundf(boss_width / np.scale.x)
 			var bg: ColorRect = (c["bar_fill"] as ColorRect).get_parent() as ColorRect
-			var new_bar_w: float = boss_width - bg.position.x - 16.0
-			bg.size.x = new_bar_w
-			c["max_bar_w"] = new_bar_w - 2.0
+			var new_bar_w: float = boss_width - float(c["info_x"]) - 16.0
+			var cap_pad: float = float(c["cap_pad"])
+			var new_inner_w: float = maxf(40.0, new_bar_w - cap_pad * 2.0)
+			bg.size.x = new_inner_w
+			c["max_bar_w"] = new_inner_w
 			(c["name"] as Label).size.x = new_bar_w
-			var bar_outer: ColorRect = c.get("bar_outer") as ColorRect
-			if bar_outer != null:
-				bar_outer.size.x = new_bar_w + 6.0
-			var bar_brass: ColorRect = c.get("bar_brass") as ColorRect
-			if bar_brass != null:
-				bar_brass.size.x = new_bar_w + 4.0
+			var bar_bezel: Control = c.get("bar_bezel") as Control
+			if bar_bezel != null:
+				bar_bezel.size.x = new_bar_w
+				var bnp: NinePatchRect = bar_bezel.get_node_or_null("FrameNinePatch") as NinePatchRect
+				if bnp != null:
+					bnp.size.x = roundf(new_bar_w / bnp.scale.x)
 	_sync_cards(_boss_cards, bosses, 1.0)
 
 

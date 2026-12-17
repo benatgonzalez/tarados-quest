@@ -6,7 +6,7 @@ extends CanvasLayer
 signal stage_timer_expired()
 
 const MAX_SLOTS: int = 4
-const BAR_WIDTH: float = 298.0
+const BAR_WIDTH: float = 236.0
 const OC_BAR_WIDTH: float = 192.0
 const ENEMY_HUD_SCRIPT: GDScript = preload("res://src/ui/enemy_hud_strip.gd")
 const UI_THEME: GDScript = preload("res://src/ui/arcade_ui_theme.gd")
@@ -136,40 +136,52 @@ func _skin_player_slot(slot_root: ColorRect) -> void:
 			if badge_bg != null:
 				p_frame.move_child(bezel, badge_bg.get_index())
 
-	# Clean single-border hammered brass & iron frame around HpBg and ManaBg (no split rails)
+	# Frame HpBg and ManaBg inside the bigger carved iron & brass bar_frame_iron_brass.png
 	for bar_name: String in ["HpBg", "ManaBg"]:
 		var bar_bg: ColorRect = slot_root.get_node_or_null(bar_name) as ColorRect
 		if bar_bg != null:
-			if bar_name == "ManaBg":
+			var is_hp: bool = (bar_name == "HpBg")
+			bar_bg.offset_left = 181.0
+			bar_bg.offset_right = 417.0
+			bar_bg.offset_top = 41.0 if is_hp else 85.0
+			bar_bg.offset_bottom = 57.0 if is_hp else 101.0
+			var fill_node: ColorRect = bar_bg.get_node_or_null("HpFill" if is_hp else "ManaFill") as ColorRect
+			if fill_node != null:
+				fill_node.offset_right = BAR_WIDTH if is_hp else 0.0
+				fill_node.offset_bottom = 16.0
+			if not is_hp:
 				var tick: ColorRect = bar_bg.get_node_or_null("Tick35") as ColorRect
 				if tick != null:
-					tick.offset_top = 2.0
-					tick.offset_bottom = 18.0
-			if bar_bg.get_node_or_null("BarOuterFrame") == null:
-				var outer := ColorRect.new()
-				outer.name = "BarOuterFrame"
-				outer.position = Vector2(-3.0, -3.0)
-				outer.size = Vector2(304.0, 26.0)
-				outer.color = Color(0.04, 0.03, 0.07, 1.0)
-				outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				bar_bg.add_child(outer)
-				bar_bg.move_child(outer, 0)
+					tick.offset_left = roundf(BAR_WIDTH * 0.35)
+					tick.offset_right = tick.offset_left + 3.0
+					tick.offset_top = 1.0
+					tick.offset_bottom = 15.0
+			if slot_root.get_node_or_null(bar_name + "Bezel") == null:
+				var bezel: Control = UI_THEME.make_ninepatch_panel(
+					Vector2(148.0, 35.0 if is_hp else 79.0),
+					Vector2(302.0, 28.0),
+					UI_THEME.TEX_BAR_FRAME,
+					46,
+					0.74
+				)
+				bezel.name = bar_name + "Bezel"
+				var np: NinePatchRect = bezel.get_node("FrameNinePatch") as NinePatchRect
+				if np != null:
+					np.patch_margin_top = 8
+					np.patch_margin_bottom = 9
+				slot_root.add_child(bezel)
+				var coin_badge_node: Control = slot_root.get_node_or_null("InsertCoinBadge") as Control
+				if coin_badge_node != null:
+					slot_root.move_child(bezel, coin_badge_node.get_index())
 
-				var brass := ColorRect.new()
-				brass.name = "BarBrassBorder"
-				brass.position = Vector2(1.0, 1.0)
-				brass.size = Vector2(302.0, 24.0)
-				brass.color = UI_THEME.GOLD_BORDER
-				brass.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				outer.add_child(brass)
-
-				var trough := ColorRect.new()
-				trough.name = "BarTrough"
-				trough.position = Vector2(2.0, 2.0)
-				trough.size = Vector2(298.0, 20.0)
-				trough.color = Color(0.18, 0.06, 0.08, 1.0) if bar_name == "HpBg" else Color(0.08, 0.11, 0.22, 1.0)
-				trough.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				brass.add_child(trough)
+	var hp_lbl: Label = slot_root.get_node_or_null("HpLabel") as Label
+	if hp_lbl != null:
+		hp_lbl.offset_top = 62.0
+		hp_lbl.offset_bottom = 82.0
+	var mp_lbl: Label = slot_root.get_node_or_null("ManaLabel") as Label
+	if mp_lbl != null:
+		mp_lbl.offset_top = 106.0
+		mp_lbl.offset_bottom = 124.0
 
 	var name_lbl: Label = slot_root.get_node_or_null("NameLabel") as Label
 	if name_lbl != null:
