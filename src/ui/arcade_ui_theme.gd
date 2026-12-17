@@ -24,6 +24,7 @@ const TEX_DIVIDER: Texture2D = preload("res://assets/sprites/ui/divider_brass_or
 const TEX_BAR_FRAME: Texture2D = preload("res://assets/sprites/ui/bar_frame_iron_brass.png")
 const TEX_CHEVRON_LEFT: Texture2D = preload("res://assets/sprites/ui/chevron_left.png")
 const TEX_CHEVRON_RIGHT: Texture2D = preload("res://assets/sprites/ui/chevron_right.png")
+const TEX_STAR_MEDIEVAL: Texture2D = preload("res://assets/sprites/ui/star_medieval.png")
 
 const PLAYER_COLORS: Array[Color] = [
 	Color(0.28, 0.68, 1.0, 1.0),

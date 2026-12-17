@@ -100,11 +100,11 @@ func _build_card(is_boss: bool, width: float, height: float) -> Dictionary:
 	)
 	panel.add_child(name_lbl)
 
-	var bar_h: float = 18.0 if is_boss else 16.0
+	var bar_h: float = 20.0 if is_boss else 18.0
 	var bar_y: float = 38.0 if is_boss else 36.0
 	var bezel_h: float = 29.0 if is_boss else 27.0
 	var bezel_scale: float = bezel_h / 38.0
-	var cap_pad: float = roundf(46.0 * bezel_scale)
+	var cap_pad: float = roundf(40.0 * bezel_scale)
 	var inner_w: float = maxf(40.0, bar_w - cap_pad * 2.0)
 
 	var bar_bg := ColorRect.new()

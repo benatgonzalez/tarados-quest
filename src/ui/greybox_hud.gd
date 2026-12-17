@@ -6,7 +6,7 @@ extends CanvasLayer
 signal stage_timer_expired()
 
 const MAX_SLOTS: int = 4
-const BAR_WIDTH: float = 236.0
+const BAR_WIDTH: float = 244.0
 const OC_BAR_WIDTH: float = 192.0
 const ENEMY_HUD_SCRIPT: GDScript = preload("res://src/ui/enemy_hud_strip.gd")
 const UI_THEME: GDScript = preload("res://src/ui/arcade_ui_theme.gd")
@@ -73,6 +73,11 @@ func _build_player_slots() -> void:
 			"lives_label": slot_root.get_node_or_null("PortraitFrame/LivesBg/LivesLabel") as Label,
 			"name": slot_root.get_node("NameLabel") as Label,
 			"armor": slot_root.get_node("ArmorLabel") as Label,
+			"stars": [
+				slot_root.get_node_or_null("StarRow/Star0") as TextureRect,
+				slot_root.get_node_or_null("StarRow/Star1") as TextureRect,
+				slot_root.get_node_or_null("StarRow/Star2") as TextureRect,
+			],
 			"hp_fill": slot_root.get_node("HpBg/HpFill") as ColorRect,
 			"hp_label": slot_root.get_node("HpLabel") as Label,
 			"mana_fill": slot_root.get_node("ManaBg/ManaFill") as ColorRect,
@@ -136,29 +141,29 @@ func _skin_player_slot(slot_root: ColorRect) -> void:
 			if badge_bg != null:
 				p_frame.move_child(bezel, badge_bg.get_index())
 
-	# Frame HpBg and ManaBg inside the bigger carved iron & brass bar_frame_iron_brass.png
+	# Frame HpBg and ManaBg inside the bigger carved iron & brass bar_frame_iron_brass.png (zero side gap)
 	for bar_name: String in ["HpBg", "ManaBg"]:
 		var bar_bg: ColorRect = slot_root.get_node_or_null(bar_name) as ColorRect
 		if bar_bg != null:
 			var is_hp: bool = (bar_name == "HpBg")
-			bar_bg.offset_left = 181.0
-			bar_bg.offset_right = 417.0
-			bar_bg.offset_top = 41.0 if is_hp else 85.0
-			bar_bg.offset_bottom = 57.0 if is_hp else 101.0
+			bar_bg.offset_left = 177.0
+			bar_bg.offset_right = 421.0
+			bar_bg.offset_top = 45.0 if is_hp else 87.0
+			bar_bg.offset_bottom = 63.0 if is_hp else 105.0
 			var fill_node: ColorRect = bar_bg.get_node_or_null("HpFill" if is_hp else "ManaFill") as ColorRect
 			if fill_node != null:
 				fill_node.offset_right = BAR_WIDTH if is_hp else 0.0
-				fill_node.offset_bottom = 16.0
+				fill_node.offset_bottom = 18.0
 			if not is_hp:
 				var tick: ColorRect = bar_bg.get_node_or_null("Tick35") as ColorRect
 				if tick != null:
 					tick.offset_left = roundf(BAR_WIDTH * 0.35)
 					tick.offset_right = tick.offset_left + 3.0
 					tick.offset_top = 1.0
-					tick.offset_bottom = 15.0
+					tick.offset_bottom = 17.0
 			if slot_root.get_node_or_null(bar_name + "Bezel") == null:
 				var bezel: Control = UI_THEME.make_ninepatch_panel(
-					Vector2(148.0, 35.0 if is_hp else 79.0),
+					Vector2(148.0, 40.0 if is_hp else 82.0),
 					Vector2(302.0, 28.0),
 					UI_THEME.TEX_BAR_FRAME,
 					46,
@@ -176,12 +181,29 @@ func _skin_player_slot(slot_root: ColorRect) -> void:
 
 	var hp_lbl: Label = slot_root.get_node_or_null("HpLabel") as Label
 	if hp_lbl != null:
-		hp_lbl.offset_top = 62.0
-		hp_lbl.offset_bottom = 82.0
+		hp_lbl.visible = false
 	var mp_lbl: Label = slot_root.get_node_or_null("ManaLabel") as Label
 	if mp_lbl != null:
-		mp_lbl.offset_top = 106.0
-		mp_lbl.offset_bottom = 124.0
+		mp_lbl.visible = false
+
+	var armor_lbl: Label = slot_root.get_node_or_null("ArmorLabel") as Label
+	if armor_lbl != null:
+		armor_lbl.visible = false
+	if slot_root.get_node_or_null("StarRow") == null:
+		var star_row := HBoxContainer.new()
+		star_row.name = "StarRow"
+		star_row.position = Vector2(360.0, 8.0)
+		star_row.size = Vector2(88.0, 26.0)
+		star_row.alignment = BoxContainer.ALIGNMENT_END
+		star_row.add_theme_constant_override("separation", 3)
+		star_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for st_idx: int in range(3):
+			var st: TextureRect = UI_THEME.make_pixel_texture(UI_THEME.TEX_STAR_MEDIEVAL, Vector2.ZERO, Vector2(26.0, 26.0), true)
+			st.name = "Star%d" % st_idx
+			st.custom_minimum_size = Vector2(26.0, 26.0)
+			st.visible = false
+			star_row.add_child(st)
+		slot_root.add_child(star_row)
 
 	var name_lbl: Label = slot_root.get_node_or_null("NameLabel") as Label
 	if name_lbl != null:
@@ -292,8 +314,10 @@ func _set_slot_unbound(slot_index: int) -> void:
 		(s["bezel"] as Control).modulate = Color(0.75, 0.78, 0.86, 0.9)
 	(s["portrait"] as TextureRect).texture = null
 	(s["name"] as Label).text = "P%d READY" % (slot_index + 1)
-	(s["armor"] as Label).text = "LV.-"
-	(s["armor"] as Label).modulate = Color(0.7, 0.72, 0.78, 1.0)
+	var stars: Array = s.get("stars", []) as Array
+	for st_node: Variant in stars:
+		if st_node is TextureRect:
+			(st_node as TextureRect).visible = false
 	if s.get("lives_bg") != null:
 		(s["lives_bg"] as ColorRect).visible = false
 	(s["hp_fill"] as ColorRect).size.x = 0.0
@@ -511,13 +535,10 @@ func _on_health_changed(current: int, maximum: int, slot_index: int = 0) -> void
 		return
 	var s: Dictionary = _slots[slot_index]
 	var hp_fill: ColorRect = s["hp_fill"] as ColorRect
-	var hp_label: Label = s["hp_label"] as Label
 	if hp_fill != null and maximum > 0:
 		var ratio: float = clampf(float(current) / float(maximum), 0.0, 1.0)
 		hp_fill.size.x = roundf(BAR_WIDTH * ratio)
 		hp_fill.color = Color(0.95, 0.20, 0.16, 1.0) if ratio < 0.20 else Color(0.24, 0.86, 0.36, 1.0)
-	if hp_label != null:
-		hp_label.text = "HP %d/%d" % [current, maximum]
 
 
 func _on_mana_changed(current: float, maximum: float, slot_index: int = 0) -> void:
@@ -525,32 +546,24 @@ func _on_mana_changed(current: float, maximum: float, slot_index: int = 0) -> vo
 		return
 	var s: Dictionary = _slots[slot_index]
 	var mana_fill: ColorRect = s["mana_fill"] as ColorRect
-	var mana_label: Label = s["mana_label"] as Label
 	if mana_fill != null and maximum > 0.0:
 		var ratio: float = clampf(current / maximum, 0.0, 1.0)
 		mana_fill.size.x = roundf(BAR_WIDTH * ratio)
 		if current < maximum:
 			mana_fill.color = Color(0.25, 0.78, 1.0, 1.0) if current >= 35.0 else Color(0.18, 0.45, 0.88, 1.0)
-	if mana_label != null:
-		mana_label.text = "MP %d%%" % roundi(current)
 
 
 func _on_armor_level_changed(level: int, overcharge_remaining: float, slot_index: int = 0) -> void:
 	if slot_index < 0 or slot_index >= _slots.size():
 		return
 	var s: Dictionary = _slots[slot_index]
-	var armor_label: Label = s["armor"] as Label
-	if armor_label != null:
-		armor_label.text = "LV.%d" % level
-		match level:
-			0:
-				armor_label.modulate = Color(0.85, 0.85, 0.9, 1.0)
-			1:
-				armor_label.modulate = Color(0.75, 0.9, 1.0, 1.0)
-			2:
-				armor_label.modulate = Color(1.0, 0.82, 0.28, 1.0)
-			3:
-				armor_label.modulate = Color(1.0, 0.96, 0.45, 1.0)
+	var stars: Array = s.get("stars", []) as Array
+	var clamped_lvl: int = clampi(level, 0, 3)
+	for j: int in range(stars.size()):
+		var st_rect: TextureRect = stars[j] as TextureRect
+		if st_rect != null:
+			st_rect.visible = j < clamped_lvl
+			st_rect.modulate = Color(1.25, 1.15, 0.75, 1.0) if clamped_lvl == 3 else Color.WHITE
 
 	var hero: Node = _heroes[slot_index] if slot_index < _heroes.size() else null
 	var oc_duration: float = float(hero.get("overcharge_duration")) if (hero != null and hero.get("overcharge_duration") != null) else 0.0
