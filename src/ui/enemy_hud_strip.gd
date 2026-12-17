@@ -3,6 +3,7 @@ extends Control
 
 ## Bottom-of-screen 1991 Capcom arcade lifebar strip for engaged enemies (2.0s linger) and wide boss lifebars.
 
+const UI_THEME := preload("res://src/ui/arcade_ui_theme.gd")
 const DEFAULT_LINGER: float = 2.0
 const MAX_REGULAR_CARDS: int = 3
 const MAX_BOSS_CARDS: int = 2
@@ -51,63 +52,71 @@ func _ready() -> void:
 func _build_card(is_boss: bool, width: float, height: float) -> Dictionary:
 	var panel := ColorRect.new()
 	panel.custom_minimum_size = Vector2(width, height)
-	panel.color = Color(0.07, 0.05, 0.11, 0.90) if not is_boss else Color(0.11, 0.05, 0.08, 0.94)
+	panel.color = Color(0.0, 0.0, 0.0, 0.0)
 	panel.visible = false
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var border_col := Color(0.86, 0.68, 0.24, 1.0) if is_boss else Color(0.75, 0.28, 0.22, 1.0)
-	var border_top := ColorRect.new()
-	border_top.size = Vector2(width, 3.0)
-	border_top.color = border_col
-	panel.add_child(border_top)
+	var bg_tex: Texture2D = UI_THEME.TEX_CRIMSON_PANEL if is_boss else UI_THEME.TEX_STONE_PANEL
+	var bg_margin: int = 48 if is_boss else 56
+	var card_bg := UI_THEME.make_ninepatch_panel(Vector2.ZERO, Vector2(width, height), bg_tex, bg_margin, 0.28)
+	card_bg.name = "CardBg"
+	panel.add_child(card_bg)
 
-	var p_size: float = 64.0 if is_boss else 58.0
+	var p_size: float = 60.0 if is_boss else 54.0
 	var frame := ColorRect.new()
-	frame.position = Vector2(6.0, 7.0)
-	frame.size = Vector2(p_size + 4.0, p_size + 4.0)
-	frame.color = border_col
+	frame.position = Vector2(8.0, 8.0)
+	frame.size = Vector2(p_size + 6.0, p_size + 6.0)
+	frame.color = Color(0.0, 0.0, 0.0, 0.0)
 	panel.add_child(frame)
 
 	var p_bg := ColorRect.new()
-	p_bg.position = Vector2(2.0, 2.0)
-	p_bg.size = Vector2(p_size, p_size)
-	p_bg.color = Color(0.12, 0.09, 0.18, 1.0)
+	p_bg.position = Vector2(4.0, 4.0)
+	p_bg.size = Vector2(p_size - 2.0, p_size - 2.0)
+	p_bg.color = Color(0.10, 0.08, 0.16, 1.0)
 	frame.add_child(p_bg)
 
 	var portrait := TextureRect.new()
 	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	portrait.position = Vector2(2.0, 2.0)
-	portrait.size = Vector2(p_size, p_size)
+	portrait.position = Vector2(4.0, 4.0)
+	portrait.size = Vector2(p_size - 2.0, p_size - 2.0)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.add_child(portrait)
 
-	var info_x: float = p_size + 18.0
-	var bar_w: float = width - info_x - 12.0
+	var p_bezel := UI_THEME.make_ninepatch_panel(Vector2.ZERO, frame.size, UI_THEME.TEX_PORTRAIT_FRAME, 44, 0.24)
+	frame.add_child(p_bezel)
 
-	var name_lbl := Label.new()
-	name_lbl.position = Vector2(info_x, 6.0)
-	name_lbl.size = Vector2(bar_w - 86.0, 26.0)
-	name_lbl.add_theme_font_size_override("font_size", 20 if is_boss else 17)
-	name_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.35, 1.0) if is_boss else Color(0.96, 0.94, 0.90, 1.0))
-	name_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.06, 1.0))
-	name_lbl.add_theme_constant_override("outline_size", 4)
+	var info_x: float = p_size + 22.0
+	var bar_w: float = width - info_x - 16.0
+
+	var name_lbl := UI_THEME.make_label(
+		"",
+		Vector2(info_x, 8.0),
+		Vector2(bar_w - 86.0, 26.0),
+		16 if is_boss else 14,
+		Color(1.0, 0.90, 0.35, 1.0) if is_boss else Color(0.96, 0.94, 0.90, 1.0),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		4
+	)
 	panel.add_child(name_lbl)
 
-	var hp_lbl := Label.new()
-	hp_lbl.position = Vector2(width - 118.0, 7.0)
-	hp_lbl.size = Vector2(106.0, 24.0)
-	hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hp_lbl.add_theme_font_size_override("font_size", 17 if is_boss else 15)
-	hp_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.68, 1.0))
+	var hp_lbl := UI_THEME.make_label(
+		"",
+		Vector2(width - 122.0, 8.0),
+		Vector2(106.0, 24.0),
+		14 if is_boss else 12,
+		Color(1.0, 0.85, 0.68, 1.0),
+		HORIZONTAL_ALIGNMENT_RIGHT,
+		3
+	)
 	panel.add_child(hp_lbl)
 
-	var bar_h: float = 24.0 if is_boss else 19.0
-	var bar_y: float = 40.0 if is_boss else 39.0
+	var bar_h: float = 22.0 if is_boss else 18.0
+	var bar_y: float = 41.0 if is_boss else 39.0
 	var bar_bg := ColorRect.new()
 	bar_bg.position = Vector2(info_x, bar_y)
 	bar_bg.size = Vector2(bar_w, bar_h)
-	bar_bg.color = Color(0.28, 0.06, 0.08, 1.0)
+	bar_bg.color = Color(0.18, 0.05, 0.08, 1.0)
 	panel.add_child(bar_bg)
 
 	var bar_fill := ColorRect.new()
@@ -116,12 +125,22 @@ func _build_card(is_boss: bool, width: float, height: float) -> Dictionary:
 	bar_fill.color = Color(1.0, 0.72, 0.14, 1.0) if is_boss else Color(0.96, 0.82, 0.22, 1.0)
 	bar_bg.add_child(bar_fill)
 
+	var bar_bezel := UI_THEME.make_ninepatch_panel(Vector2(-5.0, -4.0), Vector2(bar_w + 10.0, bar_h + 8.0), UI_THEME.TEX_BAR_FRAME, 44, 0.30)
+	bar_bezel.name = "BarBezel"
+	var bnp: NinePatchRect = bar_bezel.get_node("FrameNinePatch") as NinePatchRect
+	if bnp != null:
+		bnp.patch_margin_top = 16
+		bnp.patch_margin_bottom = 16
+	bar_bg.add_child(bar_bezel)
+
 	return {
 		"root": panel,
+		"card_bg": card_bg,
 		"portrait": portrait,
 		"name": name_lbl,
 		"hp_label": hp_lbl,
 		"bar_fill": bar_fill,
+		"bar_bezel": bar_bezel,
 		"max_bar_w": bar_w - 4.0,
 		"is_boss": is_boss,
 	}
@@ -196,12 +215,23 @@ func _process(delta: float) -> void:
 		var root_panel: ColorRect = c["root"] as ColorRect
 		if not is_equal_approx(root_panel.custom_minimum_size.x, boss_width):
 			root_panel.custom_minimum_size.x = boss_width
-			(root_panel.get_child(0) as ColorRect).size.x = boss_width
-			(c["hp_label"] as Label).position.x = boss_width - 118.0
+			var card_bg: Control = c.get("card_bg") as Control
+			if card_bg != null:
+				card_bg.size.x = boss_width
+				var np: NinePatchRect = card_bg.get_node_or_null("FrameNinePatch") as NinePatchRect
+				if np != null:
+					np.size.x = roundf(boss_width / np.scale.x)
+			(c["hp_label"] as Label).position.x = boss_width - 122.0
 			var bg: ColorRect = (c["bar_fill"] as ColorRect).get_parent() as ColorRect
-			var new_bar_w: float = boss_width - bg.position.x - 12.0
+			var new_bar_w: float = boss_width - bg.position.x - 16.0
 			bg.size.x = new_bar_w
 			c["max_bar_w"] = new_bar_w - 4.0
+			var bar_bezel: Control = c.get("bar_bezel") as Control
+			if bar_bezel != null:
+				bar_bezel.size.x = new_bar_w + 10.0
+				var bnp: NinePatchRect = bar_bezel.get_node_or_null("FrameNinePatch") as NinePatchRect
+				if bnp != null:
+					bnp.size.x = roundf((new_bar_w + 10.0) / bnp.scale.x)
 	_sync_cards(_boss_cards, bosses, 1.0)
 
 

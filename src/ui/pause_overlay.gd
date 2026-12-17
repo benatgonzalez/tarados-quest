@@ -1,12 +1,14 @@
 class_name PauseOverlay
 extends CanvasLayer
 
-## CPS-1 Pause Menu Overlay (layer = 30) with Controls reference, Restart, Title, and Quit.
-## Coordinates with GameManager & HitstopManager so Ultimate freeze-frames are preserved across pauses.
+## CPS-1 Medieval Stone & Brass Pause Overlay (layer = 30) with Gauntlet cursor & Controls modal.
 
 signal resumed()
 signal restart_requested()
 signal title_requested()
+
+const UI_THEME := preload("res://src/ui/arcade_ui_theme.gd")
+const CONTROLS_PANEL_SCRIPT := preload("res://src/ui/controls_reference_panel.gd")
 
 const ITEMS: Array[String] = [
 	"RESUME",
@@ -21,7 +23,7 @@ var _nav_cooldown: float = 0.0
 var _open_guard_frames: int = 0
 var _rows: Array[Dictionary] = []
 var _backdrop: ColorRect = null
-var _controls_panel: ControlsReferencePanel = null
+var _controls_panel: ColorRect = null
 
 
 func _ready() -> void:
@@ -35,72 +37,68 @@ func _build_ui() -> void:
 	_backdrop = ColorRect.new()
 	_backdrop.position = Vector2.ZERO
 	_backdrop.size = Vector2(1920.0, 1080.0)
-	_backdrop.color = Color(0.02, 0.02, 0.05, 0.72)
+	_backdrop.color = Color(0.02, 0.02, 0.05, 0.74)
 	_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_backdrop)
 
-	var box := ArcadeUITheme.make_bordered_panel(
-		Vector2(600.0, 210.0),
-		Vector2(720.0, 640.0),
-		ArcadeUITheme.GOLD_BORDER,
-		Color(0.06, 0.05, 0.12, 0.96),
-		5.0
+	var box := UI_THEME.make_ninepatch_panel(
+		Vector2(560.0, 174.0),
+		Vector2(800.0, 728.0),
+		UI_THEME.TEX_STONE_PANEL,
+		56,
+		0.62
 	)
 	_backdrop.add_child(box)
 
-	box.add_child(ArcadeUITheme.make_label(
+	var hdr := UI_THEME.make_crimson_plaque(Vector2(170.0, 32.0), Vector2(460.0, 76.0), 0.44)
+	box.add_child(hdr)
+	hdr.add_child(UI_THEME.make_label(
 		"PAUSED",
-		Vector2(24.0, 22.0),
-		Vector2(672.0, 64.0),
-		52,
-		Color(1.0, 0.88, 0.26, 1.0),
+		Vector2(16.0, 8.0),
+		Vector2(428.0, 58.0),
+		44,
+		Color(1.0, 0.90, 0.28, 1.0),
 		HORIZONTAL_ALIGNMENT_CENTER,
-		6
+		6,
+		true
 	))
+
+	box.add_child(UI_THEME.make_divider(Vector2(140.0, 118.0), 520.0, 32.0))
 
 	_rows.clear()
 	for i: int in range(ITEMS.size()):
-		var ry: float = 112.0 + float(i) * 86.0
-		var row_bg := ColorRect.new()
-		row_bg.position = Vector2(36.0, ry)
-		row_bg.size = Vector2(648.0, 70.0)
-		row_bg.color = Color(0.12, 0.10, 0.20, 0.90)
-		box.add_child(row_bg)
+		var ry: float = 166.0 + float(i) * 92.0
+		var active_bg := UI_THEME.make_crimson_plaque(Vector2(66.0, ry), Vector2(668.0, 74.0), 0.40)
+		box.add_child(active_bg)
+		var idle_bg := UI_THEME.make_ninepatch_panel(Vector2(66.0, ry), Vector2(668.0, 74.0), UI_THEME.TEX_STONE_PANEL, 56, 0.36)
+		box.add_child(idle_bg)
 
-		var cursor := ArcadeUITheme.make_label(
-			"▶",
-			Vector2(16.0, 10.0),
-			Vector2(44.0, 50.0),
-			30,
-			Color(1.0, 0.88, 0.26, 1.0),
-			HORIZONTAL_ALIGNMENT_CENTER,
-			4
-		)
-		row_bg.add_child(cursor)
+		var cursor := UI_THEME.make_cursor_arrow(Vector2(84.0, ry + 21.0), Vector2(54.0, 30.0))
+		box.add_child(cursor)
 
-		var lbl := ArcadeUITheme.make_label(
+		var lbl := UI_THEME.make_label(
 			ITEMS[i],
-			Vector2(64.0, 8.0),
-			Vector2(540.0, 54.0),
-			30,
+			Vector2(148.0, ry + 11.0),
+			Vector2(520.0, 52.0),
+			22,
 			Color.WHITE,
 			HORIZONTAL_ALIGNMENT_CENTER,
 			5
 		)
-		row_bg.add_child(lbl)
-		_rows.append({"bg": row_bg, "cursor": cursor, "label": lbl})
+		box.add_child(lbl)
+		_rows.append({"active_bg": active_bg, "idle_bg": idle_bg, "cursor": cursor, "label": lbl})
 
-	box.add_child(ArcadeUITheme.make_label(
-		"UP/DOWN: SELECT   •   ATK / START: CONFIRM   •   ESC / START: RESUME",
-		Vector2(20.0, 574.0),
-		Vector2(680.0, 42.0),
-		18,
-		Color(0.84, 0.88, 0.96, 1.0),
+	box.add_child(UI_THEME.make_label(
+		"UP/DOWN: SELECT  •  ATK/START: CONFIRM  •  ESC: RESUME",
+		Vector2(36.0, 650.0),
+		Vector2(728.0, 42.0),
+		15,
+		Color(0.86, 0.88, 0.96, 1.0),
 		HORIZONTAL_ALIGNMENT_CENTER,
 		4
 	))
 
-	_controls_panel = ControlsReferencePanel.new()
+	_controls_panel = CONTROLS_PANEL_SCRIPT.new() as ColorRect
 	_backdrop.add_child(_controls_panel)
 
 
@@ -132,13 +130,19 @@ func _process(delta: float) -> void:
 	if _nav_cooldown > 0.0:
 		_nav_cooldown = maxf(0.0, _nav_cooldown - delta)
 
+	var pulse_x: float = roundf(sin(float(Time.get_ticks_msec()) * 0.008) * 6.0)
+	for r: Dictionary in _rows:
+		var c: TextureRect = r["cursor"] as TextureRect
+		if c.visible:
+			c.position.x = 84.0 + pulse_x
+
 	if _controls_panel != null and _controls_panel.visible:
 		if InputRouter.is_pause_just_pressed() or InputRouter.get_any_start_just_pressed() >= 0:
-			_controls_panel.close()
+			_controls_panel.call("close")
 			return
 		for p: int in range(InputRouter.MAX_PLAYERS):
 			if InputRouter.is_action_just_pressed(p, "attack") or InputRouter.is_action_just_pressed(p, "jump"):
-				_controls_panel.close()
+				_controls_panel.call("close")
 				return
 		return
 
@@ -170,7 +174,7 @@ func _activate(idx: int) -> void:
 			close_pause()
 		1:
 			if _controls_panel != null:
-				_controls_panel.open()
+				_controls_panel.call("open")
 		2:
 			visible = false
 			HitstopManager.clear_effects()
@@ -189,6 +193,7 @@ func _refresh_cursor() -> void:
 	for i: int in range(_rows.size()):
 		var r: Dictionary = _rows[i]
 		var sel: bool = (i == _selected_idx)
-		(r["bg"] as ColorRect).color = Color(0.32, 0.14, 0.14, 0.96) if sel else Color(0.11, 0.09, 0.19, 0.85)
-		(r["cursor"] as Label).visible = sel
+		(r["active_bg"] as Control).visible = sel
+		(r["idle_bg"] as Control).visible = not sel
+		(r["cursor"] as TextureRect).visible = sel
 		(r["label"] as Label).modulate = Color(1.0, 0.92, 0.28, 1.0) if sel else Color(0.86, 0.86, 0.92, 0.92)

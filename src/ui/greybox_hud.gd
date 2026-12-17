@@ -41,6 +41,7 @@ var _go_timer: float = 0.0
 func _ready() -> void:
 	add_to_group("stage_hud")
 	_build_player_slots()
+	_apply_global_hud_skin()
 	_setup_enemy_hud_strip()
 	InputRouter.pad_assignments_changed.connect(_on_pad_assignments_changed)
 	GameManager.credits_changed.connect(_on_credits_changed)
@@ -61,9 +62,11 @@ func _build_player_slots() -> void:
 			slot_root = template_slot.duplicate() as ColorRect
 			slot_root.name = "P%dSlot" % (i + 1)
 			player_bar.add_child(slot_root)
+		_skin_player_slot(slot_root)
 		var slot_refs := {
 			"root": slot_root,
 			"frame": slot_root.get_node("PortraitFrame") as ColorRect,
+			"bezel": slot_root.get_node_or_null("PortraitFrame/PortraitBezel") as Control,
 			"portrait": slot_root.get_node("PortraitFrame/PortraitTexture") as TextureRect,
 			"tag": slot_root.get_node("PortraitFrame/BadgeBg/PlayerTag") as Label,
 			"lives_bg": slot_root.get_node_or_null("PortraitFrame/LivesBg") as ColorRect,
@@ -78,6 +81,7 @@ func _build_player_slots() -> void:
 			"oc_fill": slot_root.get_node("OverchargeBg/OverchargeFill") as ColorRect,
 			"oc_label": slot_root.get_node("OverchargeLabel") as Label,
 			"insert_coin": slot_root.get_node("InsertCoinBadge") as ColorRect,
+			"insert_coin_bg": slot_root.get_node_or_null("InsertCoinBadge/CoinNinePatch") as Control,
 			"insert_coin_label": slot_root.get_node("InsertCoinBadge/CoinLabel") as Label,
 			"insert_coin_sub": slot_root.get_node_or_null("InsertCoinBadge/CoinSubLabel") as Label,
 		}
@@ -85,6 +89,158 @@ func _build_player_slots() -> void:
 		(slot_refs["tag"] as Label).modulate = UI_THEME.get_player_color(i)
 		_slots.append(slot_refs)
 		_set_slot_unbound(i)
+
+
+func _apply_pixel_font(lbl: Label, size_px: int, use_display: bool = false, outline_px: int = 4) -> void:
+	if lbl == null:
+		return
+	var f: Font = UI_THEME.DISPLAY_FONT if use_display else UI_THEME.UI_FONT
+	if f != null:
+		lbl.add_theme_font_override("font", f)
+	lbl.add_theme_font_size_override("font_size", size_px)
+	lbl.add_theme_color_override("font_outline_color", UI_THEME.OUTLINE_DARK)
+	lbl.add_theme_constant_override("outline_size", outline_px)
+	lbl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+func _skin_player_slot(slot_root: ColorRect) -> void:
+	if slot_root == null:
+		return
+	slot_root.color = Color(0.0, 0.0, 0.0, 0.0)
+	if slot_root.get_node_or_null("StoneBg") == null:
+		var bg: Control = UI_THEME.make_ninepatch_panel(Vector2.ZERO, Vector2(462.0, 144.0), UI_THEME.TEX_STONE_PANEL, 56, 0.34)
+		bg.name = "StoneBg"
+		slot_root.add_child(bg)
+		slot_root.move_child(bg, 0)
+
+	var p_frame: ColorRect = slot_root.get_node_or_null("PortraitFrame") as ColorRect
+	if p_frame != null:
+		p_frame.color = Color(0.0, 0.0, 0.0, 0.0)
+		var p_bg: ColorRect = p_frame.get_node_or_null("PortraitBg") as ColorRect
+		if p_bg != null:
+			p_bg.offset_left = 10.0
+			p_bg.offset_top = 10.0
+			p_bg.offset_right = 126.0
+			p_bg.offset_bottom = 126.0
+		var p_tex: TextureRect = p_frame.get_node_or_null("PortraitTexture") as TextureRect
+		if p_tex != null:
+			p_tex.offset_left = 12.0
+			p_tex.offset_top = 12.0
+			p_tex.offset_right = 124.0
+			p_tex.offset_bottom = 124.0
+		if p_frame.get_node_or_null("PortraitBezel") == null:
+			var bezel: Control = UI_THEME.make_ninepatch_panel(Vector2.ZERO, Vector2(136.0, 136.0), UI_THEME.TEX_PORTRAIT_FRAME, 44, 0.42)
+			bezel.name = "PortraitBezel"
+			p_frame.add_child(bezel)
+			var badge_bg: Control = p_frame.get_node_or_null("BadgeBg") as Control
+			if badge_bg != null:
+				p_frame.move_child(bezel, badge_bg.get_index())
+
+	# Add carved iron/brass bar bezels around HpBg and ManaBg
+	for bar_name: String in ["HpBg", "ManaBg"]:
+		var bar_bg: ColorRect = slot_root.get_node_or_null(bar_name) as ColorRect
+		if bar_bg != null and bar_bg.get_node_or_null("BarBezel") == null:
+			var tick: ColorRect = bar_bg.get_node_or_null("Tick35") as ColorRect
+			if tick != null:
+				tick.offset_top = 3.0
+				tick.offset_bottom = 17.0
+			var bezel: Control = UI_THEME.make_ninepatch_panel(
+				Vector2(-13.0, -5.0),
+				Vector2(324.0, 30.0),
+				UI_THEME.TEX_BAR_FRAME,
+				44,
+				0.30
+			)
+			bezel.name = "BarBezel"
+			var np: NinePatchRect = bezel.get_node("FrameNinePatch") as NinePatchRect
+			if np != null:
+				np.patch_margin_top = 18
+				np.patch_margin_bottom = 18
+			bar_bg.add_child(bezel)
+
+	var name_lbl: Label = slot_root.get_node_or_null("NameLabel") as Label
+	if name_lbl != null:
+		name_lbl.offset_top = 4.0
+		name_lbl.offset_bottom = 34.0
+
+	# Skin InsertCoinBadge with crimson velvet & brass plaque
+	var coin_badge: ColorRect = slot_root.get_node_or_null("InsertCoinBadge") as ColorRect
+	if coin_badge != null:
+		coin_badge.color = Color(0.0, 0.0, 0.0, 0.0)
+		var inner: ColorRect = coin_badge.get_node_or_null("BadgeInner") as ColorRect
+		if inner != null:
+			inner.visible = false
+		if coin_badge.get_node_or_null("CoinNinePatch") == null:
+			var c_np: Control = UI_THEME.make_crimson_plaque(Vector2.ZERO, Vector2(298.0, 94.0), 0.32)
+			c_np.name = "CoinNinePatch"
+			coin_badge.add_child(c_np)
+			coin_badge.move_child(c_np, 0)
+
+	_apply_pixel_font(slot_root.get_node_or_null("PortraitFrame/BadgeBg/PlayerTag") as Label, 13, false, 3)
+	_apply_pixel_font(slot_root.get_node_or_null("PortraitFrame/LivesBg/LivesLabel") as Label, 13, false, 3)
+	_apply_pixel_font(slot_root.get_node_or_null("NameLabel") as Label, 16, false, 4)
+	_apply_pixel_font(slot_root.get_node_or_null("ArmorLabel") as Label, 16, false, 4)
+	_apply_pixel_font(slot_root.get_node_or_null("HpLabel") as Label, 12, false, 3)
+	_apply_pixel_font(slot_root.get_node_or_null("ManaLabel") as Label, 12, false, 3)
+	_apply_pixel_font(slot_root.get_node_or_null("OverchargeLabel") as Label, 12, false, 3)
+	_apply_pixel_font(slot_root.get_node_or_null("InsertCoinBadge/CoinLabel") as Label, 20, true, 4)
+	_apply_pixel_font(slot_root.get_node_or_null("InsertCoinBadge/CoinSubLabel") as Label, 12, false, 3)
+
+
+func _apply_global_hud_skin() -> void:
+	if stage_top_panel != null:
+		stage_top_panel.color = Color(0.0, 0.0, 0.0, 0.0)
+		for bname: String in ["BorderTop", "BorderBottom"]:
+			var b: ColorRect = stage_top_panel.get_node_or_null(bname) as ColorRect
+			if b != null:
+				b.visible = false
+		if stage_top_panel.get_node_or_null("TopStoneBg") == null:
+			var top_np: Control = UI_THEME.make_ninepatch_panel(Vector2(-8.0, -4.0), Vector2(716.0, 56.0), UI_THEME.TEX_STONE_PANEL, 56, 0.28)
+			top_np.name = "TopStoneBg"
+			stage_top_panel.add_child(top_np)
+			stage_top_panel.move_child(top_np, 0)
+		_apply_pixel_font(zone_label, 14, false, 4)
+		_apply_pixel_font(timer_label, 22, true, 5)
+		_apply_pixel_font(gold_label, 15, false, 4)
+
+	if stage_banner != null:
+		stage_banner.color = Color(0.0, 0.0, 0.0, 0.0)
+		if stage_banner.get_node_or_null("BannerStoneBg") == null:
+			var b_np: Control = UI_THEME.make_crimson_plaque(Vector2.ZERO, Vector2(1080.0, 68.0), 0.38)
+			b_np.name = "BannerStoneBg"
+			stage_banner.add_child(b_np)
+			stage_banner.move_child(b_np, 0)
+		_apply_pixel_font(banner_label, 26, true, 5)
+
+	if go_arrow_panel != null:
+		go_arrow_panel.color = Color(0.0, 0.0, 0.0, 0.0)
+		var go_inner: ColorRect = go_arrow_panel.get_node_or_null("GoInner") as ColorRect
+		if go_inner != null:
+			go_inner.visible = false
+		if go_arrow_panel.get_node_or_null("GoShieldSprite") == null:
+			var shield: TextureRect = UI_THEME.make_pixel_texture(UI_THEME.TEX_GO_SHIELD, Vector2(-10.0, -24.0), Vector2(278.0, 164.0), true)
+			shield.name = "GoShieldSprite"
+			go_arrow_panel.add_child(shield)
+			go_arrow_panel.move_child(shield, 0)
+		if go_label != null:
+			go_label.text = "GO!"
+			go_label.offset_left = 10.0
+			go_label.offset_right = 216.0
+			go_label.offset_top = 24.0
+			go_label.offset_bottom = 94.0
+			_apply_pixel_font(go_label, 42, true, 6)
+
+	_apply_pixel_font(status_label, 22, true, 5)
+	_apply_pixel_font(legend_label, 14, false, 3)
+	_apply_pixel_font(pads_label, 14, false, 3)
+	var legend_bar: ColorRect = get_node_or_null("Root/LegendBar") as ColorRect
+	if legend_bar != null and legend_bar.get_node_or_null("BrassLine") == null:
+		var brass := ColorRect.new()
+		brass.name = "BrassLine"
+		brass.position = Vector2.ZERO
+		brass.size = Vector2(1920.0, 3.0)
+		brass.color = UI_THEME.GOLD_BORDER
+		legend_bar.add_child(brass)
 
 
 func _setup_enemy_hud_strip() -> void:
@@ -106,7 +262,9 @@ func _set_slot_unbound(slot_index: int) -> void:
 		return
 	var s: Dictionary = _slots[slot_index]
 	(s["root"] as ColorRect).modulate = Color(1.0, 1.0, 1.0, 0.90)
-	(s["frame"] as ColorRect).color = Color(0.28, 0.3, 0.38, 0.9)
+	(s["frame"] as ColorRect).color = Color(0.0, 0.0, 0.0, 0.0)
+	if s.get("bezel") != null:
+		(s["bezel"] as Control).modulate = Color(0.75, 0.78, 0.86, 0.9)
 	(s["portrait"] as TextureRect).texture = null
 	(s["name"] as Label).text = "P%d READY" % (slot_index + 1)
 	(s["armor"] as Label).text = "LV.-"
@@ -149,7 +307,9 @@ func bind_hero(hero: Node, slot_index: int = 0) -> void:
 
 	var s: Dictionary = _slots[idx]
 	(s["root"] as ColorRect).modulate = Color.WHITE
-	(s["frame"] as ColorRect).color = Color(0.86, 0.68, 0.24, 1.0)
+	(s["frame"] as ColorRect).color = Color(0.0, 0.0, 0.0, 0.0)
+	if s.get("bezel") != null:
+		(s["bezel"] as Control).modulate = Color.WHITE
 	if s.get("insert_coin") != null:
 		(s["insert_coin"] as ColorRect).visible = false
 
@@ -426,15 +586,17 @@ func _refresh_slot_session_ui(slot_index: int) -> void:
 	if dropping_in:
 		var hid: StringName = StringName(slot_data.get("hero_id", &"nat"))
 		var hd: Dictionary = GameManager.get_hero_def(hid)
-		(s_ui["frame"] as ColorRect).color = hd["color"] as Color
+		if s_ui.get("bezel") != null:
+			(s_ui["bezel"] as Control).modulate = hd["color"] as Color
 		(s_ui["portrait"] as TextureRect).texture = GameManager.get_cached_texture(String(hd["portrait_path"]))
 		(s_ui["name"] as Label).text = String(hd["name"])
 		(s_ui["armor"] as Label).text = "PICK"
 		if badge != null:
 			badge.visible = true
-			badge.color = Color(0.16, 0.48, 0.26, 0.95)
+		if s_ui.get("insert_coin_bg") != null:
+			(s_ui["insert_coin_bg"] as Control).modulate = Color(0.65, 1.0, 0.72, 1.0)
 		if coin_lbl != null:
-			coin_lbl.text = "◀ %s ▶" % String(hd["name"])
+			coin_lbl.text = "< %s >" % String(hd["name"])
 		if coin_sub != null:
 			coin_sub.text = "ATK / START TO JOIN!"
 		return
@@ -443,7 +605,8 @@ func _refresh_slot_session_ui(slot_index: int) -> void:
 		var secs: int = maxi(0, ceili(float(slot_data.get("continue_timer", 0.0))))
 		if badge != null:
 			badge.visible = true
-			badge.color = Color(0.68, 0.14, 0.14, 0.96)
+		if s_ui.get("insert_coin_bg") != null:
+			(s_ui["insert_coin_bg"] as Control).modulate = Color.WHITE
 		if coin_lbl != null:
 			coin_lbl.text = "CONTINUE? %d" % secs
 		if coin_sub != null:
@@ -458,11 +621,12 @@ func _refresh_slot_session_ui(slot_index: int) -> void:
 	# Unjoined or expired slot
 	if badge != null:
 		badge.visible = true
-		badge.color = Color(0.58, 0.14, 0.12, 0.92)
+	if s_ui.get("insert_coin_bg") != null:
+		(s_ui["insert_coin_bg"] as Control).modulate = Color.WHITE
 	if coin_lbl != null:
 		coin_lbl.text = "PRESS START" if GameManager.credits > 0 else "INSERT COIN"
 	if coin_sub != null:
-		coin_sub.text = "DROP-IN CO-OP (1 CREDIT)" if GameManager.credits > 0 else "COIN: 5/6/7/8/SELECT"
+		coin_sub.text = "DROP-IN CO-OP (1 CR)" if GameManager.credits > 0 else "COIN: 5/6/7/8/SELECT"
 
 
 func _on_status_popup(text: String, color: Color) -> void:

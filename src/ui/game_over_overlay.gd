@@ -1,11 +1,13 @@
 class_name GameOverOverlay
 extends CanvasLayer
 
-## CPS-1 Game Over Summary Overlay (layer = 32) with unlimited Coin inserts, Retry, Char Select, and Title.
+## CPS-1 Medieval Stone & Crimson Game Over Overlay (layer = 32) with unlimited Coin inserts.
 
 signal retry_requested()
 signal char_select_requested()
 signal title_requested()
+
+const UI_THEME := preload("res://src/ui/arcade_ui_theme.gd")
 
 const ITEMS: Array[String] = [
 	"RETRY STAGE (1 CREDIT)",
@@ -40,52 +42,57 @@ func _build_ui() -> void:
 	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(bg)
 
-	var box := ArcadeUITheme.make_bordered_panel(
-		Vector2(480.0, 190.0),
-		Vector2(960.0, 690.0),
-		ArcadeUITheme.CRIMSON_BORDER,
-		Color(0.06, 0.04, 0.10, 0.97),
-		6.0
+	var box := UI_THEME.make_ninepatch_panel(
+		Vector2(440.0, 160.0),
+		Vector2(1040.0, 750.0),
+		UI_THEME.TEX_STONE_PANEL,
+		56,
+		0.65
 	)
 	bg.add_child(box)
 
-	box.add_child(ArcadeUITheme.make_label(
+	var banner := UI_THEME.make_crimson_plaque(Vector2(210.0, 32.0), Vector2(620.0, 104.0), 0.48)
+	box.add_child(banner)
+	banner.add_child(UI_THEME.make_label(
 		"GAME OVER",
-		Vector2(30.0, 28.0),
-		Vector2(900.0, 88.0),
-		78,
-		Color(1.0, 0.28, 0.22, 1.0),
+		Vector2(20.0, 12.0),
+		Vector2(580.0, 80.0),
+		58,
+		Color(1.0, 0.30, 0.24, 1.0),
 		HORIZONTAL_ALIGNMENT_CENTER,
-		8
+		7,
+		true
 	))
 
-	_gold_label = ArcadeUITheme.make_label(
-		"TOTAL GOLD: 00000",
-		Vector2(30.0, 134.0),
-		Vector2(900.0, 44.0),
-		30,
+	box.add_child(UI_THEME.make_divider(Vector2(220.0, 146.0), 600.0, 34.0))
+
+	_gold_label = UI_THEME.make_label(
+		"GOLD EARNED: 00000",
+		Vector2(40.0, 188.0),
+		Vector2(960.0, 44.0),
+		24,
 		Color(1.0, 0.88, 0.28, 1.0),
 		HORIZONTAL_ALIGNMENT_CENTER,
 		5
 	)
 	box.add_child(_gold_label)
 
-	_credit_label = ArcadeUITheme.make_label(
-		"CREDIT 00  •  PRESS COIN TO INSERT CREDITS",
-		Vector2(30.0, 184.0),
-		Vector2(900.0, 38.0),
-		22,
+	_credit_label = UI_THEME.make_label(
+		"CREDIT 00  •  PRESS COIN TO ADD CREDITS",
+		Vector2(40.0, 236.0),
+		Vector2(960.0, 36.0),
+		17,
 		Color(0.75, 0.92, 1.0, 1.0),
 		HORIZONTAL_ALIGNMENT_CENTER,
 		4
 	)
 	box.add_child(_credit_label)
 
-	_warn_label = ArcadeUITheme.make_label(
+	_warn_label = UI_THEME.make_label(
 		"",
-		Vector2(30.0, 232.0),
-		Vector2(900.0, 36.0),
-		22,
+		Vector2(40.0, 278.0),
+		Vector2(960.0, 34.0),
+		18,
 		Color(1.0, 0.42, 0.28, 1.0),
 		HORIZONTAL_ALIGNMENT_CENTER,
 		4
@@ -94,41 +101,32 @@ func _build_ui() -> void:
 
 	_rows.clear()
 	for i: int in range(ITEMS.size()):
-		var ry: float = 290.0 + float(i) * 96.0
-		var row_bg := ColorRect.new()
-		row_bg.position = Vector2(120.0, ry)
-		row_bg.size = Vector2(720.0, 76.0)
-		row_bg.color = Color(0.12, 0.08, 0.18, 0.92)
-		box.add_child(row_bg)
+		var ry: float = 330.0 + float(i) * 102.0
+		var active_bg := UI_THEME.make_crimson_plaque(Vector2(140.0, ry), Vector2(760.0, 82.0), 0.42)
+		box.add_child(active_bg)
+		var idle_bg := UI_THEME.make_ninepatch_panel(Vector2(140.0, ry), Vector2(760.0, 82.0), UI_THEME.TEX_STONE_PANEL, 56, 0.38)
+		box.add_child(idle_bg)
 
-		var cursor := ArcadeUITheme.make_label(
-			"▶",
-			Vector2(18.0, 12.0),
-			Vector2(44.0, 52.0),
-			32,
-			Color(1.0, 0.88, 0.26, 1.0),
-			HORIZONTAL_ALIGNMENT_CENTER,
-			4
-		)
-		row_bg.add_child(cursor)
+		var cursor := UI_THEME.make_cursor_arrow(Vector2(160.0, ry + 25.0), Vector2(54.0, 30.0))
+		box.add_child(cursor)
 
-		var lbl := ArcadeUITheme.make_label(
+		var lbl := UI_THEME.make_label(
 			ITEMS[i],
-			Vector2(66.0, 10.0),
-			Vector2(610.0, 56.0),
-			30,
+			Vector2(224.0, ry + 13.0),
+			Vector2(616.0, 56.0),
+			23,
 			Color.WHITE,
 			HORIZONTAL_ALIGNMENT_CENTER,
 			5
 		)
-		row_bg.add_child(lbl)
-		_rows.append({"bg": row_bg, "cursor": cursor, "label": lbl})
+		box.add_child(lbl)
+		_rows.append({"active_bg": active_bg, "idle_bg": idle_bg, "cursor": cursor, "label": lbl})
 
-	box.add_child(ArcadeUITheme.make_label(
-		"UP/DOWN: SELECT   •   ATK / START: CONFIRM   •   COIN: +1 CREDIT",
-		Vector2(30.0, 618.0),
-		Vector2(900.0, 40.0),
-		19,
+	box.add_child(UI_THEME.make_label(
+		"UP/DOWN: SELECT  •  ATK/START: CONFIRM  •  COIN: +1 CREDIT",
+		Vector2(40.0, 670.0),
+		Vector2(960.0, 38.0),
+		15,
 		Color(0.88, 0.88, 0.94, 1.0),
 		HORIZONTAL_ALIGNMENT_CENTER,
 		4
@@ -160,6 +158,12 @@ func _process(delta: float) -> void:
 		_coin_warn_timer = maxf(0.0, _coin_warn_timer - delta)
 		if _coin_warn_timer <= 0.0 and _warn_label != null:
 			_warn_label.text = ""
+
+	var pulse_x: float = roundf(sin(float(Time.get_ticks_msec()) * 0.008) * 6.0)
+	for r: Dictionary in _rows:
+		var c: TextureRect = r["cursor"] as TextureRect
+		if c.visible:
+			c.position.x = 160.0 + pulse_x
 
 	if InputRouter.get_any_coin_just_pressed() >= 0:
 		GameManager.insert_coin(1)
@@ -217,8 +221,9 @@ func _refresh_cursor() -> void:
 	for i: int in range(_rows.size()):
 		var r: Dictionary = _rows[i]
 		var sel: bool = (i == _selected_idx)
-		(r["bg"] as ColorRect).color = Color(0.36, 0.12, 0.14, 0.96) if sel else Color(0.10, 0.08, 0.18, 0.86)
-		(r["cursor"] as Label).visible = sel
+		(r["active_bg"] as Control).visible = sel
+		(r["idle_bg"] as Control).visible = not sel
+		(r["cursor"] as TextureRect).visible = sel
 		(r["label"] as Label).modulate = Color(1.0, 0.92, 0.28, 1.0) if sel else Color(0.86, 0.86, 0.92, 0.92)
 
 
