@@ -1,6 +1,6 @@
 class_name ItemPickup
 extends Area2D
-const GameAudio: GDScript = preload("res://src/autoload/audio_manager.gd")
+const GameAudio := preload("res://src/autoload/audio_manager.gd")
 
 ## Walk-over food/drink pickup with soft white floor shadow, 2 px bob, and 8s blink / 10s despawn.
 

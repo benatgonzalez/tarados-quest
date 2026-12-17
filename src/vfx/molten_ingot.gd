@@ -1,6 +1,6 @@
 class_name MoltenIngotProjectile
 extends Node2D
-const GameAudio: GDScript = preload("res://src/autoload/audio_manager.gd")
+const GameAudio := preload("res://src/autoload/audio_manager.gd")
 
 ## Telegraphed falling molten cast-iron foundry ingot summoned by Victor Chavarri during Phase 2.
 

@@ -1,6 +1,6 @@
 class_name SuperCinemaOverlay
 extends CanvasLayer
-const GameAudio: GDScript = preload("res://src/autoload/audio_manager.gd")
+const GameAudio := preload("res://src/autoload/audio_manager.gd")
 
 ## Full-screen 1991 CPS-1 arcade super-freeze overlay for hero Specials (35 MP) and Ultimates (100 MP).
 

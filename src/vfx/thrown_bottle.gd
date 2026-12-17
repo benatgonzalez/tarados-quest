@@ -1,6 +1,6 @@
 class_name ThrownBottleProjectile
 extends Node2D
-const GameAudio: GDScript = preload("res://src/autoload/audio_manager.gd")
+const GameAudio := preload("res://src/autoload/audio_manager.gd")
 
 ## Lobbed parabolic wine bottle thrown by the Drunk Thrower; destructible mid-air and shatters on ground impact.
 
