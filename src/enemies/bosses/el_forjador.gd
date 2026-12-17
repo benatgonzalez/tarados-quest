@@ -85,6 +85,7 @@ func _enter_attack() -> void:
 	state = BaseState.ATTACK
 	_state_timer = 0.46
 	_play_anim(&"attack", 16.0, false)
+	GameAudio.play_sfx(&"boss_forjador_hammer", 0.5, 0.04, 120)
 	if melee_hitbox != null:
 		melee_hitbox.activate(_tongs_attack)
 
@@ -109,6 +110,7 @@ func _ai_special(delta: float) -> void:
 			slam_hitbox.activate(_slam_attack)
 		_spawn_ember_shockwave()
 		HitstopManager.add_shake(0.55)
+		GameAudio.play_sfx(&"boss_forjador_shockwave", 1.0, 0.02, 150)
 		show_callout("¡ARDE!", Color(1.0, 0.78, 0.25, 1.0), 0.8)
 	if _state_timer <= 0.24 and slam_hitbox != null:
 		slam_hitbox.deactivate()

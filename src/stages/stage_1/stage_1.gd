@@ -52,6 +52,7 @@ var _active_zone: EncounterZone = null
 var _cam_tween: Tween = null
 var _stage_cleared: bool = false
 var _game_over: bool = false
+var _low_timer_hurry_triggered: bool = false
 var _last_district: String = ""
 var _forjadores_statue_sprites: Array[Sprite2D] = []
 var _victor_statue_sprite: Sprite2D = null
@@ -75,6 +76,9 @@ func _ready() -> void:
 	GameManager.set_paused(false)
 	HitstopManager.clear_effects()
 	GameManager.ensure_standalone_fallback()
+	GameAudio.get_instance(self)
+	GameAudio.set_hurry_up(false)
+	GameAudio.play_bgm(&"stage_1", 0.6, true)
 
 	if camera != null:
 		HitstopManager.register_camera(camera)
@@ -193,6 +197,10 @@ func _process(delta: float) -> void:
 
 	_handle_session_inputs(delta)
 	GameManager.tick_continues(delta)
+	if not _low_timer_hurry_triggered and hud != null and hud.has_method("get_time_remaining"):
+		if float(hud.get_time_remaining()) <= 30.0:
+			_low_timer_hurry_triggered = true
+			GameAudio.set_hurry_up(true)
 
 	var living: Array[FighterBase] = _get_living_heroes()
 	if not living.is_empty():
@@ -223,6 +231,7 @@ func _get_living_heroes() -> Array[FighterBase]:
 func _handle_session_inputs(delta: float) -> void:
 	if InputRouter.get_any_coin_just_pressed() >= 0:
 		GameManager.insert_coin(1)
+		GameAudio.play_sfx(&"coin_insert", 0.0, 0.0, 80)
 
 	if InputRouter.is_pause_just_pressed():
 		if _pause_overlay != null:
@@ -310,6 +319,8 @@ func _on_all_players_game_over() -> void:
 	if _stage_cleared or _game_over:
 		return
 	_game_over = true
+	GameAudio.set_hurry_up(false)
+	GameAudio.play_bgm(&"game_over", 0.15, false)
 	if hud != null:
 		hud.stop_stage_timer()
 	if _game_over_overlay != null:
@@ -430,6 +441,8 @@ func _on_zone_cleared(zone: EncounterZone) -> void:
 		return
 	if zone.is_boss_zone:
 		_stage_cleared = true
+		GameAudio.set_hurry_up(false)
+		GameAudio.play_bgm(&"stage_clear", 0.15, false)
 		hud.stop_stage_timer()
 		var base_gold: int = hud.get_gold()
 		var rem_secs: int = int(ceilf(hud.get_time_remaining()))
@@ -531,6 +544,8 @@ func _on_boss_awakened(_zone: EncounterZone) -> void:
 			_spawn_monument_dust_burst(sp.global_position + Vector2(0.0, -84.0), 1.05)
 			sp.visible = false
 	HitstopManager.add_shake(0.6)
+	GameAudio.play_bgm(&"boss_arena", 0.5, true)
+	GameAudio.duck_bgm(1.0, -8.0)
 	if boss_awaken_sfx != null:
 		boss_awaken_sfx.play()
 	if boss_flash_rect != null:
@@ -546,6 +561,8 @@ func _on_boss_phase2_awakened(_zone: EncounterZone) -> void:
 		_spawn_monument_dust_burst(_victor_statue_sprite.global_position + Vector2(0.0, -40.0), 1.25)
 		_victor_statue_sprite.visible = false
 	HitstopManager.add_shake(0.75)
+	GameAudio.duck_bgm(1.2, -9.0)
+	GameAudio.play_sfx(&"boss_victor_descend", 1.0, 0.0, 200)
 	if boss_awaken_sfx != null:
 		boss_awaken_sfx.play()
 	if boss_flash_rect != null:
@@ -559,6 +576,8 @@ func _on_boss_phase2_awakened(_zone: EncounterZone) -> void:
 func _on_stage_timer_expired() -> void:
 	if _stage_cleared:
 		return
+	_low_timer_hurry_triggered = true
+	GameAudio.set_hurry_up(true)
 	if hud != null:
 		hud.show_stage_banner("HURRY UP! LAST CALL!", 3.2, Color(1.0, 0.32, 0.24, 1.0))
 	if encounter_zones != null:

@@ -526,6 +526,7 @@ func _on_health_died() -> void:
 	_state_timer = 0.40
 	z_velocity = 380.0
 	_play_anim(&"knockdown", 12.0, false)
+	GameAudio.play_voice(&"enemy_ko", -1.0, 0.08, 90)
 	if drops_relic_on_ko and RELIC_SCENE != null and get_parent() != null:
 		var relic: RelicPickup = RELIC_SCENE.instantiate() as RelicPickup
 		if relic != null:

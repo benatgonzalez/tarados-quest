@@ -47,6 +47,7 @@ func _enter_taunt() -> void:
 	velocity = Vector2.ZERO
 	_play_anim(&"taunt", 12.0, false)
 	show_callout("¿QUÉ, QUÉ?", Color(1.0, 0.9, 0.28, 1.0), 0.95)
+	GameAudio.play_voice(&"enemy_jabber_taunt", 0.0, 0.06, 220)
 
 
 func _ai_special(delta: float) -> void:
@@ -67,5 +68,6 @@ func _enter_attack() -> void:
 	state = BaseState.ATTACK
 	_state_timer = 0.34
 	_play_anim(&"attack", 16.0, false)
+	GameAudio.play_sfx(&"enemy_jabber_jab", -1.0, 0.06, 80)
 	if melee_hitbox != null:
 		melee_hitbox.activate(_attack_data)

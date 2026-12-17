@@ -100,6 +100,7 @@ func _step_pedestal_descent(delta: float) -> void:
 			hurtbox.invulnerable = false
 		spawn_ground_dust(true)
 		HitstopManager.add_shake(0.45)
+		GameAudio.play_sfx(&"boss_victor_descend" if enemy_id == &"victor_chavarri" else &"boss_forjador_hammer", 1.0, 0.02, 150)
 		if not _descent_callout.is_empty():
 			show_callout(_descent_callout, _descent_callout_color, 1.4)
 		_play_anim(&"idle", 9.0, true)

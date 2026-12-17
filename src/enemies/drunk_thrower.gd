@@ -67,6 +67,7 @@ func _enter_drink_then_throw() -> void:
 	velocity = Vector2.ZERO
 	_play_anim(&"drink", 12.0, false)
 	show_callout("*GULP*", Color(0.55, 0.95, 0.45, 1.0), 0.75)
+	GameAudio.play_voice(&"enemy_drunk_glug", 0.0, 0.05, 220)
 
 
 func _ai_special(delta: float) -> void:
@@ -101,3 +102,4 @@ func _spawn_bottle() -> void:
 	if bottle != null:
 		get_parent().add_child(bottle)
 		bottle.setup(self, global_position + Vector2(float(facing) * 42.0, 0.0), target_pos, 12)
+		GameAudio.play_sfx(&"enemy_bottle_throw", -1.0, 0.05, 100)

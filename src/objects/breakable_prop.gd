@@ -81,6 +81,7 @@ func _on_hurtbox_hit_received(_attacker_hitbox: Hitbox, data: AttackData) -> voi
 	if _broken and shatter_fade_delay >= 0.0:
 		return
 	_flash_timer = 0.14
+	GameAudio.play_sfx(&"prop_wood_hit", -1.5, 0.08, 60)
 	if visual_pivot != null:
 		visual_pivot.modulate = Color(2.2, 2.2, 2.2, 1.0)
 	_spawn_debris(8, false)
@@ -108,6 +109,7 @@ func _on_health_died() -> void:
 		ground_shadow.color.a = 0.28
 
 	HitstopManager.add_shake(0.14)
+	GameAudio.play_sfx(&"prop_wood_shatter", 0.5, 0.06, 90)
 	_spawn_debris(18, true)
 	_spawn_drops()
 

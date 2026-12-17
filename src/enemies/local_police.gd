@@ -72,6 +72,7 @@ func _start_whistle() -> void:
 	velocity = Vector2.ZERO
 	_play_anim(&"whistle", 12.0, false)
 	show_callout("FWEET! ¡ALTO!", Color(0.75, 1.0, 0.25, 1.0), 1.0)
+	GameAudio.play_sfx(&"enemy_police_whistle", 0.5, 0.02, 250)
 	if get_tree() != null:
 		for node: Node in get_tree().get_nodes_in_group("enemies"):
 			if node is EnemyBase and node != self:
@@ -118,3 +119,4 @@ func _fire_bullet() -> void:
 	if bullet != null:
 		get_parent().add_child(bullet)
 		bullet.setup(self, global_position + Vector2(float(facing) * 48.0, 0.0), facing, 14)
+		GameAudio.play_sfx(&"enemy_police_shot", 0.5, 0.04, 120)

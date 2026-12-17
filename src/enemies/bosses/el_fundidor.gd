@@ -70,6 +70,7 @@ func _enter_attack() -> void:
 	state = BaseState.ATTACK
 	_state_timer = 0.42
 	_play_anim(&"attack", 18.0, false)
+	GameAudio.play_sfx(&"boss_fundidor_lance", 0.5, 0.04, 120)
 	if melee_hitbox != null:
 		melee_hitbox.activate(_lance_attack)
 
@@ -102,6 +103,7 @@ func _enter_vault_dive(target_hero: FighterBase) -> void:
 	_vault_vel = (dest - global_position) / flight_time
 	z_velocity = 820.0
 	_play_anim(&"special", 11.0, false)
+	GameAudio.play_sfx(&"jump_whoosh", 0.0, 0.04, 150)
 	show_callout("¡POR PORTU!", Color(0.45, 0.92, 0.85, 1.0), 0.95)
 
 
@@ -116,6 +118,7 @@ func _ai_special(delta: float) -> void:
 				vault_hitbox.activate(_vault_attack)
 			spawn_ground_dust(true)
 			HitstopManager.add_shake(0.35)
+			GameAudio.play_sfx(&"boss_forjador_hammer", 0.5, 0.03, 150)
 	elif not _vault_landed:
 		velocity = Vector2.ZERO
 		if _state_timer <= 0.25:

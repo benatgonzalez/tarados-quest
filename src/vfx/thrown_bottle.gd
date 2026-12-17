@@ -122,6 +122,7 @@ func _shatter() -> void:
 	if _shattered:
 		return
 	_shattered = true
+	GameAudio.play_sfx(&"enemy_bottle_smash", 0.0, 0.06, 80)
 	if _hitbox != null:
 		_hitbox.deactivate()
 	if _hurtbox != null:

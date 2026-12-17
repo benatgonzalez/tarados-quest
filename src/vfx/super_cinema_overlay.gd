@@ -26,6 +26,12 @@ static func trigger(hero: Node2D, title: String, accent: Color, is_ultimate: boo
 	overlay._is_ultimate = is_ultimate
 	overlay._duration = 1.25 if is_ultimate else 0.68
 	hero.get_tree().root.add_child(overlay)
+	if is_ultimate:
+		GameAudio.duck_bgm(1.4, -10.0)
+		GameAudio.play_sfx(&"super_freeze", 1.0, 0.0, 200)
+	else:
+		GameAudio.duck_bgm(0.65, -6.0)
+		GameAudio.play_sfx(&"special_burst", 0.5, 0.03, 150)
 	return overlay
 
 

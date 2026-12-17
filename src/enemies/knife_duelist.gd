@@ -55,6 +55,7 @@ func _ai_approach_or_pace(delta: float) -> void:
 		_scream_cooldown = _rng.randf_range(2.4, 4.0)
 		var lines: Array[String] = ["#@!&", "¡AY VA LA OSTIA!", "¡TE RAJO!"]
 		show_callout(lines[_rng.randi_range(0, lines.size() - 1)], Color(1.0, 0.42, 0.32, 1.0), 0.9)
+		GameAudio.play_voice(&"enemy_duelist_scream", 0.0, 0.06, 300)
 
 
 func _enter_windup() -> void:
@@ -69,6 +70,7 @@ func _enter_attack() -> void:
 	_state_timer = 0.42
 	_second_hit_fired = false
 	_play_anim(&"attack", 18.0, false)
+	GameAudio.play_sfx(&"enemy_duelist_slash", -1.0, 0.05, 90)
 	if melee_hitbox != null:
 		melee_hitbox.activate(_slash_1)
 
@@ -112,6 +114,7 @@ func _on_parry_triggered(attacker_hitbox: Hitbox, _data: AttackData) -> void:
 	velocity = Vector2.ZERO
 	_play_anim(&"parry", 15.0, false)
 	show_callout("CLANG! #@!&", Color(0.55, 0.94, 1.0, 1.0), 0.7)
+	GameAudio.play_sfx(&"enemy_parry_clang", 0.5, 0.04, 80)
 	if get_parent() != null:
 		var spark: Node2D = HIT_SPARK_SCRIPT.spawn(get_parent(), global_position + Vector2(float(facing) * 34.0, -110.0), false)
 		if spark != null:

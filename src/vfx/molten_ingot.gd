@@ -114,6 +114,7 @@ func _trigger_impact() -> void:
 		_hitbox.activate(_attack_data)
 		_hitbox_active_timer = 0.14
 	HitstopManager.add_shake(0.32)
+	GameAudio.play_sfx(&"boss_molten_splash", 0.0, 0.06, 90)
 	if get_parent() != null:
 		GROUND_DUST_SCRIPT.spawn(get_parent(), global_position, true)
 		HIT_SPARK_SCRIPT.spawn(get_parent(), global_position + Vector2(0.0, -24.0), true)

@@ -110,6 +110,7 @@ func _enter_attack() -> void:
 	state = BaseState.ATTACK
 	_state_timer = 0.38
 	_play_anim(&"attack", 20.0, false)
+	GameAudio.play_sfx(&"boss_victor_saber", 0.5, 0.04, 100)
 	if melee_hitbox != null:
 		melee_hitbox.activate(_saber_attack)
 
@@ -148,6 +149,7 @@ func _enter_furnace_ultimate() -> void:
 	_play_anim(&"special", 10.0, false)
 	show_callout("¡ALTOS HORNOS DE BIZKAIA!", Color(1.0, 0.72, 0.18, 1.0), 1.55)
 	HitstopManager.add_shake(0.55)
+	GameAudio.play_sfx(&"boss_victor_descend", 1.0, 0.02, 200)
 
 
 func _ai_special(delta: float) -> void:
@@ -159,6 +161,7 @@ func _ai_special(delta: float) -> void:
 				_pattern = BaronPattern.DASH_BLITZ
 				_state_timer = 0.52
 				_play_anim(&"attack", 20.0, false)
+				GameAudio.play_sfx(&"boss_victor_dash", 0.5, 0.03, 150)
 				if dash_hitbox != null:
 					dash_hitbox.activate(_dash_attack)
 				if not _dash_wave_spawned and get_parent() != null:

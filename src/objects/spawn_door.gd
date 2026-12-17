@@ -215,6 +215,8 @@ func open_for_ambush() -> bool:
 	if get_parent() != null and is_inside_tree():
 		GROUND_DUST_SCRIPT.spawn(get_parent(), global_position + Vector2(0.0, 14.0), false)
 	HitstopManager.add_shake(0.14)
+	GameAudio.play_sfx(&"door_hinge_open", 0.0, 0.04, 150)
+	GameAudio.play_ambience(&"door_party_burst", -1.0, 250)
 	door_opened.emit(self)
 	return true
 

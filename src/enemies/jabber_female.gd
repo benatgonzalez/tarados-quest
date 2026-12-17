@@ -76,6 +76,7 @@ func _enter_angry_taunt() -> void:
 	velocity = Vector2.ZERO
 	_play_anim(&"taunt", 14.0, false)
 	show_callout("#@!& ¡QUÉ MIRAS!", Color(1.0, 0.45, 0.82, 1.0), 0.9)
+	GameAudio.play_voice(&"enemy_female_yell", 0.0, 0.06, 250)
 
 
 func _ai_special(delta: float) -> void:
@@ -96,6 +97,7 @@ func _start_dive_kick(target_pos: Vector2) -> void:
 	_dive_vel.y = clampf(_dive_vel.y, -280.0, 280.0)
 	z_velocity = 740.0
 	_play_anim(&"jump_dive", 14.0, false)
+	GameAudio.play_sfx(&"enemy_female_kick", -1.0, 0.05, 120)
 	if melee_hitbox != null:
 		melee_hitbox.activate(_dive_data)
 

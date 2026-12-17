@@ -483,6 +483,7 @@ func _start_dash(dir_x: int) -> void:
 	set_facing(float(dir_x))
 	apply_ground_movement(Vector2(float(dir_x), 0.0), DASH_SPEED_MULT)
 	_play_anim("dash")
+	GameAudio.play_sfx(&"dash_step", -2.0, 0.06, 80)
 	if sprite != null:
 		sprite.modulate.a = 0.78
 
@@ -733,6 +734,7 @@ func trigger_special() -> bool:
 
 func trigger_color_bomb_impact() -> void:
 	_activate_hitbox_scaled(special_hitbox, _atk_color_bomb, true, 0.092, 0.22, 0.0, true)
+	GameAudio.play_sfx(&"osko_void_rumble", 0.0, 0.03, 150)
 	_apply_squash(Vector2(1.18, 0.85))
 	HitstopManager.add_shake(0.36)
 	spawn_void_vortex_vfx(&"void_vortex", false)
@@ -779,6 +781,7 @@ func _execute_smoke_monster_impact() -> void:
 	_ult_eclipse_pending = false
 
 	var ult_data: AttackData = _build_scaled_attack(_atk_smoke_monster, true, 0.0835)
+	GameAudio.play_sfx(&"osko_void_rumble", 1.5, 0.0, 200)
 	spawn_void_vortex_vfx(&"abyssal_eclipse", false)
 	HitstopManager.add_shake(0.75)
 	_apply_squash(Vector2(1.22, 0.84))
@@ -812,6 +815,7 @@ func start_duo_callout() -> void:
 	_play_anim("duo_callout")
 	if duo_rune_circle != null:
 		duo_rune_circle.visible = true
+	GameAudio.play_sfx(&"duo_callout", 0.0, 0.02, 200)
 	duo_callout_started.emit(self, global_position)
 	status_popup.emit("DUO CALL-OUT! VOID PACT!", Color(0.85, 0.42, 1.0))
 
@@ -1045,12 +1049,15 @@ func collect_relic() -> void:
 	if armor_level == 3:
 		overcharge_timer = overcharge_duration
 		apply_armor_level(3)
+		GameAudio.play_sfx(&"level_up_overcharge", 1.0, 0.0, 200)
 		HeroFeedbackVfx.play_level_up(self, "LV.3 VIP STONKS ARCHMAGE!!", Color(0.32, 1.0, 0.62, 1.0))
 		status_popup.emit("LV.3 VIP STONKS ARCHMAGE!!", Color(0.32, 1.0, 0.62))
 	elif armor_level == 1:
+		GameAudio.play_sfx(&"pickup_relic", 0.5, 0.0, 150)
 		HeroFeedbackVfx.play_level_up(self, "LV.1 VELVET & GOLD TRIM!", Color(0.78, 0.56, 1.0, 1.0))
 		status_popup.emit("LV.1 VELVET & GOLD TRIM!", Color(0.78, 0.56, 1.0))
 	elif armor_level == 2:
+		GameAudio.play_sfx(&"pickup_relic", 0.5, 0.0, 150)
 		HeroFeedbackVfx.play_level_up(self, "LV.2 DARK ARCHMAGE!", Color(1.0, 0.82, 0.32, 1.0))
 		status_popup.emit("LV.2 DARK ARCHMAGE!", Color(1.0, 0.82, 0.32))
 
@@ -1087,6 +1094,14 @@ func collect_item(item: ItemData) -> bool:
 
 	var col: Color = Color(1.0, 0.56, 0.92, 1.0) if is_craving else Color(0.45, 1.0, 0.55, 1.0)
 	HeroFeedbackVfx.play_item_pickup(self, item.display_name, lines, col)
+	if item.id in [&"lays", &"doritos"]:
+		GameAudio.play_sfx(&"pickup_crunch", 0.0, 0.04, 80)
+	elif item.id in [&"coke", &"kalimotxo", &"cocktail"]:
+		GameAudio.play_sfx(&"pickup_fizz", 0.0, 0.04, 80)
+	else:
+		GameAudio.play_sfx(&"pickup_snack", 0.0, 0.04, 80)
+	if is_craving:
+		GameAudio.play_sfx(&"pickup_craving", 0.5, 0.0, 120)
 	trigger_hit_flash(3)
 	return true
 
@@ -1145,6 +1160,9 @@ func _activate_hitbox_scaled(
 	if box == null or base_data == null:
 		return
 	var scaled: AttackData = _build_scaled_attack(base_data, is_magic, per_point)
+	if box == melee_hitbox:
+		var heavy_swing: bool = scaled.is_guard_break or scaled.causes_knockdown or heavy_shake
+		GameAudio.play_sfx(&"osko_dark_bolt" if is_magic else (&"swing_heavy" if heavy_swing else &"swing_light"), -2.0, 0.06, 50)
 	if strike_delay <= 0.0:
 		_pending_hitbox = null
 		_pending_attack_data = null
@@ -1203,6 +1221,12 @@ func _on_hitbox_hit_landed(target_node: Node2D, data: AttackData) -> void:
 		actors.append(target_node)
 	HitstopManager.add_shake(0.20 if data.hitstop_frames >= 5 else 0.10)
 	HitstopManager.trigger_hitstop(data.hitstop_frames, actors)
+	if data.is_guard_break:
+		GameAudio.play_sfx(&"guard_break", 0.5, 0.04, 60)
+	elif data.causes_knockdown or data.hitstop_frames >= 5:
+		GameAudio.play_sfx(&"hit_heavy", 0.5, 0.05, 45)
+	else:
+		GameAudio.play_sfx(&"hit_light", 0.0, 0.06, 40)
 
 
 func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void:
@@ -1227,6 +1251,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 		dir_x = 1.0 if global_position.x >= attacker_hitbox.owner_fighter.global_position.x else -1.0
 
 	if data.causes_knockdown or (health != null and health.is_dead()):
+		GameAudio.play_sfx(&"hero_knockdown", 0.0, 0.04, 120)
 		state = State.KNOCKDOWN
 		is_knocked_down = true
 		knockdown_timer = 0.65
@@ -1234,6 +1259,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 		z_velocity = maxf(480.0, data.knockback.y)
 		_play_anim("knockdown")
 	else:
+		GameAudio.play_sfx(&"hero_hurt", -1.0, 0.05, 90)
 		state = State.HITSTUN
 		hitstun_timer = data.hitstun
 		knockback_velocity = Vector2(dir_x * data.knockback.x, 0.0)

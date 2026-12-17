@@ -92,6 +92,8 @@ func jump(custom_vel: float = -1.0) -> bool:
 	if not is_grounded():
 		return false
 	z_velocity = custom_vel if custom_vel > 0.0 else jump_velocity
+	if is_in_group("players"):
+		GameAudio.play_sfx(&"jump_whoosh", -2.0, 0.05)
 	return true
 
 
@@ -143,7 +145,8 @@ func _sync_visuals_to_z_height() -> void:
 
 
 func on_landed() -> void:
-	pass
+	if is_in_group("players"):
+		GameAudio.play_sfx(&"land_thud", -3.0, 0.06)
 
 
 func clamp_to_walkbox() -> void:
