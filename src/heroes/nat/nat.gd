@@ -130,6 +130,12 @@ var _squash_scale: Vector2 = Vector2.ONE
 var _base_sprite_scale: Vector2 = Vector2.ONE
 var _attack_lunge_vel: float = 0.0
 var _time_stop_overlay: TimeStopOverlay = null
+var _super_cutin: SuperCutIn = null
+var _cinematic_vfx: NatCinematicVFX = null
+var _cinematic_active: bool = false
+var _cinematic_kind: StringName = &""
+var _cinematic_timer: float = 0.0
+var _cinematic_stage: int = 0
 var _overcharge_material: ShaderMaterial = null
 var _halo_sprite: Sprite2D = null
 var _eye_glow: Node2D = null
@@ -175,6 +181,10 @@ func _ready() -> void:
 	_setup_overcharge_vfx()
 	_time_stop_overlay = TimeStopOverlay.new()
 	add_child(_time_stop_overlay)
+	_super_cutin = SuperCutIn.new()
+	add_child(_super_cutin)
+	_cinematic_vfx = NatCinematicVFX.new()
+	add_child(_cinematic_vfx)
 	if stats != null:
 		hero_id = stats.hero_id
 		overcharge_duration = stats.overcharge_duration
@@ -245,6 +255,10 @@ func _make_attack(
 func _physics_process(delta: float) -> void:
 	_tick_overcharge(delta)
 	_tick_craving_emote(delta)
+	if _cinematic_active:
+		_process_cinematic(delta)
+		_sync_vfx(delta)
+		return
 	if tick_common_timers(delta):
 		return
 
@@ -671,24 +685,61 @@ func trigger_special() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.SPECIAL
-	_state_timer = 0.74
-	invuln_timer = maxf(invuln_timer, 0.80)
+	_state_timer = 2.00
+	invuln_timer = maxf(invuln_timer, 2.25)
+	_cinematic_active = true
+	_cinematic_kind = &"special"
+	_cinematic_timer = 0.0
+	_cinematic_stage = 0
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	HitstopManager.trigger_global_freeze(120)
 	_play_anim("special_35")
+	GameAudio.duck_bgm(2.2, -10.0)
 	GameAudio.play_voice(&"voice_nat_special", 0.5, 0.02, 250)
-	SuperCinemaOverlay.trigger(self, "SANCTUARY NOVA!", Color(1.0, 0.88, 0.35, 1.0), false)
+	GameAudio.play_sfx(&"nat_nova_bell", 1.0, 0.0, 120)
+	GameAudio.play_sfx(&"special_burst", 0.5, 0.0, 120)
 	status_popup.emit("SANCTUARY NOVA!", Color(1.0, 0.88, 0.35))
 	return true
 
 
 func trigger_sanctuary_nova_impact() -> void:
-	_activate_hitbox_scaled(special_hitbox, _atk_sanctuary_nova, true, 0.10, 0.20, 0.0, false, true)
+	if _cinematic_active and _cinematic_kind == &"special" and _cinematic_stage >= 1:
+		return
+	if _cinematic_active and _cinematic_kind == &"special":
+		_cinematic_stage = 1
+	_activate_hitbox_scaled(special_hitbox, _atk_sanctuary_nova, true, 0.10, 0.24, 0.0, false, true)
+	if _cinematic_vfx != null:
+		_cinematic_vfx.play_sanctuary_nova(global_position)
+	_apply_nova_direct_hits()
 	GameAudio.play_sfx(&"nat_heal_chime", 0.0, 0.02, 120)
-	_apply_squash(Vector2(1.18, 0.85))
-	HitstopManager.add_shake(0.32)
+	_apply_squash(Vector2(1.20, 0.84))
+	HitstopManager.add_shake(0.45)
 	if get_parent() != null:
 		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 48.0, -48.0), true)
-		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 158.0, -32.0), false)
-		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * -62.0, -32.0), false)
+		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 158.0, -32.0), true)
+		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * -62.0, -32.0), true)
+
+
+func _apply_nova_direct_hits() -> void:
+	if get_tree() == null:
+		return
+	var nova_data: AttackData = _build_scaled_attack(_atk_sanctuary_nova, true, 0.10)
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or not (enemy is Node2D):
+			continue
+		var diff: Vector2 = (enemy as Node2D).global_position - global_position
+		if absf(diff.x) <= 320.0 and absf(diff.y) <= 140.0:
+			var enemy_hurtbox: Hurtbox = enemy.get_node_or_null("Hurtbox") as Hurtbox
+			if enemy_hurtbox != null:
+				enemy_hurtbox.invulnerable = false
+				enemy_hurtbox.receive_hit(special_hitbox, nova_data)
+			elif enemy is FighterBase:
+				var fb: FighterBase = enemy as FighterBase
+				if fb.health != null:
+					fb.health.take_damage(nova_data.damage)
+				fb.trigger_hit_flash()
+			if get_parent() != null:
+				HitSpark.spawn(get_parent(), (enemy as Node2D).global_position + Vector2(0.0, -140.0), true)
 
 
 func trigger_ultimate() -> bool:
@@ -698,43 +749,64 @@ func trigger_ultimate() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.ULTIMATE
-	_state_timer = 1.28
-	invuln_timer = maxf(invuln_timer, 1.45)
+	_state_timer = 3.00
+	invuln_timer = maxf(invuln_timer, 3.35)
 	_ult_shatter_pending = false
 	_ult_shatter_timer = 0.0
+	_cinematic_active = true
+	_cinematic_kind = &"ultimate"
+	_cinematic_timer = 0.0
+	_cinematic_stage = 0
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	HitstopManager.trigger_global_freeze(180)
 	_play_anim("ultimate_solo")
-	GameAudio.play_voice(&"voice_nat_ult", 1.0, 0.02, 300)
-	SuperCinemaOverlay.trigger(self, "FASHIONABLY LATE!!", Color(1.0, 0.94, 0.42, 1.0), true)
+	GameAudio.duck_bgm(3.2, -14.0)
+	GameAudio.play_sfx(&"super_freeze", 1.0, 0.0, 200)
+	GameAudio.play_sfx(&"nat_ult_bell_choir", 1.5, 0.0, 200)
+	GameAudio.play_voice(&"voice_nat_ult", 1.5, 0.02, 300)
+	if _super_cutin != null:
+		_super_cutin.play_cutin("FASHIONABLY LATE!", "TIME-STOP + 50% PARTY HEAL", 0.95)
 	status_popup.emit("FASHIONABLY LATE!", Color(1.0, 0.94, 0.45))
 	return true
 
 
 func trigger_super_flash() -> void:
+	if _cinematic_active and _cinematic_kind == &"ultimate" and _cinematic_stage >= 1:
+		return
+	if _cinematic_active and _cinematic_kind == &"ultimate":
+		_cinematic_stage = 1
 	if _time_stop_overlay != null:
-		_time_stop_overlay.play_super_flash(0.16)
-	HitstopManager.add_shake(0.30)
-	_apply_squash(Vector2(0.92, 1.10))
+		_time_stop_overlay.play_super_flash(0.24)
+	HitstopManager.add_shake(0.36)
+	_apply_squash(Vector2(0.92, 1.12))
 	if get_parent() != null:
 		HitSpark.spawn(get_parent(), global_position + Vector2(-float(facing) * 13.0, -265.0), true)
 
 
 func trigger_time_stop_snap() -> void:
+	if _cinematic_active and _cinematic_kind == &"ultimate" and _cinematic_stage >= 2:
+		return
+	if _cinematic_active and _cinematic_kind == &"ultimate":
+		_cinematic_stage = 2
+	var stop_dur: float = 2.45 if _cinematic_active else TIME_STOP_DURATION
 	if get_tree() != null:
 		for enemy: Node in get_tree().get_nodes_in_group("enemies"):
 			if is_instance_valid(enemy):
 				if enemy.has_method("freeze_in_time"):
-					enemy.call("freeze_in_time", TIME_STOP_DURATION)
+					enemy.call("freeze_in_time", stop_dur)
 				elif enemy is FighterBase:
-					(enemy as FighterBase).apply_hitstop(65)
+					(enemy as FighterBase).apply_hitstop(145)
 
 	if _time_stop_overlay != null:
-		_time_stop_overlay.play_time_stop(TIME_STOP_DURATION)
-	GameAudio.play_sfx(&"nat_time_stop", 1.0, 0.0, 200)
-	time_stop_triggered.emit(TIME_STOP_DURATION)
-	HitstopManager.trigger_global_freeze(8)
-	HitstopManager.add_shake(0.45)
+		_time_stop_overlay.play_time_stop(stop_dur)
+	if _cinematic_vfx != null:
+		_cinematic_vfx.play_arcane_clock(global_position, 1.35)
+	GameAudio.play_sfx(&"nat_time_stop", 1.2, 0.0, 200)
+	GameAudio.play_sfx(&"nat_ult_scream_beam", 1.5, 0.0, 200)
+	time_stop_triggered.emit(stop_dur)
+	HitstopManager.add_shake(0.50)
 	_ult_shatter_pending = true
-	_ult_shatter_timer = 0.72
+	_ult_shatter_timer = 1.30 if _cinematic_active else 0.72
 
 
 func _execute_time_stop_shatter() -> void:
@@ -743,10 +815,11 @@ func _execute_time_stop_shatter() -> void:
 	_ult_shatter_pending = false
 
 	var ult_data: AttackData = _build_scaled_attack(_atk_fashionably_late, true, 0.073)
-	if nova_ring != null:
-		nova_ring.visible = true
-	HitstopManager.add_shake(0.65)
+	if _time_stop_overlay != null:
+		_time_stop_overlay.play_super_flash(0.22)
+	HitstopManager.add_shake(0.80)
 
+	var allies: Array[Node] = []
 	if get_tree() != null:
 		for enemy: Node in get_tree().get_nodes_in_group("enemies"):
 			if not is_instance_valid(enemy):
@@ -759,16 +832,57 @@ func _execute_time_stop_shatter() -> void:
 				var fb: FighterBase = enemy as FighterBase
 				if fb.health != null:
 					fb.health.take_damage(ult_data.damage)
+				fb.trigger_hit_flash()
+			if get_parent() != null and enemy is Node2D:
+				HitSpark.spawn(get_parent(), (enemy as Node2D).global_position + Vector2(0.0, -140.0), true)
 
 		for ally: Node in get_tree().get_nodes_in_group("players"):
 			if not is_instance_valid(ally):
 				continue
+			allies.append(ally)
 			var ally_hp: HealthComponent = ally.get_node_or_null("HealthComponent") as HealthComponent
 			if ally_hp != null and not ally_hp.is_dead():
 				ally_hp.heal_percent(0.50)
 
+	if _cinematic_vfx != null:
+		_cinematic_vfx.play_time_shatter(global_position, allies)
+	GameAudio.play_sfx(&"nat_beam_cast", 1.2, 0.0, 120)
 	GameAudio.play_sfx(&"nat_heal_chime", 1.0, 0.0, 200)
 	status_popup.emit("TIME SHATTER + 50% PARTY HEAL!", Color(1.0, 0.96, 0.55))
+
+
+func _process_cinematic(delta: float) -> void:
+	_cinematic_timer += delta
+	invuln_timer = maxf(invuln_timer, 0.35)
+	velocity = Vector2.ZERO
+	if _cinematic_kind == &"special":
+		if _cinematic_timer >= 0.23 and _cinematic_stage < 1:
+			trigger_sanctuary_nova_impact()
+		if _cinematic_timer >= 2.00:
+			_finish_cinematic()
+	elif _cinematic_kind == &"ultimate":
+		if _cinematic_timer >= 0.26 and _cinematic_stage < 1:
+			trigger_super_flash()
+		if _cinematic_timer >= 0.55 and _cinematic_stage < 2:
+			trigger_time_stop_snap()
+		if _cinematic_timer >= 1.85 and _cinematic_stage < 3:
+			_cinematic_stage = 3
+			_execute_time_stop_shatter()
+		if _cinematic_timer >= 3.00:
+			_finish_cinematic()
+
+
+func _finish_cinematic() -> void:
+	_cinematic_active = false
+	_cinematic_kind = &""
+	_cinematic_timer = 0.0
+	_cinematic_stage = 0
+	process_mode = Node.PROCESS_MODE_INHERIT
+	_end_active_hitbox()
+	if _super_cutin != null:
+		_super_cutin.clear_cutin()
+	state = State.IDLE
+	_play_anim("idle")
 
 
 func start_duo_callout() -> void:
@@ -1232,11 +1346,11 @@ func _on_health_died() -> void:
 	if GameManager.handle_hero_ko(player_index):
 		if health != null:
 			health.reset()
-		invuln_timer = 2.0
 		is_knocked_down = false
 		state = State.IDLE
 		_play_anim("idle")
 		status_popup.emit("KO! -1 LIFE (LV.0)", Color(1.0, 0.45, 0.30))
+		start_angel_respawn()
 	else:
 		enter_ko_down()
 
@@ -1269,12 +1383,12 @@ func revive_from_ko() -> void:
 		hurtbox.set_deferred("monitorable", true)
 		hurtbox.invulnerable = true
 	is_knocked_down = false
-	invuln_timer = 2.4
 	modulate = Color.WHITE
 	state = State.IDLE
 	_play_anim("idle")
 	set_physics_process(true)
 	status_popup.emit("BACK IN ACTION!", Color(0.45, 1.0, 0.55))
+	start_angel_respawn(0.35)
 
 
 func on_landed() -> void:
@@ -1391,13 +1505,23 @@ func _apply_squash(target: Vector2) -> void:
 func _play_anim(anim_name: StringName) -> void:
 	_apply_sprite_sheet_for_anim(anim_name)
 	if anim_player != null and anim_player.has_animation(anim_name):
-		if anim_player.current_animation != anim_name:
+		if anim_player.current_animation != anim_name or not anim_player.is_playing():
 			anim_player.play(anim_name)
 
 
 func _sync_vfx(delta: float) -> void:
-	if state != State.CHARGING and sprite != null and sprite.position != Vector2.ZERO:
-		sprite.position = Vector2.ZERO
+	if sprite != null:
+		if state == State.IDLE:
+			var t_sec: float = float(Time.get_ticks_msec()) * 0.001
+			var bob_y: float = sin(t_sec * 3.4) * 2.5
+			if _playing_idle_personality:
+				# Gentle watch-check / espresso-sip sway during personality loop
+				bob_y += sin(t_sec * 1.9) * 2.0
+				sprite.position = Vector2(roundf(sin(t_sec * 1.6) * 2.0), roundf(bob_y))
+			else:
+				sprite.position = Vector2(0.0, roundf(bob_y))
+		elif state != State.CHARGING and sprite.position != Vector2.ZERO:
+			sprite.position = Vector2.ZERO
 	if _squash_scale != Vector2.ONE:
 		_squash_scale = _squash_scale.lerp(Vector2.ONE, minf(1.0, 14.0 * delta))
 		if _squash_scale.distance_squared_to(Vector2.ONE) < 0.0001:

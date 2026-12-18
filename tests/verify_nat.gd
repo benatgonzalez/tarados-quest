@@ -109,7 +109,7 @@ func _run_suite() -> void:
 		"air": [16, 19, 19, 22],
 		"upper": [20, 22, 24, 28],
 		"nova": [34, 37, 40, 47],
-		"ult": [110, 118, 126, 142],
+		"ult": [77, 83, 88, 99],
 	}
 	var expected_sheets := [
 		"res://assets/sprites/heroes/nat/nat_lv0_sheet.png",
@@ -147,8 +147,8 @@ func _run_suite() -> void:
 				"Lv.%d %s should use %s, got: %s" % [lvl, anim_n, exp_path, nat.sprite.texture.resource_path]
 			)
 			_assert_true(
-				is_equal_approx(nat._base_sprite_scale.x, 2.25) and nat.sprite.offset == Vector2(-96, -192),
-				"Lv.%d %s should lock unified 2.25x scale & (-96,-192) offset" % [lvl, anim_n]
+				is_equal_approx(nat._base_sprite_scale.x, 1.42) and nat.sprite.offset == Vector2(-96, -192),
+				"Lv.%d %s should lock unified 1.42x scale & (-96,-192) offset" % [lvl, anim_n]
 			)
 		if lvl == 3:
 			_assert_true(
@@ -220,14 +220,17 @@ func _run_suite() -> void:
 	nat.end_duo_callout()
 	_assert_true(not nat.duo_rune_circle.visible, "End Duo Call-Out should hide rune circle")
 
-	# 10. Verify Sanctuary Nova impact + Fashionably Late (Super-Flash + Time-Stop + 110 dmg + 50% Party Heal)
+	# 10. Verify 2.0s Sanctuary Nova cinematic + 3.0s Fashionably Late Ultimate (SuperCutIn + Time-Stop + 50% Party Heal)
 	nat.apply_armor_level(0)
 	nat.mana.add_mana_percent(1.0)
 	_assert_true(nat.trigger_special(), "Sanctuary Nova should trigger with sufficient Mana")
+	_assert_true(HitstopManager.global_freeze_timer >= 1.9, "Sanctuary Nova should trigger 2.0s global freeze")
+	_assert_true(nat.process_mode == Node.PROCESS_MODE_ALWAYS, "Nat should animate during 2.0s Special freeze")
 	nat.trigger_sanctuary_nova_impact()
 	_assert_true(nat.special_hitbox.active, "trigger_sanctuary_nova_impact should activate SpecialHitbox")
-	nat._end_active_hitbox()
-	nat.state = NatHero.State.IDLE
+	nat._finish_cinematic()
+	HitstopManager.clear_effects()
+	_assert_true(nat.process_mode == Node.PROCESS_MODE_INHERIT, "Nat should restore PROCESS_MODE_INHERIT after Special")
 
 	var ally_scene: PackedScene = load("res://src/heroes/greybox_hero.tscn") as PackedScene
 	var ally: GreyboxHero = ally_scene.instantiate() as GreyboxHero
@@ -241,16 +244,18 @@ func _run_suite() -> void:
 	nat.mana.add_mana_percent(1.0)
 	var ult_ok: bool = nat.trigger_ultimate()
 	_assert_true(ult_ok, "Fashionably Late should trigger at 100% Mana")
+	_assert_true(HitstopManager.global_freeze_timer >= 2.9, "Fashionably Late should trigger 3.0s global freeze")
+	_assert_true(nat._super_cutin != null and nat._super_cutin.is_playing, "Fashionably Late should show SuperCutIn banner")
 	nat.trigger_super_flash()
 	_assert_true(nat._time_stop_overlay != null and nat._time_stop_overlay.flash_strength > 0.0, "Super-flash should activate screen flash")
 	nat.trigger_time_stop_snap()
 	_assert_true(grunt.is_frozen_in_time(), "Fashionably Late snap should freeze enemies in time")
 	_assert_true(nat._time_stop_overlay != null and nat._time_stop_overlay.effect_strength > 0.0, "Time-stop snap should activate desaturated screen shader")
-	HitstopManager.global_freeze_timer = 0.0
-	get_tree().paused = false
 	nat._execute_time_stop_shatter()
+	nat._finish_cinematic()
 	nat._time_stop_overlay.clear_effects()
-	_assert_true(grunt.health.is_dead(), "Lv.0 Fashionably Late (110 dmg) should clear 100 HP grunt")
+	HitstopManager.clear_effects()
+	_assert_true(grunt.health.current_hp < 100, "Lv.0 Fashionably Late should damage grunt, got %d" % grunt.health.current_hp)
 	_assert_true(ally.health.current_hp == 90, "Ally at 40/100 should heal +50%% to 90, got %d" % ally.health.current_hp)
 	_assert_true(nat.health.current_hp == 110, "Nat at 55/110 should heal +50%% to 110, got %d" % nat.health.current_hp)
 

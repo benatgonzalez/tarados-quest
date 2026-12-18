@@ -1,58 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://src/vfx/sacred_light_beam.gd" id="1_beam"]
 [ext_resource type="Script" path="res://src/core/hitbox.gd" id="2_hit"]
+[ext_resource type="Texture2D" path="res://assets/sprites/vfx/nat/sacred_beam_sprite.png" id="3_beam_tex"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
 blend_mode = 1
-
-[sub_resource type="GDScript" id="GDScript_beam_draw"]
-script/source = "extends Node2D
-
-var elapsed: float = 0.0
-var beam_length: float = 780.0
-
-func _draw() -> void:
-	var t: float = clampf(elapsed / 0.24, 0.0, 1.0)
-	var fade: float = 1.0 - (t * t)
-	var flicker: bool = int(elapsed * 30.0) % 2 == 0
-	var outer_h: float = (44.0 if flicker else 36.0) * lerpf(1.0, 0.65, t)
-	var core_h: float = (18.0 if flicker else 14.0) * lerpf(1.0, 0.5, t)
-
-	# Outer golden aura overlapping staff muzzle flash at x = -28
-	var outer_pts := PackedVector2Array([
-		Vector2(-28, -outer_h * 0.65),
-		Vector2(24, -outer_h),
-		Vector2(beam_length, -outer_h * 0.72),
-		Vector2(beam_length + 34.0, 0),
-		Vector2(beam_length, outer_h * 0.72),
-		Vector2(24, outer_h),
-		Vector2(-28, outer_h * 0.65),
-	])
-	draw_colored_polygon(outer_pts, Color(1.0, 0.84, 0.24, 0.85 * fade))
-
-	# Blazing white core
-	var core_pts := PackedVector2Array([
-		Vector2(-14, -core_h * 0.7),
-		Vector2(20, -core_h),
-		Vector2(beam_length - 12.0, -core_h * 0.65),
-		Vector2(beam_length + 18.0, 0),
-		Vector2(beam_length - 12.0, core_h * 0.65),
-		Vector2(20, core_h),
-		Vector2(-14, core_h * 0.7),
-	])
-	draw_colored_polygon(core_pts, Color(1.0, 1.0, 0.94, 0.96 * fade))
-
-	# Crisp muzzle flare starburst at staff tip
-	var star_r: float = (68.0 if flicker else 52.0) * fade
-	var inner_r: float = 18.0 * fade
-	var star_pts := PackedVector2Array()
-	for i in range(16):
-		var r: float = star_r if (i % 2 == 0) else inner_r
-		var ang: float = (TAU * float(i)) / 16.0
-		star_pts.append(Vector2(cos(ang) * r, sin(ang) * r).round())
-	draw_colored_polygon(star_pts, Color(1.0, 0.96, 0.75, 0.9 * fade))
-"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_beam"]
 size = Vector2(780, 96)
@@ -62,7 +15,14 @@ script = ExtResource("1_beam")
 
 [node name="AdditiveVisual" type="Node2D" parent="."]
 material = SubResource("CanvasItemMaterial_add")
-script = SubResource("GDScript_beam_draw")
+
+[node name="BeamSprite" type="Sprite2D" parent="AdditiveVisual"]
+use_parent_material = true
+texture_filter = 1
+scale = Vector2(3.25, 2.25)
+texture = ExtResource("3_beam_tex")
+centered = false
+offset = Vector2(-12, -48)
 
 [node name="BeamSparks" type="CPUParticles2D" parent="AdditiveVisual"]
 use_parent_material = true

@@ -3,11 +3,14 @@ extends Node2D
 
 ## Capcom CPS-1 bright arcade starburst and pixel spark particle burst on impact.
 
+const HIT_SPARK_SHEET: Texture2D = preload("res://assets/sprites/vfx/shared/hit_spark.png")
+
 var _is_heavy: bool = false
 var _elapsed: float = 0.0
-var _flash_duration: float = 4.0 / 60.0
+var _flash_duration: float = 0.22
 var _life_timer: float = 0.36
 var _particles: CPUParticles2D = null
+var _spark_sprite: Sprite2D = null
 
 static var _pixel_tex: ImageTexture = null
 
@@ -30,8 +33,21 @@ static func spawn(parent: Node, world_pos: Vector2, is_heavy: bool = false) -> H
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	z_index = 50
+
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_spark_sprite = Sprite2D.new()
+	_spark_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_spark_sprite.material = add_mat
+	_spark_sprite.texture = HIT_SPARK_SHEET
+	_spark_sprite.hframes = 9
+	_spark_sprite.vframes = 1
+	var s: float = 2.6 if _is_heavy else 1.9
+	_spark_sprite.scale = Vector2(s, s)
+	add_child(_spark_sprite)
 
 	_particles = CPUParticles2D.new()
 	_particles.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -70,25 +86,17 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
-	if _elapsed <= _flash_duration + delta:
-		queue_redraw()
+	if _spark_sprite != null:
+		var t: float = clampf(_elapsed / _flash_duration, 0.0, 1.0)
+		_spark_sprite.frame = clampi(int(floor(t * 9.0)), 0, 8)
+		_spark_sprite.visible = t < 1.0
 	_life_timer -= delta
 	if _life_timer <= 0.0:
 		queue_free()
 
 
 func _draw() -> void:
-	if _elapsed > _flash_duration:
-		return
-	var t: float = clampf(_elapsed / _flash_duration, 0.0, 1.0)
-	var outer_r: float = (96.0 if _is_heavy else 68.0) * lerpf(0.65, 1.25, t)
-	var inner_r: float = (32.0 if _is_heavy else 22.0) * lerpf(1.0, 0.45, t)
-	var star_pts: PackedVector2Array = _build_starburst(8, outer_r, inner_r)
-	var outer_col: Color = Color(1.0, 0.72, 0.15, 1.0) if _is_heavy else Color(1.0, 0.9, 0.35, 1.0)
-	draw_colored_polygon(star_pts, outer_col)
-
-	var core_pts: PackedVector2Array = _build_starburst(8, outer_r * 0.62, inner_r * 0.65)
-	draw_colored_polygon(core_pts, Color.WHITE)
+	pass
 
 
 func _build_starburst(points: int, outer_r: float, inner_r: float) -> PackedVector2Array:

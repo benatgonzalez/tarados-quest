@@ -13,6 +13,7 @@ var _anchor_pos: Vector2 = Vector2.ZERO
 static var _spark_tex: ImageTexture = null
 
 @onready var visual: Node2D = $AdditiveVisual
+@onready var crescent_sprite: Sprite2D = $AdditiveVisual/CrescentSprite
 @onready var particles: CPUParticles2D = $AdditiveVisual/TrailParticles
 @onready var hitbox: Hitbox = $Hitbox
 
@@ -57,5 +58,8 @@ func _physics_process(delta: float) -> void:
 			hitbox.deactivate()
 		queue_free()
 		return
+	if crescent_sprite != null:
+		var t: float = clampf(_elapsed / LIFETIME, 0.0, 1.0)
+		crescent_sprite.frame = clampi(int(floor(t * 9.0)), 0, 8)
 	if visual != null:
 		visual.queue_redraw()

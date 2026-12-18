@@ -13,6 +13,7 @@ var _elapsed: float = 0.0
 static var _spark_tex: ImageTexture = null
 
 @onready var visual: Node2D = $AdditiveVisual
+@onready var beam_sprite: Sprite2D = $AdditiveVisual/BeamSprite
 @onready var beam_particles: CPUParticles2D = $AdditiveVisual/BeamSparks
 @onready var hitbox: Hitbox = $Hitbox
 
@@ -55,7 +56,10 @@ func _physics_process(delta: float) -> void:
 	if _elapsed >= LIFETIME:
 		queue_free()
 		return
+	if beam_sprite != null:
+		var t: float = clampf(_elapsed / LIFETIME, 0.0, 1.0)
+		var flicker: bool = int(_elapsed * 30.0) % 2 == 0
+		beam_sprite.scale.y = (2.45 if flicker else 1.95) * lerpf(1.0, 0.55, t)
+		beam_sprite.modulate.a = 1.0 - (t * t)
 	if visual != null:
-		visual.set("elapsed", _elapsed)
-		visual.set("beam_length", BEAM_LENGTH)
 		visual.queue_redraw()
