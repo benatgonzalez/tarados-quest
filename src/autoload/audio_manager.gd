@@ -16,6 +16,7 @@ const BGM_TRACKS: Dictionary = {
 
 const BGM_LOOP_OFFSETS: Dictionary = {
 	&"stage_1": 25.0,
+	&"boss_arena": 26.0,
 }
 
 const SFX_CUES: Dictionary = {
