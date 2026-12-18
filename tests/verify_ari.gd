@@ -98,7 +98,7 @@ func _run_suite() -> void:
 		"dive": [18, 21, 21, 25],
 		"somersault": [19, 22, 22, 26],
 		"stray": [32, 34, 36, 42],
-		"pyro": [115, 122, 128, 145],
+		"pyro": [80, 84, 89, 101],
 	}
 
 	var tier_anims := [
@@ -134,8 +134,8 @@ func _run_suite() -> void:
 				"Lv.%d %s sheet should be 1728x192" % [lvl, anim_n]
 			)
 			_assert_true(
-				is_equal_approx(ari._base_sprite_scale.x, 2.25) and ari.sprite.offset == Vector2(-96, -192),
-				"Lv.%d %s should lock unified 2.25x scale & (-96,-192) offset" % [lvl, anim_n]
+				is_equal_approx(ari._base_sprite_scale.x, AriHero.SPRITE_BASE_SCALE.x) and ari.sprite.offset == Vector2(-96, -192),
+				"Lv.%d %s should lock unified scale & (-96,-192) offset" % [lvl, anim_n]
 			)
 		if lvl == 3:
 			_assert_true(
@@ -224,7 +224,17 @@ func _run_suite() -> void:
 	HitstopManager.global_freeze_timer = 0.0
 	get_tree().paused = false
 	ari._execute_pyro_concert_impact()
-	_assert_true(grunt.health.is_dead(), "Lv.0 Du Hast Pyro Concert (115 dmg) should clear 100 HP grunt")
+	_assert_true(grunt.health.current_hp <= 20, "Lv.0 Du Hast Pyro Concert (80 dmg) should hit 100 HP grunt, hp=%d" % grunt.health.current_hp)
+	_assert_true(ari._cinematic_active and ari.process_mode == Node.PROCESS_MODE_ALWAYS, "Ultimate cinematic should run PROCESS_MODE_ALWAYS")
+	_assert_true(is_equal_approx(HitstopManager.global_freeze_timer, 0.0) or HitstopManager.global_freeze_timer <= 3.0, "Ultimate freeze <= 3.0s")
+	grunt.hitstop_timer = 5.0
+	grunt.freeze_in_time(5.0) if grunt.has_method("freeze_in_time") else null
+	grunt.trigger_hit_flash()
+	ari._finish_cinematic()
+	_assert_true(not ari._cinematic_active and ari.process_mode == Node.PROCESS_MODE_INHERIT, "Cinematic should end cleanly")
+	_assert_true(is_zero_approx(grunt.hitstop_timer), "Enemy hitstop must be cleared after Ultimate")
+	_assert_true(int(grunt.get("_flash_frames")) == 0, "Enemy hit-flash must be cleared after Ultimate")
+	_assert_true(ari.get_node_or_null("AriCinematicVFX") != null or ari._cinematic_vfx != null, "AriCinematicVFX should exist")
 
 	ari.play_victory()
 	_assert_true(ari.state == AriHero.State.VICTORY and ari.anim_player.current_animation == "victory", "Victory pose should play")

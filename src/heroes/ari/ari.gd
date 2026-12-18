@@ -150,6 +150,13 @@ var _pyro_sparks: CPUParticles2D = null
 var _stage_overlay: CanvasLayer = null
 var _stage_dark_rect: ColorRect = null
 var _stage_overlay_timer: float = 0.0
+var _time_stop_overlay: TimeStopOverlay = null
+var _super_cutin: SuperCutIn = null
+var _cinematic_vfx: AriCinematicVFX = null
+var _cinematic_active: bool = false
+var _cinematic_kind: StringName = &""
+var _cinematic_timer: float = 0.0
+var _cinematic_stage: int = 0
 
 var _last_tap_dir: int = 0
 var _last_tap_timer: float = 0.0
@@ -183,6 +190,12 @@ func _ready() -> void:
 	use_procedural_weapon_smear = false
 	_setup_overcharge_vfx()
 	_setup_stage_overlay()
+	_time_stop_overlay = TimeStopOverlay.new()
+	add_child(_time_stop_overlay)
+	_super_cutin = SuperCutIn.new()
+	add_child(_super_cutin)
+	_cinematic_vfx = AriCinematicVFX.new()
+	add_child(_cinematic_vfx)
 	if stats != null:
 		hero_id = stats.hero_id
 		overcharge_duration = stats.overcharge_duration
@@ -251,6 +264,10 @@ func _physics_process(delta: float) -> void:
 	_tick_overcharge(delta)
 	_tick_craving_emote(delta)
 	_tick_stage_overlay(delta)
+	if _cinematic_active:
+		_process_cinematic(delta)
+		_sync_vfx(delta)
+		return
 	if tick_common_timers(delta):
 		return
 
@@ -692,23 +709,41 @@ func trigger_special() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.SPECIAL
-	_state_timer = 0.72
+	_state_timer = 2.00
 	_attack_lunge_vel = 0.0
-	invuln_timer = maxf(invuln_timer, 0.78)
+	velocity = Vector2.ZERO
+	invuln_timer = maxf(invuln_timer, 2.25)
+	_cinematic_active = true
+	_cinematic_kind = &"special"
+	_cinematic_timer = 0.0
+	_cinematic_stage = 0
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	HitstopManager.trigger_global_freeze(120)
 	_play_anim("special_35")
-	GameAudio.play_voice(&"voice_ari_special", 0.5, 0.02, 250)
-	SuperCinemaOverlay.trigger(self, "STRAY PACK SCATTER!", Color(0.32, 0.96, 0.68, 1.0), false)
+	GameAudio.duck_bgm(2.2, -10.0)
+	GameAudio.play_voice(&"voice_ari_special", 1.0, 0.02, 250)
+	GameAudio.play_sfx(&"ari_whistle_pack", 1.0, 0.0, 120)
+	GameAudio.play_sfx(&"special_burst", 0.5, 0.0, 120)
 	status_popup.emit("STRAY PACK SCATTER!", Color(0.32, 0.96, 0.68))
 	return true
 
 
 func trigger_stray_pack_impact() -> void:
+	if _cinematic_active and _cinematic_kind == &"special":
+		if _cinematic_stage >= 1:
+			return
+		_cinematic_stage = 1
 	var scaled_special: AttackData = _build_stray_pack_attack()
 	_active_hitbox = special_hitbox
 	_hitbox_active_window = 0.22
 	if special_hitbox != null:
 		special_hitbox.activate(scaled_special)
-	GameAudio.play_sfx(&"ari_knife_throw", 0.5, 0.04, 100)
+	if _time_stop_overlay != null:
+		_time_stop_overlay.play_super_flash(0.18)
+	var hit_positions: Array[Vector2] = _apply_stray_pack_direct_hits(scaled_special)
+	if _cinematic_vfx != null:
+		_cinematic_vfx.play_stray_pack_scatter(global_position, hit_positions)
+	GameAudio.play_sfx(&"hit_heavy", 0.5, 0.04, 100)
 	if whirlwind_ring != null:
 		whirlwind_ring.visible = true
 	_apply_squash(Vector2(1.18, 0.86))
@@ -716,6 +751,29 @@ func trigger_stray_pack_impact() -> void:
 	if get_parent() != null:
 		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 82.0, -78.0), true)
 		HitSpark.spawn(get_parent(), global_position + Vector2(-float(facing) * 82.0, -78.0), true)
+
+
+func _apply_stray_pack_direct_hits(data: AttackData) -> Array[Vector2]:
+	var hit_positions: Array[Vector2] = []
+	if get_tree() == null:
+		return hit_positions
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or not (enemy is Node2D):
+			continue
+		var diff: Vector2 = (enemy as Node2D).global_position - global_position
+		if absf(diff.x) > 420.0 or absf(diff.y) > 160.0:
+			continue
+		hit_positions.append((enemy as Node2D).global_position)
+		var enemy_hurtbox: Hurtbox = enemy.get_node_or_null("Hurtbox") as Hurtbox
+		if enemy_hurtbox != null:
+			enemy_hurtbox.invulnerable = false
+			enemy_hurtbox.receive_hit(special_hitbox, data)
+		elif enemy is FighterBase:
+			var fb: FighterBase = enemy as FighterBase
+			if fb.health != null:
+				fb.health.take_damage(data.damage)
+			fb.trigger_hit_flash()
+	return hit_positions
 
 
 func trigger_ultimate() -> bool:
@@ -726,26 +784,51 @@ func trigger_ultimate() -> bool:
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.ULTIMATE
-	_state_timer = 1.28
+	_state_timer = 3.00
 	_attack_lunge_vel = 0.0
-	invuln_timer = maxf(invuln_timer, 1.45)
+	velocity = Vector2.ZERO
+	invuln_timer = maxf(invuln_timer, 3.35)
 	_ult_pyro_pending = false
 	_ult_pyro_timer = 0.0
+	_cinematic_active = true
+	_cinematic_kind = &"ultimate"
+	_cinematic_timer = 0.0
+	_cinematic_stage = 0
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	HitstopManager.trigger_global_freeze(180)
 	_play_anim("ultimate_solo")
-	GameAudio.play_voice(&"voice_ari_ult", 1.0, 0.02, 300)
-	SuperCinemaOverlay.trigger(self, "DU HAST!! PYRO CONCERT!!", Color(1.0, 0.45, 0.14, 1.0), true)
+	GameAudio.duck_bgm(3.2, -14.0)
+	GameAudio.play_sfx(&"super_freeze", 1.0, 0.0, 200)
+	GameAudio.play_sfx(&"ari_pyro_riff", 1.5, 0.0, 200)
+	GameAudio.play_voice(&"voice_ari_ult", 1.5, 0.02, 300)
+	if _super_cutin != null:
+		_super_cutin.play_cutin("DU HAST!! PYRO CONCERT!", "STAGE-FIRE SCREEN CLEARER", 0.72, portrait_texture, Color(0.16, 0.05, 0.02, 0.88), Color(1.0, 0.45, 0.14, 1.0), Color(1.0, 0.82, 0.38, 1.0))
+	if _stage_dark_rect != null:
+		_stage_overlay_timer = 2.60
+		_stage_dark_rect.visible = true
+		_stage_dark_rect.color = Color(0.02, 0.02, 0.04, 0.72)
 	status_popup.emit("DU HAST!! PYRO CONCERT!", Color(1.0, 0.45, 0.14))
 	return true
 
 
 func trigger_pyro_concert_flash() -> void:
-	HitstopManager.trigger_global_freeze(8)
+	if _cinematic_active and _cinematic_kind == &"ultimate":
+		if _cinematic_stage >= 1:
+			return
+		_cinematic_stage = 1
+	else:
+		HitstopManager.trigger_global_freeze(8)
+		if _stage_dark_rect != null:
+			_stage_overlay_timer = 0.55
+			_stage_dark_rect.visible = true
+			_stage_dark_rect.color = Color(0.02, 0.02, 0.04, 0.72)
 	HitstopManager.add_shake(0.42)
 	_apply_squash(Vector2(0.90, 1.14))
-	if _stage_dark_rect != null:
-		_stage_overlay_timer = 0.55
-		_stage_dark_rect.visible = true
-		_stage_dark_rect.color = Color(0.02, 0.02, 0.04, 0.72)
+	if _time_stop_overlay != null:
+		_time_stop_overlay.play_super_flash(0.24)
+	if _cinematic_vfx != null:
+		_cinematic_vfx.play_dagger_x_cross(global_position)
+	GameAudio.play_sfx(&"ari_dagger_x_flash", 1.2, 0.0, 120)
 	if get_parent() != null:
 		HitSpark.spawn(get_parent(), global_position + Vector2(0.0, -152.0), true)
 	_ult_pyro_pending = true
@@ -758,14 +841,19 @@ func _execute_pyro_concert_impact() -> void:
 	_ult_pyro_pending = false
 
 	var ult_data: AttackData = _build_pyro_concert_attack()
-	GameAudio.play_sfx(&"ari_pyro_riff", 1.5, 0.0, 200)
-	HitstopManager.add_shake(0.72)
+	GameAudio.play_sfx(&"ari_pyro_erupt", 1.5, 0.0, 200)
+	HitstopManager.add_shake(0.80)
 	_apply_squash(Vector2(1.20, 0.84))
+	if _time_stop_overlay != null:
+		_time_stop_overlay.play_super_flash(0.22)
+	var enemy_positions: Array[Vector2] = []
 
 	if get_tree() != null:
 		for enemy: Node in get_tree().get_nodes_in_group("enemies"):
 			if not is_instance_valid(enemy):
 				continue
+			if enemy is Node2D:
+				enemy_positions.append((enemy as Node2D).global_position)
 			if get_parent() != null and enemy is Node2D:
 				var e_pos: Vector2 = (enemy as Node2D).global_position
 				HitSpark.spawn(get_parent(), e_pos + Vector2(0.0, -78.0), true)
@@ -778,6 +866,88 @@ func _execute_pyro_concert_impact() -> void:
 				var fb: FighterBase = enemy as FighterBase
 				if fb.health != null:
 					fb.health.take_damage(ult_data.damage)
+				fb.trigger_hit_flash()
+
+	if _cinematic_vfx != null:
+		_cinematic_vfx.play_pyro_concert_eruption(global_position, enemy_positions)
+	status_popup.emit("PYRO CONCERT!!", Color(1.0, 0.62, 0.2))
+
+
+# ---------------------------------------------------------------------------
+# 2.0s Special / 3.0s Ultimate arcade cinematic choreography
+# ---------------------------------------------------------------------------
+
+func _process_cinematic(delta: float) -> void:
+	_cinematic_timer += delta
+	invuln_timer = maxf(invuln_timer, 0.35)
+	velocity = Vector2.ZERO
+	if _cinematic_kind == &"special":
+		if _cinematic_timer >= 0.32 and _cinematic_stage < 1:
+			trigger_stray_pack_impact()
+		if _cinematic_timer >= 0.46 and _cinematic_stage < 2:
+			_cinematic_stage = 2
+			_clear_enemy_hit_flashes()
+			_end_active_hitbox()
+		if _cinematic_timer >= 2.00:
+			_finish_cinematic()
+	elif _cinematic_kind == &"ultimate":
+		if _cinematic_timer >= 0.26 and _cinematic_stage < 1:
+			trigger_pyro_concert_flash()
+		if _cinematic_timer >= 1.05 and _cinematic_stage < 2:
+			_cinematic_stage = 2
+			_execute_pyro_concert_impact()
+		if _cinematic_timer >= 1.18 and _cinematic_stage < 3:
+			_cinematic_stage = 3
+			_clear_enemy_hit_flashes()
+		if _cinematic_timer >= 3.00:
+			_finish_cinematic()
+
+
+func _clear_enemy_hit_flashes() -> void:
+	if get_tree() == null:
+		return
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or not (enemy is FighterBase):
+			continue
+		var fb: FighterBase = enemy as FighterBase
+		fb.set("_flash_frames", 0)
+		var mat_variant: Variant = fb.get("_hit_flash_material")
+		if mat_variant is ShaderMaterial:
+			(mat_variant as ShaderMaterial).set_shader_parameter("flash_amount", 0.0)
+
+
+func _clear_enemy_freeze() -> void:
+	if get_tree() == null:
+		return
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy):
+			continue
+		if enemy.has_method("unfreeze_from_time"):
+			enemy.call("unfreeze_from_time")
+		elif enemy.get("_time_stop_timer") != null:
+			enemy.set("_time_stop_timer", 0.0)
+		if enemy is FighterBase:
+			var fb: FighterBase = enemy as FighterBase
+			fb.hitstop_timer = 0.0
+			if fb.visual_pivot != null:
+				fb.visual_pivot.modulate = Color.WHITE
+
+
+func _finish_cinematic() -> void:
+	_clear_enemy_freeze()
+	_clear_enemy_hit_flashes()
+	_cinematic_active = false
+	_cinematic_kind = &""
+	_cinematic_timer = 0.0
+	_cinematic_stage = 0
+	process_mode = Node.PROCESS_MODE_INHERIT
+	_end_active_hitbox()
+	if _super_cutin != null:
+		_super_cutin.clear_cutin()
+	if _stage_dark_rect != null:
+		_stage_overlay_timer = minf(_stage_overlay_timer, 0.25)
+	state = State.IDLE
+	_play_anim("idle")
 
 
 func start_duo_callout() -> void:
@@ -913,7 +1083,8 @@ func _setup_overcharge_vfx() -> void:
 func _setup_stage_overlay() -> void:
 	_stage_overlay = CanvasLayer.new()
 	_stage_overlay.name = "PyroStageOverlay"
-	_stage_overlay.layer = 85
+	_stage_overlay.layer = 5
+	_stage_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	_stage_dark_rect = ColorRect.new()
 	_stage_dark_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_stage_dark_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -927,7 +1098,7 @@ func _tick_stage_overlay(delta: float) -> void:
 	if _stage_overlay_timer <= 0.0 or _stage_dark_rect == null:
 		return
 	_stage_overlay_timer = maxf(0.0, _stage_overlay_timer - delta)
-	var alpha: float = clampf((_stage_overlay_timer / 0.55) * 0.72, 0.0, 0.72)
+	var alpha: float = clampf(_stage_overlay_timer / 0.50, 0.0, 1.0) * 0.72
 	_stage_dark_rect.color = Color(0.02, 0.02, 0.04, alpha)
 	if _stage_overlay_timer <= 0.0:
 		_stage_dark_rect.visible = false
@@ -1236,11 +1407,11 @@ func _on_health_died() -> void:
 	if GameManager.handle_hero_ko(player_index):
 		if health != null:
 			health.reset()
-		invuln_timer = 2.0
 		is_knocked_down = false
 		state = State.IDLE
 		_play_anim("idle")
 		status_popup.emit("KO! -1 LIFE (LV.0)", Color(1.0, 0.45, 0.30))
+		start_angel_respawn()
 	else:
 		enter_ko_down()
 
@@ -1273,12 +1444,12 @@ func revive_from_ko() -> void:
 		hurtbox.set_deferred("monitorable", true)
 		hurtbox.invulnerable = true
 	is_knocked_down = false
-	invuln_timer = 2.4
 	modulate = Color.WHITE
 	state = State.IDLE
 	_play_anim("idle")
 	set_physics_process(true)
 	status_popup.emit("BACK IN ACTION!", Color(0.45, 1.0, 0.55))
+	start_angel_respawn(0.35)
 
 
 func on_landed() -> void:
@@ -1353,13 +1524,22 @@ func _apply_squash(target: Vector2) -> void:
 func _play_anim(anim_name: StringName) -> void:
 	_apply_sprite_sheet_for_anim(anim_name)
 	if anim_player != null and anim_player.has_animation(anim_name):
-		if anim_player.current_animation != anim_name:
+		if anim_player.current_animation != anim_name or not anim_player.is_playing():
 			anim_player.play(anim_name)
 
 
 func _sync_vfx(delta: float) -> void:
-	if state != State.CHARGING and sprite != null and sprite.position != Vector2.ZERO:
-		sprite.position = Vector2.ZERO
+	if sprite != null:
+		if state == State.IDLE:
+			var t_sec: float = float(Time.get_ticks_msec()) * 0.001
+			var bob_y: float = sin(t_sec * 4.2) * 2.5
+			if _playing_idle_personality:
+				bob_y += absf(sin(t_sec * 2.2)) * 3.0
+				sprite.position = Vector2(roundf(cos(t_sec * 1.8) * 1.5), roundf(bob_y))
+			else:
+				sprite.position = Vector2(0.0, roundf(bob_y))
+		elif state != State.CHARGING and sprite.position != Vector2.ZERO:
+			sprite.position = Vector2.ZERO
 	if _squash_scale != Vector2.ONE:
 		_squash_scale = _squash_scale.lerp(Vector2.ONE, minf(1.0, 16.0 * delta))
 		if _squash_scale.distance_squared_to(Vector2.ONE) < 0.0001:
