@@ -1036,6 +1036,7 @@ func collect_item(item: ItemData) -> bool:
 	if lines.is_empty():
 		if get_tree() != null:
 			get_tree().call_group("stage_hud", "add_gold", 50)
+		GameManager.record_player_gold(player_index, 50)
 		lines.append("+50 BONUS GOLD")
 
 	var col: Color = Color(1.0, 0.88, 0.28, 1.0) if is_craving else Color(0.45, 1.0, 0.55, 1.0)

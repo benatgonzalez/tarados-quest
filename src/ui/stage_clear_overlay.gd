@@ -27,6 +27,7 @@ var _time_val_lbl: Label = null
 var _bonus_val_lbl: Label = null
 var _total_val_lbl: Label = null
 var _party_row: HBoxContainer = null
+var _tally_tween: Tween = null
 
 
 func _ready() -> void:
@@ -40,7 +41,7 @@ func _build_ui() -> void:
 	var bg := ColorRect.new()
 	bg.position = Vector2.ZERO
 	bg.size = Vector2(1920.0, 1080.0)
-	bg.color = Color(0.03, 0.03, 0.07, 0.80)
+	bg.color = Color(0.03, 0.03, 0.07, 0.42)
 	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(bg)
 
@@ -168,22 +169,54 @@ func open_stage_clear(base_gold: int, remaining_seconds: int, time_bonus: int, t
 	_open_guard_frames = 10
 	_nav_cooldown = 0.0
 	if _gold_val_lbl != null:
-		_gold_val_lbl.text = "%05d G" % base_gold
+		_gold_val_lbl.text = "%05d G" % 0
 	if _time_val_lbl != null:
 		_time_val_lbl.text = "%d SEC" % remaining_seconds
 	if _bonus_val_lbl != null:
-		_bonus_val_lbl.text = "+%05d G" % time_bonus
+		_bonus_val_lbl.text = "+%05d G" % 0
 	if _total_val_lbl != null:
-		_total_val_lbl.text = "%05d G" % total_gold
+		_total_val_lbl.text = "%05d G" % 0
 
-	_rebuild_party_cards(heroes)
+	var party_anim_targets: Array[Dictionary] = _rebuild_party_cards(heroes)
 	_refresh_cursor()
 	visible = true
 
+	if _tally_tween != null and _tally_tween.is_valid():
+		_tally_tween.kill()
+	_tally_tween = create_tween()
+	_tally_tween.tween_method(func(t: float) -> void:
+		var k: float = clampf(t, 0.0, 1.0)
+		if _gold_val_lbl != null:
+			_gold_val_lbl.text = "%05d G" % int(roundf(float(base_gold) * k))
+		if _time_val_lbl != null:
+			var rem_cur: int = int(roundf(float(remaining_seconds) * (1.0 - k)))
+			_time_val_lbl.text = "%d SEC" % rem_cur
+		if _bonus_val_lbl != null:
+			_bonus_val_lbl.text = "+%05d G" % int(roundf(float(time_bonus) * k))
+		if _total_val_lbl != null:
+			_total_val_lbl.text = "%05d G" % int(roundf(lerpf(float(base_gold), float(total_gold), k)))
+		for entry: Dictionary in party_anim_targets:
+			var d_lbl: Label = entry["deaths_lbl"] as Label
+			var g_lbl: Label = entry["gold_lbl"] as Label
+			var target_d: int = int(entry["deaths"])
+			var target_g: int = int(entry["gold"])
+			if d_lbl != null:
+				d_lbl.text = "DEATHS: %d" % int(roundf(float(target_d) * k))
+			if g_lbl != null:
+				g_lbl.text = "GOLD: %05d G" % int(roundf(float(target_g) * k))
+	, 0.0, 1.0, 1.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tally_tween.tween_callback(func() -> void:
+		if _time_val_lbl != null:
+			_time_val_lbl.text = "%d SEC" % remaining_seconds
+		if _total_val_lbl != null:
+			_total_val_lbl.text = "%05d G" % total_gold
+	)
 
-func _rebuild_party_cards(heroes: Array) -> void:
+
+func _rebuild_party_cards(heroes: Array) -> Array[Dictionary]:
+	var anim_targets: Array[Dictionary] = []
 	if _party_row == null:
-		return
+		return anim_targets
 	for c: Node in _party_row.get_children():
 		c.queue_free()
 
@@ -199,41 +232,60 @@ func _rebuild_party_cards(heroes: Array) -> void:
 			hid = StringName(hero_node.get("hero_id"))
 		var hd: Dictionary = GameManager.get_hero_def(hid)
 		var p_col: Color = UI_THEME.get_player_color(p)
-		var card := UI_THEME.make_bordered_panel(Vector2.ZERO, Vector2(238.0, 134.0), p_col, UI_THEME.PANEL_BG, 3.0)
-		card.custom_minimum_size = Vector2(238.0, 134.0)
+		var card := UI_THEME.make_bordered_panel(Vector2.ZERO, Vector2(248.0, 138.0), p_col, UI_THEME.PANEL_BG, 3.0)
+		card.custom_minimum_size = Vector2(248.0, 138.0)
 
 		var tex: Texture2D = GameManager.get_cached_texture(String(hd["portrait_path"]))
-		card.add_child(UI_THEME.make_portrait_box(tex, Vector2(14.0, 18.0), Vector2(96.0, 96.0), p_col))
+		card.add_child(UI_THEME.make_portrait_box(tex, Vector2(12.0, 20.0), Vector2(92.0, 92.0), p_col))
 		card.add_child(UI_THEME.make_label(
 			"P%d %s" % [p + 1, String(hd["name"])],
-			Vector2(116.0, 18.0),
-			Vector2(110.0, 30.0),
-			16,
+			Vector2(112.0, 14.0),
+			Vector2(126.0, 28.0),
+			15,
 			p_col,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			4
 		))
-		var lives_val: int = int(slot.get("lives", 3))
-		card.add_child(UI_THEME.make_label(
-			"LIVES x%d" % lives_val,
-			Vector2(116.0, 52.0),
-			Vector2(110.0, 26.0),
+		var deaths_val: int = GameManager.get_player_deaths(p)
+		var deaths_lbl := UI_THEME.make_label(
+			"DEATHS: 0",
+			Vector2(112.0, 46.0),
+			Vector2(126.0, 26.0),
 			14,
-			Color(0.96, 0.94, 0.88, 1.0),
+			Color(1.0, 0.56, 0.52, 1.0) if deaths_val > 0 else Color(0.75, 0.96, 0.78, 1.0),
 			HORIZONTAL_ALIGNMENT_LEFT,
 			3
-		))
+		)
+		card.add_child(deaths_lbl)
+		var gold_val: int = GameManager.get_player_gold(p)
+		var gold_lbl := UI_THEME.make_label(
+			"GOLD: 00000 G",
+			Vector2(112.0, 74.0),
+			Vector2(126.0, 26.0),
+			13,
+			Color(1.0, 0.90, 0.28, 1.0),
+			HORIZONTAL_ALIGNMENT_LEFT,
+			3
+		)
+		card.add_child(gold_lbl)
 		var armor_lv: int = int(hero_node.get("armor_level")) if (hero_node != null and is_instance_valid(hero_node) and hero_node.get("armor_level") != null) else 0
 		card.add_child(UI_THEME.make_label(
 			"ARMOR LV.%d" % armor_lv,
-			Vector2(116.0, 82.0),
-			Vector2(110.0, 26.0),
-			14,
-			Color(1.0, 0.86, 0.30, 1.0),
+			Vector2(112.0, 102.0),
+			Vector2(126.0, 24.0),
+			13,
+			Color(0.86, 0.90, 0.98, 1.0),
 			HORIZONTAL_ALIGNMENT_LEFT,
 			3
 		))
 		_party_row.add_child(card)
+		anim_targets.append({
+			"deaths_lbl": deaths_lbl,
+			"gold_lbl": gold_lbl,
+			"deaths": deaths_val,
+			"gold": gold_val,
+		})
+	return anim_targets
 
 
 func _process(delta: float) -> void:

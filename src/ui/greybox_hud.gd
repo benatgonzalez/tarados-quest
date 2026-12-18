@@ -420,6 +420,10 @@ func stop_stage_timer() -> void:
 	_timer_active = false
 
 
+func set_timer_paused(paused: bool) -> void:
+	_timer_active = not paused
+
+
 func get_time_remaining() -> float:
 	return _time_remaining
 

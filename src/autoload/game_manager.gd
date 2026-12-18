@@ -152,6 +152,8 @@ func _make_empty_slot(idx: int) -> Dictionary:
 		"continue_timer": 0.0,
 		"dropping_in": false,
 		"drop_in_hero_idx": 0,
+		"deaths": 0,
+		"gold_earned": 0,
 	}
 
 
@@ -270,11 +272,15 @@ func start_stage_run() -> void:
 			s["continue_timer"] = 0.0
 			s["dropping_in"] = false
 			s["ready"] = true
+			s["deaths"] = 0
+			s["gold_earned"] = 0
 	if not any_joined:
 		slots[0]["joined"] = true
 		slots[0]["ready"] = true
 		slots[0]["hero_id"] = &"nat"
 		slots[0]["lives"] = DEFAULT_LIVES
+		slots[0]["deaths"] = 0
+		slots[0]["gold_earned"] = 0
 
 
 func ensure_standalone_fallback() -> void:
@@ -310,6 +316,8 @@ func restart_current_stage() -> void:
 			s["continue_active"] = false
 			s["continue_timer"] = 0.0
 			s["dropping_in"] = false
+			s["deaths"] = 0
+			s["gold_earned"] = 0
 	session_gold = 0
 	var stage_path: String = get_stage_scene_path(selected_stage_id)
 	get_tree().change_scene_to_file(stage_path)
@@ -400,6 +408,7 @@ func handle_hero_ko(player_index: int) -> bool:
 	var s: Dictionary = slots[player_index]
 	if not bool(s["joined"]):
 		return true
+	s["deaths"] = int(s.get("deaths", 0)) + 1
 	var cur_lives: int = int(s["lives"])
 	if cur_lives > 1:
 		s["lives"] = cur_lives - 1
@@ -555,3 +564,22 @@ func load_audio_settings() -> void:
 	if cfg.load(AUDIO_SETTINGS_PATH) == OK:
 		bgm_volume = clampf(float(cfg.get_value("audio", "bgm_volume", 1.0)), 0.0, 1.0)
 		sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", 1.0)), 0.0, 1.0)
+
+
+func record_player_gold(player_index: int, amount: int) -> void:
+	if amount <= 0 or player_index < 0 or player_index >= MAX_PLAYERS:
+		return
+	var s: Dictionary = slots[player_index]
+	s["gold_earned"] = int(s.get("gold_earned", 0)) + amount
+
+
+func get_player_deaths(player_index: int) -> int:
+	if player_index < 0 or player_index >= MAX_PLAYERS:
+		return 0
+	return int(slots[player_index].get("deaths", 0))
+
+
+func get_player_gold(player_index: int) -> int:
+	if player_index < 0 or player_index >= MAX_PLAYERS:
+		return 0
+	return int(slots[player_index].get("gold_earned", 0))

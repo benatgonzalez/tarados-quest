@@ -11,38 +11,53 @@ enum BaronPattern {
 	DASH_WINDUP,
 	DASH_BLITZ,
 	INGOT_SUMMON,
+	BARON_PROMENADE_SWEEP,
+	BARON_RIPOSTE_LUNGE,
 	FURNACE_ULTIMATE_WINDUP,
 	FURNACE_ULTIMATE_ACTIVE,
 }
 
 var _saber_attack: AttackData = null
+var _swipe_attack: AttackData = null
 var _dash_attack: AttackData = null
-var _special_cooldown: float = 1.8
-var _jump_cooldown: float = 2.8
+var _special_cooldown: float = 1.6
+var _jump_cooldown: float = 2.6
 var _ultimate_cooldown: float = 0.0
 var _ultimate_used_at_low_hp: bool = false
 var _pattern: BaronPattern = BaronPattern.NONE
-var _use_ingots_next: bool = false
+var _special_cycle: int = 0
+var _attack_combo_step: int = 0
+var _attack_swipe_fired: bool = false
 var _spawned_ingots: bool = false
 var _ultimate_fired: bool = false
 var _dash_dir: float = -1.0
 var _dash_wave_spawned: bool = false
+var _lunge_vel: Vector2 = Vector2.ZERO
 
 @onready var dash_hitbox: Hitbox = get_node_or_null("GroundHitboxes/DashHitbox") as Hitbox
 
 
 func _ready() -> void:
 	boss_display_name = "VÍCTOR CHÁVARRI"
-	boss_scale = Vector2(1.88, 1.88)
+	boss_scale = Vector2(2.42, 2.42)
 	super._ready()
 
 	_saber_attack = AttackData.new()
 	_saber_attack.attack_name = &"victor_cane_slash"
-	_saber_attack.damage = 26
-	_saber_attack.knockback = Vector2(240.0, 0.0)
-	_saber_attack.hitstun = 0.25
+	_saber_attack.damage = 24
+	_saber_attack.knockback = Vector2(210.0, 0.0)
+	_saber_attack.hitstun = 0.24
 	_saber_attack.hitstop_frames = 4
-	_saber_attack.z_tolerance = 56.0
+	_saber_attack.z_tolerance = 62.0
+
+	_swipe_attack = AttackData.new()
+	_swipe_attack.attack_name = &"victor_baron_swipe"
+	_swipe_attack.damage = 28
+	_swipe_attack.knockback = Vector2(310.0, 220.0)
+	_swipe_attack.causes_knockdown = true
+	_swipe_attack.hitstun = 0.28
+	_swipe_attack.hitstop_frames = 5
+	_swipe_attack.z_tolerance = 68.0
 
 	_dash_attack = AttackData.new()
 	_dash_attack.attack_name = &"victor_blitz_dash"
@@ -59,6 +74,7 @@ func _load_anim_sheets() -> void:
 		&"idle": preload("res://assets/sprites/bosses/victor_chavarri/idle.png"),
 		&"walk": preload("res://assets/sprites/bosses/victor_chavarri/walk.png"),
 		&"attack": preload("res://assets/sprites/bosses/victor_chavarri/attack_1.png"),
+		&"attack_2": preload("res://assets/sprites/bosses/victor_chavarri/attack_2.png"),
 		&"special": preload("res://assets/sprites/bosses/victor_chavarri/special.png"),
 		&"jump": preload("res://assets/sprites/bosses/victor_chavarri/jump.png"),
 		&"hurt": preload("res://assets/sprites/bosses/victor_chavarri/hurt.png"),
@@ -86,13 +102,17 @@ func _ai_approach_or_pace(delta: float) -> void:
 		if t != null:
 			var dist: float = global_position.distance_to(t.global_position)
 			if _special_cooldown <= 0.0:
-				_special_cooldown = _rng.randf_range(2.0, 2.9)
-				if _use_ingots_next:
-					_use_ingots_next = false
-					_enter_ingot_summon()
-				else:
-					_use_ingots_next = true
-					_enter_dash_windup(t)
+				_special_cooldown = _rng.randf_range(1.8, 2.6)
+				match _special_cycle % 4:
+					0:
+						_enter_baron_sweep(t)
+					1:
+						_enter_dash_windup(t)
+					2:
+						_enter_ingot_summon()
+					_:
+						_enter_riposte_lunge(t)
+				_special_cycle += 1
 			elif _jump_cooldown <= 0.0 and dist > 180.0 and dist < 520.0:
 				_jump_cooldown = _rng.randf_range(2.6, 4.0)
 				if jump(780.0):
@@ -108,11 +128,40 @@ func _enter_windup() -> void:
 
 func _enter_attack() -> void:
 	state = BaseState.ATTACK
-	_state_timer = 0.38
+	_attack_combo_step = 0
+	_attack_swipe_fired = false
+	_state_timer = 0.34
 	_play_anim(&"attack", 20.0, false)
 	GameAudio.play_sfx(&"boss_victor_saber", 0.5, 0.04, 100)
 	if melee_hitbox != null:
 		melee_hitbox.activate(_saber_attack)
+
+
+func _ai_attack(delta: float) -> void:
+	_state_timer -= delta
+	if _attack_combo_step == 0:
+		velocity = Vector2(float(facing) * 110.0, 0.0) if _state_timer > 0.16 else Vector2.ZERO
+		if _state_timer <= 0.0:
+			if melee_hitbox != null:
+				melee_hitbox.deactivate()
+			_attack_combo_step = 1
+			_state_timer = 0.44
+			_play_anim(&"attack_2", 20.0, false)
+			GameAudio.play_sfx(&"boss_victor_saber", 0.8, 0.04, 100)
+			show_callout("¡CON DISTINCIÓN!", Color(1.0, 0.88, 0.35, 1.0), 0.72)
+	else:
+		velocity = Vector2(float(facing) * 230.0, 0.0) if _state_timer > 0.18 else Vector2.ZERO
+		if not _attack_swipe_fired and _state_timer <= 0.30:
+			_attack_swipe_fired = true
+			if melee_hitbox != null:
+				melee_hitbox.activate(_swipe_attack)
+		if _state_timer <= 0.0:
+			if melee_hitbox != null:
+				melee_hitbox.deactivate()
+			velocity = Vector2.ZERO
+			state = BaseState.RECOVER
+			_state_timer = 0.30
+			_play_anim(&"idle", 10.0, true)
 
 
 func _enter_dash_windup(target_hero: FighterBase) -> void:
@@ -137,6 +186,37 @@ func _enter_ingot_summon() -> void:
 	velocity = Vector2.ZERO
 	_play_anim(&"special", 11.0, false)
 	show_callout("¡LLUVIA DE HIERRO!", Color(1.0, 0.56, 0.16, 1.0), 1.05)
+
+
+func _enter_baron_sweep(target_hero: FighterBase) -> void:
+	state = BaseState.SPECIAL
+	_pattern = BaronPattern.BARON_PROMENADE_SWEEP
+	_state_timer = 0.68
+	_dash_wave_spawned = false
+	has_super_armor = true
+	_dash_dir = 1.0 if target_hero.global_position.x >= global_position.x else -1.0
+	set_facing(_dash_dir)
+	velocity = Vector2.ZERO
+	_play_anim(&"attack_2", 16.0, false)
+	show_callout("¡APARTAOS, PLEBEYOS!", Color(1.0, 0.86, 0.32, 1.0), 1.05)
+	GameAudio.play_sfx(&"boss_victor_saber", 0.9, 0.03, 120)
+
+
+func _enter_riposte_lunge(target_hero: FighterBase) -> void:
+	state = BaseState.SPECIAL
+	_pattern = BaronPattern.BARON_RIPOSTE_LUNGE
+	_state_timer = 0.58
+	_dash_wave_spawned = false
+	has_super_armor = true
+	var to_target: Vector2 = (target_hero.global_position - global_position)
+	_dash_dir = 1.0 if to_target.x >= 0.0 else -1.0
+	set_facing(_dash_dir)
+	_lunge_vel = to_target.normalized() * 580.0
+	_lunge_vel.y *= 0.55
+	velocity = Vector2.ZERO
+	_play_anim(&"attack_2", 18.0, false)
+	show_callout("¡EN GUARDIA!", Color(1.0, 0.78, 0.24, 1.0), 0.9)
+	GameAudio.play_sfx(&"boss_victor_dash", 0.7, 0.03, 120)
 
 
 func _enter_furnace_ultimate() -> void:
@@ -185,6 +265,39 @@ func _ai_special(delta: float) -> void:
 				HitstopManager.add_shake(0.45)
 			if _state_timer <= 0.0:
 				_finish_baron_special(0.28)
+		BaronPattern.BARON_PROMENADE_SWEEP:
+			velocity = Vector2(_dash_dir * 260.0, 0.0) if _state_timer > 0.22 else Vector2.ZERO
+			if not _dash_wave_spawned and _state_timer <= 0.42:
+				_dash_wave_spawned = true
+				if melee_hitbox != null:
+					melee_hitbox.activate(_swipe_attack)
+				if get_parent() != null:
+					FOUNDRY_VFX_SCRIPT.spawn_shockwave(
+						get_parent(), self, global_position + Vector2(_dash_dir * 96.0, 0.0), _dash_dir, 26
+					)
+				HitstopManager.add_shake(0.32)
+			if _state_timer <= 0.14 and melee_hitbox != null:
+				melee_hitbox.deactivate()
+			if _state_timer <= 0.0:
+				if melee_hitbox != null:
+					melee_hitbox.deactivate()
+				_finish_baron_special(0.26)
+		BaronPattern.BARON_RIPOSTE_LUNGE:
+			if _state_timer > 0.18:
+				velocity = _lunge_vel
+				if not _dash_wave_spawned and _state_timer <= 0.46:
+					_dash_wave_spawned = true
+					if dash_hitbox != null:
+						dash_hitbox.activate(_swipe_attack)
+					_drop_molten_ingots(2)
+			else:
+				velocity = Vector2.ZERO
+				if dash_hitbox != null:
+					dash_hitbox.deactivate()
+			if _state_timer <= 0.0:
+				if dash_hitbox != null:
+					dash_hitbox.deactivate()
+				_finish_baron_special(0.24)
 		BaronPattern.FURNACE_ULTIMATE_WINDUP:
 			velocity = Vector2.ZERO
 			if _state_timer <= 0.0:
@@ -266,4 +379,38 @@ func _trigger_furnace_ultimate() -> void:
 func _on_health_died() -> void:
 	if dash_hitbox != null:
 		dash_hitbox.deactivate()
-	super._on_health_died()
+	if melee_hitbox != null:
+		melee_hitbox.deactivate()
+	_release_my_slot()
+	mark_engaged(3.5)
+	if hurtbox != null:
+		hurtbox.invulnerable = true
+	state = BaseState.DEAD
+	is_knocked_down = true
+	_state_timer = 3.0
+	z_velocity = 220.0
+	knockback_velocity = Vector2(-facing * 75.0, 0.0)
+	_play_anim(&"knockdown", 3.5, false)
+	show_callout("¡NOOOO...!", Color(1.0, 0.42, 0.25, 1.0), 2.8)
+	HitstopManager.add_shake(0.55)
+	# Agony scream hook (add &"boss_victor_agony" to AudioManager when provided; enemy_ko serves as fallback).
+	GameAudio.play_voice(&"boss_victor_agony", 2.0, 0.0, 3000)
+	GameAudio.play_voice(&"enemy_ko", 1.5, 0.02, 3000)
+
+
+func _ai_dead(delta: float) -> void:
+	velocity = knockback_velocity
+	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, 260.0 * delta)
+	_state_timer -= delta
+	if visual_pivot != null:
+		if _state_timer > 0.65:
+			visual_pivot.position.x = sin(_state_timer * 38.0) * 5.0
+		else:
+			visual_pivot.position.x = 0.0
+	if _state_timer > 0.9:
+		var pulse: float = 0.5 + 0.5 * sin(_state_timer * 24.0)
+		modulate = Color(1.0, lerpf(0.75, 1.0, pulse), lerpf(0.68, 1.0, pulse), 1.0)
+	else:
+		modulate = Color(1.0, 1.0, 1.0, clampf(_state_timer / 0.9, 0.0, 1.0))
+	if _state_timer <= 0.0:
+		queue_free()

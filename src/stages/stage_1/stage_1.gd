@@ -42,6 +42,8 @@ const PAUSE_OVERLAY_SCRIPT: GDScript = preload("res://src/ui/pause_overlay.gd")
 const GAME_OVER_OVERLAY_SCRIPT: GDScript = preload("res://src/ui/game_over_overlay.gd")
 const STAGE_CLEAR_OVERLAY_SCRIPT: GDScript = preload("res://src/ui/stage_clear_overlay.gd")
 
+@export var skip_cutscenes: bool = false
+
 var _active_hero_idx: int = 0
 var _debug_enemy_idx: int = 0
 var hero: FighterBase = null
@@ -51,6 +53,9 @@ var _cam_min_x: float = 0.0
 var _cam_max_x: float = STAGE_WIDTH
 var _active_zone: EncounterZone = null
 var _cam_tween: Tween = null
+var _cutscene_active: bool = false
+var _cutscene_tween: Tween = null
+var _monument_root: Node2D = null
 var _stage_cleared: bool = false
 var _game_over: bool = false
 var _low_timer_hurry_triggered: bool = false
@@ -100,12 +105,14 @@ func _ready() -> void:
 			if child is EncounterZone:
 				var zone: EncounterZone = child as EncounterZone
 				zone.actors_container = actors
+				zone.defer_boss_spawn_to_cutscene = (zone.is_boss_zone and not skip_cutscenes)
 				zone.zone_locked.connect(_on_zone_locked)
 				zone.zone_cleared.connect(_on_zone_cleared)
 				zone.boss_awakened.connect(_on_boss_awakened)
 				zone.boss_phase2_awakened.connect(_on_boss_phase2_awakened)
 
 	_setup_monument_statues()
+	_monument_root = get_node_or_null("StageWorld/MonumentStatues") as Node2D
 
 	if hud != null:
 		for p: int in range(GameManager.MAX_PLAYERS):
@@ -116,8 +123,11 @@ func _ready() -> void:
 		)
 		hud.start_stage_timer(STAGE_TIMER_SECONDS)
 		hud.stage_timer_expired.connect(_on_stage_timer_expired)
-		hud.show_stage_banner("STAGE 1: TIMED TAVERN STREET", 2.8)
 		_update_district_label()
+		if skip_cutscenes:
+			hud.show_stage_banner("STAGE 1: TIMED TAVERN STREET", 2.8)
+		else:
+			_start_intro_cutscene()
 
 
 func _spawn_session_heroes() -> void:
@@ -193,7 +203,7 @@ func _setup_overlays() -> void:
 
 
 func _process(delta: float) -> void:
-	if _stage_cleared or _game_over or GameManager.is_paused:
+	if _stage_cleared or _game_over or GameManager.is_paused or _cutscene_active:
 		return
 
 	_handle_session_inputs(delta)
@@ -425,11 +435,14 @@ func _tween_camera_limits(new_min_x: float, new_max_x: float) -> void:
 
 func _on_zone_locked(zone: EncounterZone) -> void:
 	_active_zone = zone
+	if hud != null:
+		hud.set_zone_title(zone.zone_title)
+	if zone.is_boss_zone and not skip_cutscenes:
+		_start_boss_entrance_cutscene(zone)
+		return
 	_tween_camera_limits(zone.lock_min_x, zone.lock_max_x)
 	for h: FighterBase in _get_living_heroes():
 		_sync_hero_walkbox(h)
-	if hud != null:
-		hud.set_zone_title(zone.zone_title)
 
 
 func _on_zone_cleared(zone: EncounterZone) -> void:
@@ -554,7 +567,7 @@ func _on_boss_awakened(_zone: EncounterZone) -> void:
 		var flash_tw: Tween = create_tween()
 		flash_tw.tween_property(boss_flash_rect, "color:a", 0.0, 0.45)
 	if hud != null:
-		hud.show_stage_banner("LOS FERRONES AWAKEN!", 3.0, Color(1.0, 0.74, 0.28, 1.0))
+		hud.show_stage_banner("CHÁVARRI & FORGERS", 3.0, Color(1.0, 0.74, 0.28, 1.0))
 
 
 func _on_boss_phase2_awakened(_zone: EncounterZone) -> void:
@@ -740,3 +753,152 @@ func _spawn_grunt_and_craving() -> void:
 		var craving_name: String = item_res.display_name.to_upper()
 		var spawned_name: String = String(grunt.get("enemy_id")).to_upper() if grunt != null else "ENEMY"
 		hero.emit_signal("status_popup", "SPAWNED %s + %s" % [spawned_name, craving_name], Color(0.6, 1.0, 0.6))
+
+
+func _set_heroes_cutscene_locked(locked: bool, pose_idle: bool = true) -> void:
+	for h: FighterBase in _get_living_heroes():
+		h.set_physics_process(not locked)
+		h.velocity = Vector2.ZERO
+		if locked:
+			if pose_idle and h.has_method("_play_anim"):
+				h.call("_play_anim", &"idle")
+		else:
+			h.set("state", 1) # State.IDLE
+			if h.has_method("_play_anim"):
+				h.call("_play_anim", &"idle")
+
+
+func _start_intro_cutscene() -> void:
+	_cutscene_active = true
+	if hud != null and hud.has_method("set_timer_paused"):
+		hud.set_timer_paused(true)
+	if camera != null:
+		camera.limit_left = 0
+		camera.limit_right = 1920
+		camera.position = Vector2(960.0, 540.0)
+
+	var living: Array[FighterBase] = _get_living_heroes()
+	if living.is_empty():
+		_cutscene_active = false
+		if hud != null and hud.has_method("set_timer_paused"):
+			hud.set_timer_paused(false)
+		return
+
+	var count: int = living.size()
+	var center_x: float = 960.0
+	var spacing: float = 96.0
+	var start_target_x: float = center_x - float(count - 1) * spacing * 0.5
+	var targets_x: Array[float] = []
+
+	for i: int in range(count):
+		var h: FighterBase = living[i]
+		h.set_physics_process(false)
+		h.velocity = Vector2.ZERO
+		h.set_facing(1.0)
+		h.position.x = -120.0 - float(i) * 90.0
+		if h.has_method("_play_anim"):
+			h.call("_play_anim", &"walk")
+		targets_x.append(start_target_x + float(i) * spacing)
+
+	if _cutscene_tween != null and _cutscene_tween.is_valid():
+		_cutscene_tween.kill()
+	_cutscene_tween = create_tween()
+	_cutscene_tween.set_parallel(true)
+	for i: int in range(count):
+		var h: FighterBase = living[i]
+		_cutscene_tween.tween_property(h, "position:x", targets_x[i], 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_cutscene_tween.set_parallel(false)
+
+	_cutscene_tween.tween_callback(func() -> void:
+		for h: FighterBase in _get_living_heroes():
+			h.set_facing(1.0)
+			if h.has_method("play_victory"):
+				h.call("play_victory")
+	)
+	_cutscene_tween.tween_interval(1.05)
+	_cutscene_tween.tween_callback(func() -> void:
+		if hud != null:
+			hud.show_stage_banner("GO!", 1.2, Color(0.32, 1.0, 0.44, 1.0))
+			hud.show_go_arrow()
+	)
+	_cutscene_tween.tween_interval(0.55)
+	_cutscene_tween.tween_callback(func() -> void:
+		_set_heroes_cutscene_locked(false)
+		_cutscene_active = false
+		if camera != null:
+			camera.limit_right = int(STAGE_WIDTH)
+		if hud != null and hud.has_method("set_timer_paused"):
+			hud.set_timer_paused(false)
+	)
+	_cutscene_tween.tween_interval(0.85)
+	_cutscene_tween.tween_callback(func() -> void:
+		if hud != null and not _stage_cleared and not _game_over:
+			hud.show_stage_banner("STAGE 1: TIMED TAVERN STREET", 2.4)
+	)
+
+
+func _start_boss_entrance_cutscene(zone: EncounterZone) -> void:
+	_cutscene_active = true
+	if hud != null and hud.has_method("set_timer_paused"):
+		hud.set_timer_paused(true)
+	_set_heroes_cutscene_locked(true, true)
+
+	if camera != null:
+		camera.limit_left = int(zone.lock_min_x)
+		camera.limit_right = int(zone.lock_max_x)
+
+	var pan_right_x: float = clampf(zone.lock_max_x - 960.0, zone.lock_min_x + 960.0, zone.lock_max_x - 960.0)
+	var arena_center_x: float = clampf(zone.lock_min_x + 960.0, zone.lock_min_x + 960.0, zone.lock_max_x - 960.0)
+	var living: Array[FighterBase] = _get_living_heroes()
+	if not living.is_empty():
+		var sum_x: float = 0.0
+		for h: FighterBase in living:
+			sum_x += h.position.x
+		arena_center_x = clampf(sum_x / float(living.size()), zone.lock_min_x + 960.0, zone.lock_max_x - 960.0)
+
+	if _cutscene_tween != null and _cutscene_tween.is_valid():
+		_cutscene_tween.kill()
+	_cutscene_tween = create_tween()
+
+	if camera != null:
+		_cutscene_tween.tween_property(camera, "position:x", pan_right_x, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cutscene_tween.tween_interval(0.55)
+
+	# Monument trembles and billows dust while all 3 statues are still visible
+	_cutscene_tween.tween_callback(func() -> void:
+		HitstopManager.add_shake(0.55)
+		if _monument_root != null:
+			_spawn_monument_dust_burst(_monument_root.global_position + Vector2(-40.0, -70.0), 1.35)
+			_spawn_monument_dust_burst(_monument_root.global_position + Vector2(40.0, -40.0), 1.25)
+			var base_x: float = _monument_root.position.x
+			var shake_tw: Tween = create_tween()
+			for k: int in range(10):
+				var off_x: float = 7.0 if (k % 2 == 0) else -7.0
+				shake_tw.tween_property(_monument_root, "position:x", base_x + off_x, 0.07)
+			shake_tw.tween_property(_monument_root, "position:x", base_x, 0.06)
+	)
+	_cutscene_tween.tween_interval(0.45)
+	_cutscene_tween.tween_callback(func() -> void:
+		if _monument_root != null:
+			_spawn_monument_dust_burst(_monument_root.global_position + Vector2(0.0, -110.0), 1.45)
+	)
+	_cutscene_tween.tween_interval(0.55)
+
+	# Forgers leap off the statue into the arena + big "CHÁVARRI & FORGERS" overlay
+	_cutscene_tween.tween_callback(func() -> void:
+		zone.begin_boss_encounter_after_intro()
+	)
+	_cutscene_tween.tween_interval(0.95)
+
+	if camera != null:
+		_cutscene_tween.tween_property(camera, "position:x", arena_center_x, 1.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cutscene_tween.tween_callback(func() -> void:
+		_cam_min_x = zone.lock_min_x
+		_cam_max_x = zone.lock_max_x
+		_set_heroes_cutscene_locked(false)
+		for h: FighterBase in _get_living_heroes():
+			_sync_hero_walkbox(h)
+		_cutscene_active = false
+		if hud != null and hud.has_method("set_timer_paused"):
+			hud.set_timer_paused(false)
+	)

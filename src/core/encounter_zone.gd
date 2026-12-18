@@ -28,6 +28,7 @@ const VICTOR_CHAVARRI_SCENE: PackedScene = preload("res://src/enemies/bosses/vic
 @export var monument_x: float = -1.0
 @export var door_spawn_points: Array[Vector2] = []
 @export var spawn_door_paths: Array[NodePath] = []
+@export var defer_boss_spawn_to_cutscene: bool = false
 
 var actors_container: Node2D = null
 var is_active: bool = false
@@ -41,6 +42,7 @@ var _stagger_timer: float = 0.0
 var _spawn_doors: Array[SpawnDoor] = []
 var _hurry_up_active: bool = false
 var _boss_phase: int = 0
+var _boss_intro_pending: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -64,6 +66,9 @@ func _physics_process(delta: float) -> void:
 	if not is_active:
 		if _has_player_crossed_trigger():
 			_activate_zone()
+		return
+
+	if _boss_intro_pending:
 		return
 
 	if not _pending_spawns.is_empty():
@@ -120,10 +125,21 @@ func _activate_zone() -> void:
 	zone_locked.emit(self)
 	if is_boss_zone:
 		_boss_phase = 1
-		boss_awakened.emit(self)
-		_spawn_boss_duo()
+		if defer_boss_spawn_to_cutscene:
+			_boss_intro_pending = true
+		else:
+			boss_awakened.emit(self)
+			_spawn_boss_duo()
 	else:
 		_spawn_wave(0)
+
+
+func begin_boss_encounter_after_intro() -> void:
+	if not _boss_intro_pending:
+		return
+	_boss_intro_pending = false
+	boss_awakened.emit(self)
+	_spawn_boss_duo()
 
 
 func _spawn_wave(wave_idx: int) -> void:

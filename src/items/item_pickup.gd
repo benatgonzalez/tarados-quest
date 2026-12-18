@@ -119,6 +119,7 @@ func try_collect_by(body: Node2D) -> bool:
 		_collected = true
 		if get_tree() != null:
 			get_tree().call_group("stage_hud", "add_gold", item_data.gold_value)
+		GameManager.record_player_gold(hero.player_index, item_data.gold_value)
 		GameAudio.play_sfx(&"pickup_snack", 0.0, 0.04, 60)
 		HeroFeedbackVfx.play_item_pickup(hero, item_data.display_name, ["+%d GOLD" % item_data.gold_value], Color(1.0, 0.88, 0.22, 1.0))
 		queue_free()
