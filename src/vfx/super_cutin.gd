@@ -27,29 +27,29 @@ func _ready() -> void:
 	add_child(_root)
 
 	_banner = ColorRect.new()
-	_banner.color = Color(0.06, 0.14, 0.34, 0.94)
-	_banner.size = Vector2(1920.0, 290.0)
-	_banner.position = Vector2(0.0, 340.0)
+	_banner.color = Color(0.06, 0.14, 0.34, 0.86)
+	_banner.size = Vector2(1920.0, 188.0)
+	_banner.position = Vector2(0.0, 152.0)
 	_root.add_child(_banner)
 
 	var top_trim := ColorRect.new()
 	top_trim.color = Color(1.0, 0.86, 0.24, 1.0)
-	top_trim.size = Vector2(1920.0, 10.0)
+	top_trim.size = Vector2(1920.0, 8.0)
 	top_trim.position = Vector2(0.0, 0.0)
 	_banner.add_child(top_trim)
 
 	var bot_trim := ColorRect.new()
 	bot_trim.color = Color(1.0, 0.86, 0.24, 1.0)
-	bot_trim.size = Vector2(1920.0, 10.0)
-	bot_trim.position = Vector2(0.0, 280.0)
+	bot_trim.size = Vector2(1920.0, 8.0)
+	bot_trim.position = Vector2(0.0, 180.0)
 	_banner.add_child(bot_trim)
 
 	# Speed-line streaks
-	for i in range(6):
+	for i in range(4):
 		var streak := ColorRect.new()
-		streak.color = Color(1.0, 0.92, 0.45, 0.25 if i % 2 == 0 else 0.14)
-		streak.size = Vector2(1920.0, 6.0 if i % 2 == 0 else 12.0)
-		streak.position = Vector2(0.0, 34.0 + float(i) * 40.0)
+		streak.color = Color(1.0, 0.92, 0.45, 0.24 if i % 2 == 0 else 0.14)
+		streak.size = Vector2(1920.0, 5.0 if i % 2 == 0 else 9.0)
+		streak.position = Vector2(0.0, 26.0 + float(i) * 40.0)
 		_banner.add_child(streak)
 
 	_portrait_rect = TextureRect.new()
@@ -57,30 +57,30 @@ func _ready() -> void:
 	_portrait_rect.texture = NAT_PORTRAIT
 	_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait_rect.size = Vector2(264.0, 264.0)
-	_portrait_rect.position = Vector2(-320.0, 13.0)
+	_portrait_rect.size = Vector2(168.0, 168.0)
+	_portrait_rect.position = Vector2(-240.0, 10.0)
 	_banner.add_child(_portrait_rect)
 
 	_title_label = Label.new()
 	_title_label.text = "FASHIONABLY LATE!"
 	_title_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.42, 1.0))
 	_title_label.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 1.0))
-	_title_label.add_theme_constant_override("outline_size", 10)
-	_title_label.add_theme_font_size_override("font_size", 74)
-	_title_label.position = Vector2(460.0, 62.0)
+	_title_label.add_theme_constant_override("outline_size", 8)
+	_title_label.add_theme_font_size_override("font_size", 56)
+	_title_label.position = Vector2(400.0, 32.0)
 	_banner.add_child(_title_label)
 
 	_sub_label = Label.new()
 	_sub_label.text = "TIME-STOP + 50% PARTY HEAL"
 	_sub_label.add_theme_color_override("font_color", Color(0.88, 0.96, 1.0, 1.0))
 	_sub_label.add_theme_color_override("font_outline_color", Color(0.05, 0.08, 0.16, 1.0))
-	_sub_label.add_theme_constant_override("outline_size", 6)
-	_sub_label.add_theme_font_size_override("font_size", 36)
-	_sub_label.position = Vector2(468.0, 158.0)
+	_sub_label.add_theme_constant_override("outline_size", 5)
+	_sub_label.add_theme_font_size_override("font_size", 28)
+	_sub_label.position = Vector2(406.0, 108.0)
 	_banner.add_child(_sub_label)
 
 
-func play_cutin(title: String = "FASHIONABLY LATE!", subtitle: String = "TIME-STOP + 50% PARTY HEAL", duration: float = 0.85) -> void:
+func play_cutin(title: String = "FASHIONABLY LATE!", subtitle: String = "TIME-STOP + 50% PARTY HEAL", duration: float = 0.72) -> void:
 	is_playing = true
 	_elapsed = 0.0
 	_duration = maxf(0.25, duration)

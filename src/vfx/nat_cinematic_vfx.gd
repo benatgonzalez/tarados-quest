@@ -10,12 +10,25 @@ const TEX_TIME_SHATTER: Texture2D = preload("res://assets/sprites/vfx/nat/time_s
 const TEX_HEAL_COLUMN: Texture2D = preload("res://assets/sprites/vfx/nat/heal_column.png")
 const TEX_SACRED_BEAM: Texture2D = preload("res://assets/sprites/vfx/nat/sacred_beam_sprite.png")
 
+var _canvas_layer: CanvasLayer = null
 var _active_sprites: Array[Dictionary] = []
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ensure_layer()
+
+
+func _ensure_layer() -> CanvasLayer:
+	if _canvas_layer == null or not is_instance_valid(_canvas_layer):
+		_canvas_layer = CanvasLayer.new()
+		_canvas_layer.name = "NatCinematicVFXLayer"
+		_canvas_layer.layer = 6
+		_canvas_layer.follow_viewport_enabled = true
+		_canvas_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(_canvas_layer)
+	return _canvas_layer
 
 
 func _make_add_mat() -> CanvasItemMaterial:
@@ -34,7 +47,8 @@ func _spawn_strip(
 	additive: bool = true,
 	bottom_anchor: bool = false,
 	loops: int = 1,
-	rot_speed: float = 0.0
+	rot_speed: float = 0.0,
+	base_alpha: float = 1.0
 ) -> Sprite2D:
 	var sp := Sprite2D.new()
 	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -44,7 +58,7 @@ func _spawn_strip(
 	sp.frame = 0
 	sp.scale = target_scale
 	sp.z_index = z_ord
-	sp.global_position = world_pos.round()
+	sp.modulate = Color(1.0, 1.0, 1.0, base_alpha)
 	if bottom_anchor:
 		sp.centered = false
 		var frame_w: float = float(tex.get_width()) / float(h_frames)
@@ -52,7 +66,9 @@ func _spawn_strip(
 		sp.offset = Vector2(-frame_w * 0.5, -frame_h)
 	if additive:
 		sp.material = _make_add_mat()
-	add_child(sp)
+	_ensure_layer().add_child(sp)
+	# Positioned after attaching to CanvasLayer (follow_viewport_enabled) so world coords never double-offset by hero position.
+	sp.position = world_pos.round()
 	_active_sprites.append({
 		"node": sp,
 		"elapsed": 0.0,
@@ -61,36 +77,59 @@ func _spawn_strip(
 		"loops": maxi(1, loops),
 		"rot_speed": rot_speed,
 		"base_scale": target_scale,
+		"base_alpha": clampf(base_alpha, 0.0, 1.0),
 	})
 	return sp
 
 
+func _spawn_layered(
+	tex: Texture2D,
+	world_pos: Vector2,
+	h_frames: int,
+	target_scale: Vector2,
+	duration: float,
+	z_ord: int,
+	bottom_anchor: bool = false,
+	loops: int = 1,
+	core_alpha: float = 0.94,
+	glow_alpha: float = 0.65
+) -> void:
+	_spawn_strip(tex, world_pos, h_frames, target_scale, duration, z_ord, false, bottom_anchor, loops, 0.0, core_alpha)
+	var glow_scale := Vector2(target_scale.x * 1.08, target_scale.y * 1.08)
+	_spawn_strip(tex, world_pos, h_frames, glow_scale, duration, z_ord + 1, true, bottom_anchor, loops, 0.0, glow_alpha)
+
+
 func play_sanctuary_nova(origin: Vector2) -> void:
-	_spawn_strip(TEX_NOVA_SHOCKWAVE, origin, 9, Vector2(4.4, 2.2), 1.55, 18, true, false, 2)
-	for offset_x: float in [-210.0, 0.0, 210.0]:
-		var s: float = 3.1 if is_zero_approx(offset_x) else 2.4
-		_spawn_strip(TEX_LIGHT_PILLAR, origin + Vector2(offset_x, 10.0), 9, Vector2(s, s), 1.45, 52, true, true, 2)
+	_spawn_layered(TEX_NOVA_SHOCKWAVE, origin, 9, Vector2(4.2, 2.1), 1.65, 18, false, 2, 0.92, 0.72)
+	for offset_x: float in [-220.0, 0.0, 220.0]:
+		var sx: float = 3.2 if is_zero_approx(offset_x) else 2.4
+		var sy: float = 3.4 if is_zero_approx(offset_x) else 2.6
+		_spawn_layered(TEX_LIGHT_PILLAR, origin + Vector2(offset_x, 12.0), 9, Vector2(sx, sy), 1.60, 52, true, 2, 0.94, 0.70)
 
 
 func play_arcane_clock(origin: Vector2, duration: float) -> void:
-	_spawn_strip(TEX_ARCANE_CLOCK, origin + Vector2(0.0, -240.0), 1, Vector2(4.2, 4.2), duration, -2, true, false, 1, 0.85)
+	var center: Vector2 = origin + Vector2(0.0, -145.0)
+	# Translucent crisp dial preserves bronze/gold silhouette details while keeping Ñat visible behind it.
+	_spawn_strip(TEX_ARCANE_CLOCK, center, 1, Vector2(3.25, 3.25), duration, 10, false, false, 1, 0.85, 0.56)
+	_spawn_strip(TEX_ARCANE_CLOCK, center, 1, Vector2(3.45, 3.45), duration, 11, true, false, 1, -0.35, 0.92)
 
 
 func play_time_shatter(origin: Vector2, allies: Array[Node] = []) -> void:
-	var center: Vector2 = origin + Vector2(0.0, -240.0)
-	_spawn_strip(TEX_TIME_SHATTER, center, 9, Vector2(6.0, 6.0), 1.05, 62, true, false, 1)
+	var center: Vector2 = origin + Vector2(0.0, -145.0)
+	_spawn_layered(TEX_TIME_SHATTER, center, 9, Vector2(5.4, 5.4), 1.15, 62, false, 1, 0.96, 0.80)
 	# Dual full-screen golden laser rays blasting left & right
-	var beam_right: Sprite2D = _spawn_strip(TEX_SACRED_BEAM, center, 1, Vector2(5.2, 2.8), 0.75, 58, true, false, 1)
-	beam_right.centered = false
-	beam_right.offset = Vector2(-20.0, -48.0)
-	var beam_left: Sprite2D = _spawn_strip(TEX_SACRED_BEAM, center, 1, Vector2(-5.2, 2.8), 0.75, 58, true, false, 1)
-	beam_left.centered = false
-	beam_left.offset = Vector2(-20.0, -48.0)
+	for sx: float in [5.2, -5.2]:
+		var core_beam: Sprite2D = _spawn_strip(TEX_SACRED_BEAM, center, 1, Vector2(sx, 2.3), 0.90, 58, false, false, 1, 0.0, 0.92)
+		core_beam.centered = false
+		core_beam.offset = Vector2(-18.0, -48.0)
+		var glow_beam: Sprite2D = _spawn_strip(TEX_SACRED_BEAM, center, 1, Vector2(sx * 1.04, 2.75), 0.90, 59, true, false, 1, 0.0, 0.75)
+		glow_beam.centered = false
+		glow_beam.offset = Vector2(-18.0, -48.0)
 
 	for ally: Node in allies:
 		if is_instance_valid(ally) and ally is Node2D:
 			var ally_pos: Vector2 = (ally as Node2D).global_position
-			_spawn_strip(TEX_HEAL_COLUMN, ally_pos + Vector2(0.0, 12.0), 9, Vector2(2.8, 2.8), 1.0, 56, true, true, 1)
+			_spawn_layered(TEX_HEAL_COLUMN, ally_pos + Vector2(0.0, 12.0), 9, Vector2(2.8, 3.0), 1.15, 56, true, 2, 0.95, 0.78)
 
 
 func clear_all() -> void:
@@ -126,5 +165,7 @@ func _process(delta: float) -> void:
 		var rot_spd: float = float(entry["rot_speed"])
 		if absf(rot_spd) > 0.001:
 			sp.rotation += rot_spd * delta
-		sp.modulate.a = 1.0 if t < 0.78 else clampf((1.0 - t) / 0.22, 0.0, 1.0)
+		var base_alpha: float = float(entry.get("base_alpha", 1.0))
+		var fade: float = 1.0 if t < 0.78 else clampf((1.0 - t) / 0.22, 0.0, 1.0)
+		sp.modulate.a = base_alpha * fade
 		i -= 1

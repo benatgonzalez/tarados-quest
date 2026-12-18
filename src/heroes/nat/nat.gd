@@ -708,6 +708,8 @@ func trigger_sanctuary_nova_impact() -> void:
 	if _cinematic_active and _cinematic_kind == &"special":
 		_cinematic_stage = 1
 	_activate_hitbox_scaled(special_hitbox, _atk_sanctuary_nova, true, 0.10, 0.24, 0.0, false, true)
+	if _time_stop_overlay != null:
+		_time_stop_overlay.play_super_flash(0.18)
 	if _cinematic_vfx != null:
 		_cinematic_vfx.play_sanctuary_nova(global_position)
 	_apply_nova_direct_hits()
@@ -765,7 +767,7 @@ func trigger_ultimate() -> bool:
 	GameAudio.play_sfx(&"nat_ult_bell_choir", 1.5, 0.0, 200)
 	GameAudio.play_voice(&"voice_nat_ult", 1.5, 0.02, 300)
 	if _super_cutin != null:
-		_super_cutin.play_cutin("FASHIONABLY LATE!", "TIME-STOP + 50% PARTY HEAL", 0.95)
+		_super_cutin.play_cutin("FASHIONABLY LATE!", "TIME-STOP + 50% PARTY HEAL", 0.72)
 	status_popup.emit("FASHIONABLY LATE!", Color(1.0, 0.94, 0.45))
 	return true
 
@@ -800,7 +802,7 @@ func trigger_time_stop_snap() -> void:
 	if _time_stop_overlay != null:
 		_time_stop_overlay.play_time_stop(stop_dur)
 	if _cinematic_vfx != null:
-		_cinematic_vfx.play_arcane_clock(global_position, 1.35)
+		_cinematic_vfx.play_arcane_clock(global_position, 1.55)
 	GameAudio.play_sfx(&"nat_time_stop", 1.2, 0.0, 200)
 	GameAudio.play_sfx(&"nat_ult_scream_beam", 1.5, 0.0, 200)
 	time_stop_triggered.emit(stop_dur)

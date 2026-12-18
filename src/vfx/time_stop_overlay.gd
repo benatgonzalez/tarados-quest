@@ -17,7 +17,7 @@ var _stop_fade_timer: float = 0.0
 
 
 func _ready() -> void:
-	layer = 90
+	layer = 5
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_rect = ColorRect.new()
 	_rect.name = "ScreenFXRect"
