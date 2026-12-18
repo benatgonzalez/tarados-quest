@@ -8,6 +8,7 @@ const VOICE_POOL_SIZE: int = 6
 const AMBIENCE_POOL_SIZE: int = 3
 
 const BGM_TRACKS: Dictionary = {
+	&"menu_theme": "res://assets/audio/bgm/menu_theme.ogg",
 	&"stage_1": "res://assets/audio/bgm/stage1_dusk_street.ogg",
 	&"boss_arena": "res://assets/audio/bgm/boss_arena.ogg",
 	&"stage_clear": "res://assets/audio/bgm/stage_clear.ogg",
@@ -15,6 +16,7 @@ const BGM_TRACKS: Dictionary = {
 }
 
 const BGM_LOOP_OFFSETS: Dictionary = {
+	&"menu_theme": 0.0,
 	&"stage_1": 25.0,
 	&"boss_arena": 26.0,
 }
@@ -152,6 +154,8 @@ const SFX_CUES: Dictionary = {
 var _bgm_players: Array[AudioStreamPlayer] = []
 var _active_bgm_idx: int = 0
 var _current_bgm_id: StringName = &""
+var _paused_bgm_id: StringName = &""
+var _paused_bgm_pos: float = 0.0
 var _bgm_tween: Tween = null
 var _duck_tween: Tween = null
 var _hurry_up: bool = false
@@ -306,7 +310,23 @@ func _on_pause_state_changed(paused: bool) -> void:
 	_is_paused_ducked = paused
 	var bgm_idx: int = AudioServer.get_bus_index(&"BGM")
 	if bgm_idx != -1:
-		AudioServer.set_bus_volume_db(bgm_idx, -11.0 if paused else -5.0)
+		AudioServer.set_bus_volume_db(bgm_idx, -5.0)
+	if paused:
+		if _current_bgm_id != &"" and _current_bgm_id != &"menu_theme" and _bgm_players.size() >= 2:
+			_paused_bgm_id = _current_bgm_id
+			var cur_player: AudioStreamPlayer = _bgm_players[_active_bgm_idx]
+			_paused_bgm_pos = cur_player.get_playback_position() if cur_player.playing else 0.0
+		start_bgm(&"menu_theme", 0.22, true, 0.0)
+	else:
+		if _paused_bgm_id != &"" and _current_bgm_id == &"menu_theme":
+			var resume_id: StringName = _paused_bgm_id
+			var resume_pos: float = _paused_bgm_pos
+			_paused_bgm_id = &""
+			_paused_bgm_pos = 0.0
+			start_bgm(resume_id, 0.25, true, resume_pos)
+		else:
+			_paused_bgm_id = &""
+			_paused_bgm_pos = 0.0
 
 
 func _load_stream(path: String) -> AudioStream:
@@ -404,7 +424,7 @@ func trigger_ambience(cue_id: StringName, volume_db: float = -2.0, cooldown_ms: 
 	_play_from_pool(_ambience_pool, 2, cue_id, volume_db, 0.02, cooldown_ms)
 
 
-func start_bgm(track_id: StringName, fade_sec: float = 0.65, loop_track: bool = true) -> void:
+func start_bgm(track_id: StringName, fade_sec: float = 0.65, loop_track: bool = true, start_pos: float = 0.0) -> void:
 	if _current_bgm_id == track_id and _bgm_players.size() >= 2 and _bgm_players[_active_bgm_idx].playing:
 		return
 	var path: String = String(BGM_TRACKS.get(track_id, ""))
@@ -425,16 +445,16 @@ func start_bgm(track_id: StringName, fade_sec: float = 0.65, loop_track: bool = 
 	var new_player: AudioStreamPlayer = _bgm_players[_active_bgm_idx]
 
 	new_player.stream = stream
-	new_player.pitch_scale = 1.12 if (_hurry_up and loop_track) else 1.0
+	new_player.pitch_scale = 1.12 if (_hurry_up and loop_track and track_id != &"menu_theme") else 1.0
 	if fade_sec <= 0.02:
 		old_player.stop()
 		old_player.volume_db = -80.0
 		new_player.volume_db = 0.0
-		new_player.play()
+		new_player.play(start_pos)
 		return
 
 	new_player.volume_db = -36.0
-	new_player.play()
+	new_player.play(start_pos)
 	if _bgm_tween != null and _bgm_tween.is_valid():
 		_bgm_tween.kill()
 	_bgm_tween = create_tween().set_parallel(true)

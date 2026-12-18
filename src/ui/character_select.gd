@@ -39,6 +39,7 @@ func _ready() -> void:
 		GameManager.join_player_in_char_select(0)
 	_sync_initial_cursors()
 	_refresh_all()
+	GameAudio.play_bgm(&"menu_theme", 0.35, true)
 
 
 func _build_ui() -> void:

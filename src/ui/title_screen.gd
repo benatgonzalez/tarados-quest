@@ -47,6 +47,7 @@ func _ready() -> void:
 	_refresh_credits()
 	_refresh_menu_cursor()
 	_on_pads_changed(InputRouter.connected_pads)
+	GameAudio.play_bgm(&"menu_theme", 0.5, true)
 
 
 func _build_ui() -> void:
