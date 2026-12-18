@@ -211,6 +211,12 @@ func freeze_in_time(duration: float) -> void:
 		visual_pivot.modulate = Color(1.0, 0.88, 0.35, 1.0)
 
 
+func unfreeze_from_time() -> void:
+	_time_stop_timer = 0.0
+	if visual_pivot != null:
+		visual_pivot.modulate = Color.WHITE
+
+
 func is_frozen_in_time() -> bool:
 	return _time_stop_timer > 0.0
 
@@ -299,6 +305,10 @@ func _physics_process(delta: float) -> void:
 	if _time_stop_timer > 0.0:
 		_time_stop_timer = maxf(0.0, _time_stop_timer - delta)
 		velocity = Vector2.ZERO
+		if _flash_frames > 0:
+			_flash_frames -= 1
+			if _flash_frames <= 0 and _hit_flash_material != null:
+				_hit_flash_material.set_shader_parameter("flash_amount", 0.0)
 		if _time_stop_timer <= 0.0 and visual_pivot != null:
 			visual_pivot.modulate = Color.WHITE
 		return

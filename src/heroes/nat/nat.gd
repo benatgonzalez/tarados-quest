@@ -790,17 +790,18 @@ func trigger_time_stop_snap() -> void:
 		return
 	if _cinematic_active and _cinematic_kind == &"ultimate":
 		_cinematic_stage = 2
-	var stop_dur: float = 2.45 if _cinematic_active else TIME_STOP_DURATION
+	var stop_dur: float = 1.45 if _cinematic_active else TIME_STOP_DURATION
+	var overlay_dur: float = 2.20 if _cinematic_active else TIME_STOP_DURATION
 	if get_tree() != null:
 		for enemy: Node in get_tree().get_nodes_in_group("enemies"):
 			if is_instance_valid(enemy):
 				if enemy.has_method("freeze_in_time"):
 					enemy.call("freeze_in_time", stop_dur)
-				elif enemy is FighterBase:
+				elif not _cinematic_active and enemy is FighterBase:
 					(enemy as FighterBase).apply_hitstop(145)
 
 	if _time_stop_overlay != null:
-		_time_stop_overlay.play_time_stop(stop_dur)
+		_time_stop_overlay.play_time_stop(overlay_dur)
 	if _cinematic_vfx != null:
 		_cinematic_vfx.play_arcane_clock(global_position, 1.55)
 	GameAudio.play_sfx(&"nat_time_stop", 1.2, 0.0, 200)
@@ -817,6 +818,7 @@ func _execute_time_stop_shatter() -> void:
 	_ult_shatter_pending = false
 
 	var ult_data: AttackData = _build_scaled_attack(_atk_fashionably_late, true, 0.073)
+	_clear_enemy_time_stop()
 	if _time_stop_overlay != null:
 		_time_stop_overlay.play_super_flash(0.22)
 	HitstopManager.add_shake(0.80)
@@ -860,6 +862,9 @@ func _process_cinematic(delta: float) -> void:
 	if _cinematic_kind == &"special":
 		if _cinematic_timer >= 0.23 and _cinematic_stage < 1:
 			trigger_sanctuary_nova_impact()
+		if _cinematic_timer >= 0.36 and _cinematic_stage < 2:
+			_cinematic_stage = 2
+			_clear_enemy_hit_flashes()
 		if _cinematic_timer >= 2.00:
 			_finish_cinematic()
 	elif _cinematic_kind == &"ultimate":
@@ -870,11 +875,46 @@ func _process_cinematic(delta: float) -> void:
 		if _cinematic_timer >= 1.85 and _cinematic_stage < 3:
 			_cinematic_stage = 3
 			_execute_time_stop_shatter()
+		if _cinematic_timer >= 1.98 and _cinematic_stage < 4:
+			_cinematic_stage = 4
+			_clear_enemy_hit_flashes()
 		if _cinematic_timer >= 3.00:
 			_finish_cinematic()
 
 
+func _clear_enemy_hit_flashes() -> void:
+	if get_tree() == null:
+		return
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or not (enemy is FighterBase):
+			continue
+		var fb: FighterBase = enemy as FighterBase
+		fb.set("_flash_frames", 0)
+		var mat_variant: Variant = fb.get("_hit_flash_material")
+		if mat_variant is ShaderMaterial:
+			(mat_variant as ShaderMaterial).set_shader_parameter("flash_amount", 0.0)
+
+
+func _clear_enemy_time_stop() -> void:
+	if get_tree() == null:
+		return
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy):
+			continue
+		if enemy.has_method("unfreeze_from_time"):
+			enemy.call("unfreeze_from_time")
+		elif enemy.get("_time_stop_timer") != null:
+			enemy.set("_time_stop_timer", 0.0)
+		if enemy is FighterBase:
+			var fb: FighterBase = enemy as FighterBase
+			fb.hitstop_timer = 0.0
+			if fb.visual_pivot != null:
+				fb.visual_pivot.modulate = Color.WHITE
+
+
 func _finish_cinematic() -> void:
+	_clear_enemy_time_stop()
+	_clear_enemy_hit_flashes()
 	_cinematic_active = false
 	_cinematic_kind = &""
 	_cinematic_timer = 0.0
