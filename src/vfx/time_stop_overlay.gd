@@ -42,9 +42,20 @@ func play_super_flash(duration: float = 0.16) -> void:
 
 
 func play_time_stop(duration: float = 1.10) -> void:
+	if _mat != null:
+		_mat.set_shader_parameter("tint_color", Color(0.76, 0.84, 1.0, 1.0))
 	_stop_hold_timer = maxf(0.05, duration)
 	_stop_fade_timer = 0.20
 	effect_strength = 0.85
+	_apply_shader_params()
+
+
+func play_rage_tint(duration: float = 2.20, tint: Color = Color(1.18, 0.34, 0.28, 1.0)) -> void:
+	if _mat != null:
+		_mat.set_shader_parameter("tint_color", tint)
+	_stop_hold_timer = maxf(0.05, duration)
+	_stop_fade_timer = 0.22
+	effect_strength = 0.82
 	_apply_shader_params()
 
 

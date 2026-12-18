@@ -9,6 +9,9 @@ var is_playing: bool = false
 
 var _root: Control = null
 var _banner: ColorRect = null
+var _top_trim: ColorRect = null
+var _bot_trim: ColorRect = null
+var _streaks: Array[ColorRect] = []
 var _portrait_rect: TextureRect = null
 var _title_label: Label = null
 var _sub_label: Label = null
@@ -37,12 +40,14 @@ func _ready() -> void:
 	top_trim.size = Vector2(1920.0, 8.0)
 	top_trim.position = Vector2(0.0, 0.0)
 	_banner.add_child(top_trim)
+	_top_trim = top_trim
 
 	var bot_trim := ColorRect.new()
 	bot_trim.color = Color(1.0, 0.86, 0.24, 1.0)
 	bot_trim.size = Vector2(1920.0, 8.0)
 	bot_trim.position = Vector2(0.0, 180.0)
 	_banner.add_child(bot_trim)
+	_bot_trim = bot_trim
 
 	# Speed-line streaks
 	for i in range(4):
@@ -51,6 +56,7 @@ func _ready() -> void:
 		streak.size = Vector2(1920.0, 5.0 if i % 2 == 0 else 9.0)
 		streak.position = Vector2(0.0, 26.0 + float(i) * 40.0)
 		_banner.add_child(streak)
+		_streaks.append(streak)
 
 	_portrait_rect = TextureRect.new()
 	_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -80,18 +86,36 @@ func _ready() -> void:
 	_banner.add_child(_sub_label)
 
 
-func play_cutin(title: String = "FASHIONABLY LATE!", subtitle: String = "TIME-STOP + 50% PARTY HEAL", duration: float = 0.72) -> void:
+func play_cutin(
+	title: String = "FASHIONABLY LATE!",
+	subtitle: String = "TIME-STOP + 50% PARTY HEAL",
+	duration: float = 0.72,
+	portrait: Texture2D = null,
+	banner_color: Color = Color(0.06, 0.14, 0.34, 0.86),
+	trim_color: Color = Color(1.0, 0.86, 0.24, 1.0),
+	title_color: Color = Color(1.0, 0.94, 0.42, 1.0)
+) -> void:
 	is_playing = true
 	_elapsed = 0.0
 	_duration = maxf(0.25, duration)
+	if _banner != null:
+		_banner.color = banner_color
+	if _top_trim != null:
+		_top_trim.color = trim_color
+	if _bot_trim != null:
+		_bot_trim.color = trim_color
+	for i in range(_streaks.size()):
+		_streaks[i].color = Color(trim_color.r, trim_color.g, trim_color.b, 0.24 if i % 2 == 0 else 0.14)
 	if _title_label != null:
 		_title_label.text = title
+		_title_label.add_theme_color_override("font_color", title_color)
 	if _sub_label != null:
 		_sub_label.text = subtitle
 	if _root != null:
 		_root.visible = true
 		_root.modulate = Color.WHITE
 	if _portrait_rect != null:
+		_portrait_rect.texture = portrait if portrait != null else NAT_PORTRAIT
 		_portrait_rect.position.x = -320.0
 
 

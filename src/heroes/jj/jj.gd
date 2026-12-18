@@ -142,6 +142,13 @@ var _attack_lunge_vel: float = 0.0
 var _is_diving_slam: bool = false
 var _overcharge_material: ShaderMaterial = null
 var _crimson_sparks: CPUParticles2D = null
+var _time_stop_overlay: TimeStopOverlay = null
+var _cinematic_vfx: JjCinematicVFX = null
+var _super_cutin: SuperCutIn = null
+var _cinematic_active: bool = false
+var _cinematic_kind: StringName = &""
+var _cinematic_timer: float = 0.0
+var _cinematic_stage: int = 0
 
 var _last_tap_dir: int = 0
 var _last_tap_timer: float = 0.0
@@ -173,6 +180,12 @@ func _ready() -> void:
 	add_to_group("players")
 	use_procedural_weapon_smear = false
 	_setup_overcharge_vfx()
+	_time_stop_overlay = TimeStopOverlay.new()
+	add_child(_time_stop_overlay)
+	_cinematic_vfx = JjCinematicVFX.new()
+	add_child(_cinematic_vfx)
+	_super_cutin = SuperCutIn.new()
+	add_child(_super_cutin)
 	if stats != null:
 		hero_id = stats.hero_id
 		overcharge_duration = stats.overcharge_duration
@@ -240,6 +253,10 @@ func _physics_process(delta: float) -> void:
 	_tick_overcharge(delta)
 	_tick_craving_emote(delta)
 	if tick_common_timers(delta):
+		return
+	if _cinematic_active:
+		_process_cinematic(delta)
+		_sync_vfx(delta)
 		return
 
 	if _last_tap_timer > 0.0:
@@ -641,79 +658,160 @@ func perform_anti_air_attack() -> void:
 
 
 func trigger_special() -> bool:
-	# Dragon Shout Whirlwind (35% Mana) — 360° knockback + i-frames
+	# Dragon Shout Whirlwind (35% Mana) — 2.0s dramatic pause + 360° knockback + i-frames
 	if mana == null or not mana.spend(SPECIAL_MANA_COST):
 		return false
 	_end_active_hitbox()
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.SPECIAL
-	_state_timer = 0.74
+	_state_timer = 2.00
 	_attack_lunge_vel = 0.0
-	invuln_timer = maxf(invuln_timer, 0.80)
+	invuln_timer = maxf(invuln_timer, 2.25)
+	_cinematic_active = true
+	_cinematic_kind = &"special"
+	_cinematic_timer = 0.0
+	_cinematic_stage = 0
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	HitstopManager.trigger_global_freeze(120)
 	_play_anim("special_35")
+	GameAudio.duck_bgm(2.2, -10.0)
 	GameAudio.play_voice(&"voice_jj_special", 0.5, 0.02, 250)
-	SuperCinemaOverlay.trigger(self, "FUS RO! WHIRLWIND!", Color(1.0, 0.35, 0.25, 1.0), false)
+	GameAudio.play_sfx(&"jj_fus_ro_horn", 1.0, 0.0, 120)
+	GameAudio.play_sfx(&"special_burst", 0.5, 0.0, 120)
 	status_popup.emit("FUS RO! WHIRLWIND!", Color(1.0, 0.35, 0.25))
 	return true
 
 
 func trigger_whirlwind_impact() -> void:
+	if _cinematic_active and _cinematic_kind == &"special" and _cinematic_stage >= 1:
+		return
+	if _cinematic_active and _cinematic_kind == &"special":
+		_cinematic_stage = 1
 	_activate_hitbox_scaled(special_hitbox, _atk_dragon_shout, 0.111, 0.24, 0.0, true, true)
-	GameAudio.play_sfx(&"jj_axe_cleave", 0.5, 0.03, 120)
-	_apply_squash(Vector2(1.18, 0.86))
-	HitstopManager.add_shake(0.38)
+	if _time_stop_overlay != null:
+		_time_stop_overlay.play_super_flash(0.18)
+	if _cinematic_vfx != null:
+		_cinematic_vfx.play_dragon_shout_whirlwind(global_position)
+	_apply_whirlwind_direct_hits()
+	GameAudio.play_sfx(&"jj_axe_cleave", 0.8, 0.02, 120)
+	_apply_squash(Vector2(1.20, 0.84))
+	HitstopManager.add_shake(0.45)
 	if get_parent() != null:
 		HitSpark.spawn(get_parent(), global_position + Vector2(float(facing) * 90.0, -90.0), true)
 		HitSpark.spawn(get_parent(), global_position + Vector2(-float(facing) * 90.0, -90.0), true)
 
 
+func _apply_whirlwind_direct_hits() -> void:
+	if get_tree() == null:
+		return
+	var shout_data: AttackData = _build_scaled_attack(_atk_dragon_shout, 0.111)
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or not (enemy is Node2D):
+			continue
+		var diff: Vector2 = (enemy as Node2D).global_position - global_position
+		if absf(diff.x) <= 340.0 and absf(diff.y) <= 140.0:
+			var enemy_hurtbox: Hurtbox = enemy.get_node_or_null("Hurtbox") as Hurtbox
+			if enemy_hurtbox != null:
+				enemy_hurtbox.invulnerable = false
+				enemy_hurtbox.receive_hit(special_hitbox, shout_data)
+			elif enemy is FighterBase:
+				var fb: FighterBase = enemy as FighterBase
+				if fb.health != null:
+					fb.health.take_damage(shout_data.damage)
+				fb.trigger_hit_flash()
+			if get_parent() != null:
+				HitSpark.spawn(get_parent(), (enemy as Node2D).global_position + Vector2(0.0, -110.0), true)
+
+
 func trigger_ultimate() -> bool:
-	# Nordic Rage Rampage (100% Mana) — Freeze-frame sundial snap + crimson whirlwind screen-clearer
+	# Nordic Rage Rampage (100% Mana) — 3.0s dramatic pause, Sundial Snap + Full-Screen Crimson Cyclone
 	if mana == null or not mana.spend(ULTIMATE_MANA_COST):
 		return false
 	_end_active_hitbox()
 	_is_holding_attack = false
 	_idle_timer = 0.0
 	state = State.ULTIMATE
-	_state_timer = 1.28
-	_attack_lunge_vel = float(facing) * 480.0
-	invuln_timer = maxf(invuln_timer, 1.45)
+	_state_timer = 3.00
+	_attack_lunge_vel = 0.0
+	invuln_timer = maxf(invuln_timer, 3.35)
 	_ult_rampage_pending = false
 	_ult_rampage_timer = 0.0
+	_cinematic_active = true
+	_cinematic_kind = &"ultimate"
+	_cinematic_timer = 0.0
+	_cinematic_stage = 0
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	HitstopManager.trigger_global_freeze(180)
 	_play_anim("ultimate_solo")
-	GameAudio.play_voice(&"voice_jj_ult", 1.0, 0.02, 300)
-	SuperCinemaOverlay.trigger(self, "NORDIC RAGE RAMPAGE!!", Color(1.0, 0.28, 0.22, 1.0), true)
+	GameAudio.duck_bgm(3.2, -14.0)
+	GameAudio.play_sfx(&"super_freeze", 1.0, 0.0, 200)
+	GameAudio.play_sfx(&"jj_sundial_snap", 1.2, 0.0, 200)
+	GameAudio.play_voice(&"voice_jj_ult", 1.2, 0.02, 300)
+	if _super_cutin != null:
+		_super_cutin.play_cutin(
+			"NORDIC RAGE RAMPAGE!",
+			"WE ARE BEHIND SCHEDULE!!",
+			0.72,
+			portrait_texture,
+			Color(0.28, 0.04, 0.04, 0.88),
+			Color(1.0, 0.34, 0.22, 1.0),
+			Color(1.0, 0.88, 0.38, 1.0)
+		)
 	status_popup.emit("NORDIC RAGE RAMPAGE!", Color(1.0, 0.24, 0.22))
 	return true
 
 
 func trigger_rampage_flash() -> void:
-	HitstopManager.trigger_global_freeze(8)
-	HitstopManager.add_shake(0.45)
+	if _cinematic_active and _cinematic_kind == &"ultimate" and _cinematic_stage >= 1:
+		return
+	if _cinematic_active and _cinematic_kind == &"ultimate":
+		_cinematic_stage = 1
+	if _time_stop_overlay != null:
+		_time_stop_overlay.play_super_flash(0.24)
+	HitstopManager.add_shake(0.38)
 	_apply_squash(Vector2(0.90, 1.14))
-	if whirlwind_ring != null:
-		whirlwind_ring.visible = true
 	if get_parent() != null:
 		HitSpark.spawn(get_parent(), global_position + Vector2(0.0, -152.0), true)
-	_ult_rampage_pending = true
-	_ult_rampage_timer = 0.72
+	if not _cinematic_active:
+		_ult_rampage_pending = true
+		_ult_rampage_timer = 0.72
+
+
+func trigger_sundial_rage_freeze() -> void:
+	if _cinematic_active and _cinematic_kind == &"ultimate" and _cinematic_stage >= 2:
+		return
+	if _cinematic_active and _cinematic_kind == &"ultimate":
+		_cinematic_stage = 2
+	var stop_dur: float = 1.35
+	if get_tree() != null:
+		for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(enemy) and enemy.has_method("freeze_in_time"):
+				enemy.call("freeze_in_time", stop_dur)
+	if _time_stop_overlay != null:
+		_time_stop_overlay.play_rage_tint(2.20)
+	if _cinematic_vfx != null:
+		_cinematic_vfx.play_sundial_crest(global_position, 1.50)
+	GameAudio.play_sfx(&"jj_nordic_ult", 1.4, 0.0, 200)
+	HitstopManager.add_shake(0.50)
 
 
 func _execute_nordic_rampage_impact() -> void:
-	if not _ult_rampage_pending:
-		return
 	_ult_rampage_pending = false
 
 	var ult_data: AttackData = _build_scaled_attack(_atk_nordic_rampage, 0.085)
-	GameAudio.play_sfx(&"jj_nordic_ult", 1.5, 0.0, 180)
-	HitstopManager.add_shake(0.75)
+	_clear_enemy_time_stop()
+	if _time_stop_overlay != null:
+		_time_stop_overlay.play_super_flash(0.22)
+	HitstopManager.add_shake(0.85)
 	_apply_squash(Vector2(1.22, 0.84))
 
+	var hit_enemies: Array[Node] = []
 	if get_tree() != null:
 		for enemy: Node in get_tree().get_nodes_in_group("enemies"):
 			if not is_instance_valid(enemy):
 				continue
+			hit_enemies.append(enemy)
 			if get_parent() != null and enemy is Node2D:
 				HitSpark.spawn(get_parent(), (enemy as Node2D).global_position + Vector2(0.0, -90.0), true)
 			var enemy_hurtbox: Hurtbox = enemy.get_node_or_null("Hurtbox") as Hurtbox
@@ -724,8 +822,79 @@ func _execute_nordic_rampage_impact() -> void:
 				var fb: FighterBase = enemy as FighterBase
 				if fb.health != null:
 					fb.health.take_damage(ult_data.damage)
+				fb.trigger_hit_flash()
 
+	if _cinematic_vfx != null:
+		_cinematic_vfx.play_rampage_cyclone(global_position, hit_enemies)
+	GameAudio.play_sfx(&"jj_seismic_shatter", 1.5, 0.0, 150)
 	status_popup.emit("WE ARE BEHIND SCHEDULE!!", Color(1.0, 0.28, 0.24))
+
+
+func _process_cinematic(delta: float) -> void:
+	_cinematic_timer += delta
+	invuln_timer = maxf(invuln_timer, 0.35)
+	velocity = Vector2.ZERO
+	if _cinematic_kind == &"special":
+		if _cinematic_timer >= 0.24 and _cinematic_stage < 1:
+			trigger_whirlwind_impact()
+		if _cinematic_timer >= 0.38 and _cinematic_stage < 2:
+			_cinematic_stage = 2
+			_clear_enemy_hit_flashes()
+		if _cinematic_timer >= 2.00:
+			_finish_cinematic()
+	elif _cinematic_kind == &"ultimate":
+		if _cinematic_timer >= 0.26 and _cinematic_stage < 1:
+			trigger_rampage_flash()
+		if _cinematic_timer >= 0.55 and _cinematic_stage < 2:
+			trigger_sundial_rage_freeze()
+		if _cinematic_timer >= 1.85 and _cinematic_stage < 3:
+			_cinematic_stage = 3
+			_execute_nordic_rampage_impact()
+		if _cinematic_timer >= 1.98 and _cinematic_stage < 4:
+			_cinematic_stage = 4
+			_clear_enemy_hit_flashes()
+		if _cinematic_timer >= 3.00:
+			_finish_cinematic()
+
+
+func _clear_enemy_hit_flashes() -> void:
+	if get_tree() == null:
+		return
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or not (enemy is FighterBase):
+			continue
+		var fb: FighterBase = enemy as FighterBase
+		fb.set("_flash_frames", 0)
+		var mat_variant: Variant = fb.get("_hit_flash_material")
+		if mat_variant is ShaderMaterial:
+			(mat_variant as ShaderMaterial).set_shader_parameter("flash_amount", 0.0)
+
+
+func _clear_enemy_time_stop() -> void:
+	if get_tree() == null:
+		return
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy):
+			continue
+		if enemy.has_method("unfreeze_from_time"):
+			enemy.call("unfreeze_from_time")
+
+
+func _finish_cinematic() -> void:
+	_cinematic_active = false
+	_cinematic_kind = &""
+	_cinematic_timer = 0.0
+	_cinematic_stage = 0
+	process_mode = Node.PROCESS_MODE_INHERIT
+	_clear_enemy_time_stop()
+	_clear_enemy_hit_flashes()
+	if _time_stop_overlay != null:
+		_time_stop_overlay.clear_effects()
+	_end_active_hitbox()
+	_attack_lunge_vel = 0.0
+	velocity = Vector2.ZERO
+	state = State.IDLE
+	_play_anim("idle")
 
 
 func start_duo_callout() -> void:
@@ -1109,11 +1278,11 @@ func _on_health_died() -> void:
 	if GameManager.handle_hero_ko(player_index):
 		if health != null:
 			health.reset()
-		invuln_timer = 2.0
 		is_knocked_down = false
 		state = State.IDLE
 		_play_anim("idle")
 		status_popup.emit("KO! -1 LIFE (LV.0)", Color(1.0, 0.45, 0.30))
+		start_angel_respawn()
 	else:
 		enter_ko_down()
 
@@ -1146,12 +1315,12 @@ func revive_from_ko() -> void:
 		hurtbox.set_deferred("monitorable", true)
 		hurtbox.invulnerable = true
 	is_knocked_down = false
-	invuln_timer = 2.4
 	modulate = Color.WHITE
 	state = State.IDLE
 	_play_anim("idle")
 	set_physics_process(true)
 	status_popup.emit("BACK IN ACTION!", Color(0.45, 1.0, 0.55))
+	start_angel_respawn(0.35)
 
 
 func on_landed() -> void:
@@ -1224,13 +1393,21 @@ func _apply_squash(target: Vector2) -> void:
 func _play_anim(anim_name: StringName) -> void:
 	_apply_sprite_sheet_for_anim(anim_name)
 	if anim_player != null and anim_player.has_animation(anim_name):
-		if anim_player.current_animation != anim_name:
+		if anim_player.current_animation != anim_name or not anim_player.is_playing():
 			anim_player.play(anim_name)
 
 
 func _sync_vfx(delta: float) -> void:
-	if state != State.CHARGING and sprite != null and sprite.position != Vector2.ZERO:
-		sprite.position = Vector2.ZERO
+	if sprite != null:
+		if state == State.IDLE:
+			var t_sec: float = float(Time.get_ticks_msec()) * 0.001
+			var bob_y: float = sin(t_sec * 3.0) * 2.5
+			if _playing_idle_personality:
+				# Impatient boot-tap & calming breath pulse
+				bob_y += -absf(sin(t_sec * 5.2)) * 3.0
+			sprite.position = Vector2(0.0, roundf(bob_y))
+		elif state != State.CHARGING and sprite.position != Vector2.ZERO:
+			sprite.position = Vector2.ZERO
 	if _squash_scale != Vector2.ONE:
 		_squash_scale = _squash_scale.lerp(Vector2.ONE, minf(1.0, 14.0 * delta))
 		if _squash_scale.distance_squared_to(Vector2.ONE) < 0.0001:

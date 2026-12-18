@@ -96,7 +96,7 @@ func _run_suite() -> void:
 		"dive": [24, 27, 30, 35],
 		"upper": [22, 25, 27, 32],
 		"shout": [38, 42, 46, 54],
-		"rampage": [130, 142, 154, 172],
+		"rampage": [91, 99, 106, 122],
 	}
 
 	_assert_true(jj.portrait_texture != null and jj.portrait_texture.get_size() == Vector2(128, 128), "JJ portrait_texture should be 128x128")
@@ -132,8 +132,8 @@ func _run_suite() -> void:
 				"Lv.%d %s sheet should be 1728x192" % [lvl, anim_n]
 			)
 			_assert_true(
-				is_equal_approx(jj._base_sprite_scale.x, 2.25) and jj.sprite.offset == Vector2(-96, -192),
-				"Lv.%d %s should lock unified 2.25x scale & (-96,-192) offset" % [lvl, anim_n]
+				is_equal_approx(jj._base_sprite_scale.x, 1.42) and jj.sprite.offset == Vector2(-96, -192),
+				"Lv.%d %s should lock unified 1.42x scale & (-96,-192) offset" % [lvl, anim_n]
 			)
 		if lvl == 3:
 			_assert_true(
@@ -197,24 +197,41 @@ func _run_suite() -> void:
 	_assert_true(not jj.overcharge_aura.visible, "Overcharge aura should hide on revert to Lv.2")
 	_assert_true(jj.sprite.texture.resource_path.begins_with("res://assets/sprites/heroes/jj/lv2/"), "Revert to Lv.2 should switch back to lv2/ sheets")
 
-	# 10. Verify Special (35% MP) and Ultimate (100% MP)
+	# 10. Verify 2.0s Special (35% MP) and 3.0s Ultimate (100% MP) cinematics + post-Ultimate cleanup
+	_assert_true(is_equal_approx(jj.anim_player.get_animation("special_35").length, 2.0), "special_35 animation length should be 2.0s")
+	_assert_true(is_equal_approx(jj.anim_player.get_animation("ultimate_solo").length, 3.0), "ultimate_solo animation length should be 3.0s")
+	_assert_true(jj._cinematic_vfx != null and jj._cinematic_vfx._ensure_layer().layer == 6 and jj._cinematic_vfx._ensure_layer().follow_viewport_enabled, "JjCinematicVFX should use CanvasLayer layer=6 with follow_viewport_enabled=true")
+	_assert_true(jj._time_stop_overlay != null and jj._time_stop_overlay.layer == 5, "TimeStopOverlay should be on layer=5")
+
 	jj.apply_armor_level(0)
 	jj.mana.add_mana_percent(1.0)
 	_assert_true(jj.trigger_special(), "Dragon Shout Whirlwind should trigger at >=35% MP")
+	_assert_true(jj.process_mode == Node.PROCESS_MODE_ALWAYS, "JJ should run in PROCESS_MODE_ALWAYS during Special")
+	_assert_true(HitstopManager.global_freeze_timer >= 1.9, "Special should trigger 2.0s (120f) global freeze")
 	jj.trigger_whirlwind_impact()
 	_assert_true(jj.special_hitbox.active, "trigger_whirlwind_impact should activate SpecialHitbox")
-	jj._end_active_hitbox()
-	jj.state = JjHero.State.IDLE
+	_assert_true(jj._cinematic_vfx._active_sprites.size() >= 2, "Special should spawn PixelLab whirlwind & rune ring VFX")
+	jj._finish_cinematic()
+	HitstopManager.clear_effects()
+	_assert_true(jj.process_mode == Node.PROCESS_MODE_INHERIT and jj.state == JjHero.State.IDLE, "Special finish should restore PROCESS_MODE_INHERIT and IDLE")
 
 	grunt.health.reset()
 	grunt.state = GreyboxGrunt.State.CHASE
 	jj.mana.add_mana_percent(1.0)
 	_assert_true(jj.trigger_ultimate(), "Nordic Rage Rampage should trigger at 100% MP")
+	_assert_true(HitstopManager.global_freeze_timer >= 2.9, "Ultimate should trigger 3.0s (180f) global freeze")
+	_assert_true(jj._super_cutin != null and jj._super_cutin.is_playing, "Ultimate should trigger SuperCutIn")
 	jj.trigger_rampage_flash()
-	HitstopManager.global_freeze_timer = 0.0
-	get_tree().paused = false
+	jj.trigger_sundial_rage_freeze()
+	_assert_true(jj._time_stop_overlay.effect_strength > 0.0, "Ultimate should activate crimson rage screen tint")
 	jj._execute_nordic_rampage_impact()
-	_assert_true(grunt.health.is_dead(), "Lv.0 Nordic Rage Rampage (130 dmg) should clear 100 HP grunt")
+	_assert_true(grunt.health.current_hp == 9, "Lv.0 Nordic Rage Rampage (91 dmg) should drop 100 HP grunt to 9 HP, got %d" % grunt.health.current_hp)
+	_assert_true(jj._cinematic_vfx._active_sprites.size() >= 4, "Ultimate should spawn full-screen PixelLab cyclone & pillar VFX")
+	jj._finish_cinematic()
+	HitstopManager.clear_effects()
+	_assert_true(not grunt.is_frozen_in_time(), "Enemy must not stay frozen after Ultimate ends")
+	_assert_true(int(grunt.get("_flash_frames")) == 0, "Enemy hit-flash must be cleared after Ultimate ends")
+	_assert_true(jj._time_stop_overlay.effect_strength == 0.0, "TimeStopOverlay must clear after Ultimate ends")
 
 	jj.play_victory()
 	_assert_true(jj.state == JjHero.State.VICTORY and jj.anim_player.current_animation == "victory", "Victory pose should play")

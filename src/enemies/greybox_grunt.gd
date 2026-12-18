@@ -33,7 +33,7 @@ func _ready() -> void:
 	move_speed_x = 256.0
 	_attack_data = AttackData.new()
 	_attack_data.attack_name = &"grunt_punch"
-	_attack_data.damage = 12
+	_attack_data.damage = 8
 	_attack_data.knockback = Vector2(220.0, 0.0)
 	_attack_data.hitstun = 0.22
 	_attack_data.hitstop_frames = 3
@@ -57,6 +57,13 @@ func freeze_in_time(duration: float) -> void:
 		attack_visual.visible = false
 	if visual_pivot != null:
 		visual_pivot.modulate = Color(1.0, 0.88, 0.35, 1.0)
+
+
+func unfreeze_from_time() -> void:
+	_time_stop_timer = 0.0
+	hitstop_timer = 0.0
+	if visual_pivot != null:
+		visual_pivot.modulate = Color.WHITE
 
 
 func is_frozen_in_time() -> bool:
