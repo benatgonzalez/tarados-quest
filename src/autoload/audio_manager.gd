@@ -83,6 +83,9 @@ const SFX_CUES: Dictionary = {
 	&"osko_book_smack": "res://assets/audio/sfx/osko_book_smack.wav",
 	&"osko_void_rumble": "res://assets/audio/sfx/osko_void_rumble.wav",
 	&"osko_dark_bolt": "res://assets/audio/sfx/osko_dark_bolt.wav",
+	&"osko_color_bomb_pop": "res://assets/audio/sfx/osko_color_bomb_pop.wav",
+	&"osko_smoke_ticking": "res://assets/audio/sfx/osko_smoke_ticking.wav",
+	&"osko_smoke_monster_roar": "res://assets/audio/sfx/osko_smoke_monster_roar.wav",
 
 	# Stage 1 Enemies
 	&"enemy_jabber_taunt": "res://assets/audio/sfx/enemy_jabber_taunt.wav",

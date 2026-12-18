@@ -119,7 +119,7 @@ func _run_suite() -> void:
 		"air": [15, 15, 17, 17],
 		"upper": [22, 24, 26, 30],
 		"bomb": [38, 41, 45, 52],
-		"ult": [135, 146, 158, 180],
+		"ult": [94, 102, 110, 125],
 	}
 
 	var expected_tier_folder := ["lv0", "lv1", "lv2", "lv3"]
@@ -154,8 +154,8 @@ func _run_suite() -> void:
 				"Lv.%d %s sheet should be 1728x192" % [lvl, anim_n]
 			)
 			_assert_true(
-				is_equal_approx(osko._base_sprite_scale.x, 2.25) and osko.sprite.offset == Vector2(-96, -192),
-				"Lv.%d %s should lock unified 2.25x scale & (-96,-192) offset" % [lvl, anim_n]
+				is_equal_approx(osko._base_sprite_scale.x, 1.42) and osko.sprite.offset == Vector2(-96, -192),
+				"Lv.%d %s should lock unified 1.42x scale & (-96,-192) offset" % [lvl, anim_n]
 			)
 		if lvl == 3:
 			_assert_true(
@@ -244,24 +244,38 @@ func _run_suite() -> void:
 	_assert_true(not osko.overcharge_aura.visible, "Overcharge aura should hide on revert to Lv.2")
 	_assert_true(osko.sprite.texture.resource_path.begins_with("res://assets/sprites/heroes/osko/lv2/"), "Revert to Lv.2 should switch back to lv2/ sheets")
 
-	# 12. Verify Special (35% MP) and Ultimate (100% MP)
+	# 12. Verify Special (35% MP, 2.0s dramatic pause) and Ultimate (100% MP, 3.0s Smoke Monster)
 	osko.apply_armor_level(0)
 	osko.mana.add_mana_percent(1.0)
+	_assert_true(is_equal_approx(osko.anim_player.get_animation("special_35").length, 2.0), "special_35 animation length should be 2.0s")
+	_assert_true(is_equal_approx(osko.anim_player.get_animation("ultimate_solo").length, 3.0), "ultimate_solo animation length should be 3.0s")
 	_assert_true(osko.trigger_special(), "Color Bomb! should trigger at >=35% MP")
+	_assert_true(HitstopManager.global_freeze_timer >= 1.9, "Special should trigger ~2.0s global freeze")
+	_assert_true(osko._cinematic_vfx != null and osko._cinematic_vfx._canvas_layer != null and osko._cinematic_vfx._canvas_layer.layer == 6 and osko._cinematic_vfx._canvas_layer.follow_viewport_enabled, "OskoCinematicVFX should run on layer 6 with follow_viewport_enabled")
 	osko.trigger_color_bomb_impact()
+	_assert_true(osko._cinematic_vfx._canvas_layer.get_child_count() > 0, "Color Bomb should spawn PixelLab VFX sprites on layer 6")
 	_assert_true(osko.special_hitbox.active, "trigger_color_bomb_impact should activate SpecialHitbox")
 	osko._end_active_hitbox()
+	osko._finish_cinematic()
+	HitstopManager.global_freeze_timer = 0.0
+	get_tree().paused = false
 	osko.state = OskoHero.State.IDLE
 
 	grunt.health.reset()
 	grunt.state = GreyboxGrunt.State.CHASE
 	osko.mana.add_mana_percent(1.0)
 	_assert_true(osko.trigger_ultimate(), "Smoke Monster Arrives should trigger at 100% MP")
+	_assert_true(HitstopManager.global_freeze_timer >= 2.9, "Ultimate should trigger ~3.0s global freeze")
 	osko.trigger_smoke_monster_flash()
+	osko.trigger_smoke_monster_arrival()
+	_assert_true(osko._cinematic_vfx._canvas_layer.get_child_count() > 0, "Smoke Monster Arrival should spawn PixelLab VFX sprites on layer 6")
+	osko._execute_smoke_monster_impact()
+	_assert_true(osko._cinematic_vfx._canvas_layer.get_child_count() > 0, "Smoke Monster Sweep should spawn PixelLab VFX sprites on layer 6")
+	_assert_true(grunt.health.current_hp <= 6, "Lv.0 Smoke Monster Arrives (94 dmg) should drop 100 HP grunt to <=6 HP")
+	osko._finish_cinematic()
 	HitstopManager.global_freeze_timer = 0.0
 	get_tree().paused = false
-	osko._execute_smoke_monster_impact()
-	_assert_true(grunt.health.is_dead(), "Lv.0 Smoke Monster Arrives (135 dmg) should clear 100 HP grunt")
+	_assert_true(is_equal_approx(grunt.hitstop_timer, 0.0) and grunt._flash_frames == 0, "Post-Ultimate _finish_cinematic should leave enemy unfrozen with cleared hit-flash")
 
 	osko.play_victory()
 	_assert_true(osko.state == OskoHero.State.VICTORY and osko.anim_player.current_animation == "victory", "Victory pose should play")

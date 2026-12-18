@@ -159,6 +159,13 @@ var _black_smoke: CPUParticles2D = null
 var _eclipse_overlay: CanvasLayer = null
 var _eclipse_rect: ColorRect = null
 var _eclipse_overlay_timer: float = 0.0
+var _eclipse_overlay_max: float = 0.72
+var _cinematic_vfx: OskoCinematicVFX = null
+var _super_cutin: SuperCutIn = null
+var _cinematic_active: bool = false
+var _cinematic_kind: StringName = &""
+var _cinematic_timer: float = 0.0
+var _cinematic_stage: int = 0
 
 var _last_tap_dir: int = 0
 var _last_tap_timer: float = 0.0
@@ -194,6 +201,10 @@ func _ready() -> void:
 	use_procedural_weapon_smear = false
 	_setup_overcharge_vfx()
 	_setup_eclipse_overlay()
+	_cinematic_vfx = OskoCinematicVFX.new()
+	add_child(_cinematic_vfx)
+	_super_cutin = SuperCutIn.new()
+	add_child(_super_cutin)
 	if stats != null:
 		hero_id = stats.hero_id
 		overcharge_duration = stats.overcharge_duration
@@ -264,6 +275,9 @@ func _physics_process(delta: float) -> void:
 	_tick_overcharge(delta)
 	_tick_craving_emote(delta)
 	_tick_eclipse_overlay(delta)
+	if _cinematic_active:
+		_process_cinematic(delta)
+		return
 	if tick_common_timers(delta):
 		return
 
@@ -717,7 +731,7 @@ func perform_anti_air_attack() -> void:
 
 
 func trigger_special() -> bool:
-	# Power (35%-99% Mana): Color Bomb! / Void Vortex (360° knockback + i-frames)
+	# Power (35%-99% Mana): Color Bomb! / Void Vortex (2.0s dramatic pause, 360° knockback + i-frames)
 	if mana == null or not mana.spend(SPECIAL_MANA_COST):
 		return false
 	_end_active_hitbox()
@@ -726,27 +740,67 @@ func trigger_special() -> bool:
 	if sprite != null:
 		sprite.modulate.a = 1.0
 	state = State.SPECIAL
-	_state_timer = 0.74
-	invuln_timer = maxf(invuln_timer, 0.80)
+	_state_timer = 2.00
+	invuln_timer = maxf(invuln_timer, 2.25)
+	_cinematic_active = true
+	_cinematic_kind = &"special"
+	_cinematic_timer = 0.0
+	_cinematic_stage = 0
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	HitstopManager.trigger_global_freeze(120)
 	_play_anim("special_35")
+	GameAudio.duck_bgm(2.2, -10.0)
 	GameAudio.play_voice(&"voice_osko_special", 0.5, 0.02, 250)
-	SuperCinemaOverlay.trigger(self, "COLOR BOMB! VOID VORTEX!", Color(0.88, 0.42, 1.0, 1.0), false)
+	GameAudio.play_sfx(&"osko_color_bomb_pop", 1.0, 0.0, 120)
+	GameAudio.play_sfx(&"special_burst", 0.5, 0.0, 120)
 	status_popup.emit("COLOR BOMB! VOID VORTEX!", Color(0.88, 0.42, 1.0))
 	return true
 
 
 func trigger_color_bomb_impact() -> void:
-	_activate_hitbox_scaled(special_hitbox, _atk_color_bomb, true, 0.092, 0.22, 0.0, true)
-	GameAudio.play_sfx(&"osko_void_rumble", 0.0, 0.03, 150)
-	_apply_squash(Vector2(1.18, 0.85))
-	HitstopManager.add_shake(0.36)
-	spawn_void_vortex_vfx(&"void_vortex", false)
+	if _cinematic_active and _cinematic_kind == &"special" and _cinematic_stage >= 1:
+		return
+	if _cinematic_active and _cinematic_kind == &"special":
+		_cinematic_stage = 1
+	_activate_hitbox_scaled(special_hitbox, _atk_color_bomb, true, 0.092, 0.24, 0.0, true)
+	if _eclipse_rect != null:
+		_eclipse_overlay_max = 0.35
+		_eclipse_overlay_timer = 0.35
+		_eclipse_rect.visible = true
+		_eclipse_rect.color = Color(0.16, 0.04, 0.28, 0.46)
+	if _cinematic_vfx != null:
+		_cinematic_vfx.play_color_bomb(global_position)
+	_apply_color_bomb_direct_hits()
+	GameAudio.play_sfx(&"osko_void_rumble", 0.5, 0.02, 120)
+	_apply_squash(Vector2(1.20, 0.84))
+	HitstopManager.add_shake(0.45)
 	_spawn_dark_hit_spark(global_position + Vector2(float(facing) * 90.0, -72.0), true)
 	_spawn_dark_hit_spark(global_position + Vector2(-float(facing) * 90.0, -72.0), false)
 
 
+func _apply_color_bomb_direct_hits() -> void:
+	if get_tree() == null:
+		return
+	var bomb_data: AttackData = _build_scaled_attack(_atk_color_bomb, true, 0.092)
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or not (enemy is Node2D):
+			continue
+		var diff: Vector2 = (enemy as Node2D).global_position - global_position
+		if absf(diff.x) <= 340.0 and absf(diff.y) <= 145.0:
+			var enemy_hurtbox: Hurtbox = enemy.get_node_or_null("Hurtbox") as Hurtbox
+			if enemy_hurtbox != null:
+				enemy_hurtbox.invulnerable = false
+				enemy_hurtbox.receive_hit(special_hitbox, bomb_data)
+			elif enemy is FighterBase:
+				var fb: FighterBase = enemy as FighterBase
+				if fb.health != null:
+					fb.health.take_damage(bomb_data.damage)
+				fb.trigger_hit_flash()
+			_spawn_dark_hit_spark((enemy as Node2D).global_position + Vector2(0.0, -140.0), true)
+
+
 func trigger_ultimate() -> bool:
-	# Tap Power (100% Mana): The Smoke Monster Arrives / Abyssal Eclipse (screen-clearer)
+	# Tap Power (100% Mana): The Smoke Monster Arrives (3.0s dramatic pause, full-screen Lost Smoke Monster sweep)
 	if mana == null or not mana.spend(ULTIMATE_MANA_COST):
 		return false
 	_end_active_hitbox()
@@ -755,47 +809,94 @@ func trigger_ultimate() -> bool:
 	if sprite != null:
 		sprite.modulate.a = 1.0
 	state = State.ULTIMATE
-	_state_timer = 1.30
-	invuln_timer = maxf(invuln_timer, 1.48)
+	_state_timer = 3.00
+	invuln_timer = maxf(invuln_timer, 3.35)
 	_ult_eclipse_pending = false
 	_ult_eclipse_timer = 0.0
+	_cinematic_active = true
+	_cinematic_kind = &"ultimate"
+	_cinematic_timer = 0.0
+	_cinematic_stage = 0
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	HitstopManager.trigger_global_freeze(180)
 	_play_anim("ultimate_solo")
-	GameAudio.play_voice(&"voice_osko_ult", 1.0, 0.02, 300)
-	SuperCinemaOverlay.trigger(self, "THE SMOKE MONSTER ARRIVES!!", Color(0.76, 0.35, 1.0, 1.0), true)
+	GameAudio.duck_bgm(3.2, -14.0)
+	GameAudio.play_sfx(&"super_freeze", 1.0, 0.0, 200)
+	GameAudio.play_sfx(&"osko_smoke_ticking", 1.2, 0.0, 200)
+	GameAudio.play_voice(&"voice_osko_ult", 1.5, 0.02, 300)
+	if _super_cutin != null:
+		_super_cutin.play_cutin(
+			"THE SMOKE MONSTER ARRIVES!",
+			"ABYSSAL ECLIPSE + SMOKE SWEEP",
+			0.72,
+			portrait_texture,
+			Color(0.10, 0.04, 0.18, 0.90),
+			Color(0.76, 0.35, 1.0, 1.0),
+			Color(0.92, 0.65, 1.0, 1.0)
+		)
 	status_popup.emit("THE SMOKE MONSTER ARRIVES!", Color(0.76, 0.35, 1.0))
 	return true
 
 
 func trigger_smoke_monster_flash() -> void:
+	if _cinematic_active and _cinematic_kind == &"ultimate" and _cinematic_stage >= 1:
+		return
+	if _cinematic_active and _cinematic_kind == &"ultimate":
+		_cinematic_stage = 1
 	if _eclipse_rect != null:
-		_eclipse_overlay_timer = 0.72
+		_eclipse_overlay_max = 2.65
+		_eclipse_overlay_timer = 2.65
 		_eclipse_rect.visible = true
-		_eclipse_rect.color = Color(0.05, 0.02, 0.09, 0.78)
-	HitstopManager.trigger_global_freeze(8)
-	HitstopManager.add_shake(0.42)
+		_eclipse_rect.color = Color(0.04, 0.02, 0.08, 0.80)
+	HitstopManager.add_shake(0.36)
 	_apply_squash(Vector2(0.90, 1.14))
 	_spawn_dark_hit_spark(global_position + Vector2(0.0, -152.0), true)
-	_ult_eclipse_pending = true
-	_ult_eclipse_timer = 0.72
+	if not _cinematic_active:
+		HitstopManager.trigger_global_freeze(8)
+		_ult_eclipse_pending = true
+		_ult_eclipse_timer = 0.72
+
+
+func trigger_smoke_monster_arrival() -> void:
+	if _cinematic_active and _cinematic_kind == &"ultimate" and _cinematic_stage >= 2:
+		return
+	if _cinematic_active and _cinematic_kind == &"ultimate":
+		_cinematic_stage = 2
+	if sprite != null:
+		sprite.modulate.a = 0.35
+	if _cinematic_vfx != null:
+		_cinematic_vfx.play_smoke_monster_arrival(global_position, facing, _get_viewport_center())
+	HitstopManager.add_shake(0.45)
 
 
 func _execute_smoke_monster_impact() -> void:
-	if not _ult_eclipse_pending:
-		return
-	_ult_eclipse_pending = false
+	if _cinematic_active:
+		if _cinematic_stage >= 3:
+			return
+		_cinematic_stage = 3
+	else:
+		if not _ult_eclipse_pending:
+			return
+		_ult_eclipse_pending = false
 
+	if sprite != null:
+		sprite.modulate.a = 1.0
 	var ult_data: AttackData = _build_scaled_attack(_atk_smoke_monster, true, 0.0835)
-	GameAudio.play_sfx(&"osko_void_rumble", 1.5, 0.0, 200)
-	spawn_void_vortex_vfx(&"abyssal_eclipse", false)
-	HitstopManager.add_shake(0.75)
+	_clear_enemy_time_stop()
+	GameAudio.play_sfx(&"osko_smoke_monster_roar", 1.5, 0.0, 200)
+	GameAudio.play_sfx(&"osko_void_rumble", 1.2, 0.0, 200)
+	HitstopManager.add_shake(0.80)
 	_apply_squash(Vector2(1.22, 0.84))
 
+	var enemy_positions: Array[Vector2] = []
 	if get_tree() != null:
 		for enemy: Node in get_tree().get_nodes_in_group("enemies"):
 			if not is_instance_valid(enemy):
 				continue
 			if enemy is Node2D:
-				_spawn_dark_hit_spark((enemy as Node2D).global_position + Vector2(0.0, -140.0), true)
+				var e_pos: Vector2 = (enemy as Node2D).global_position
+				enemy_positions.append(e_pos)
+				_spawn_dark_hit_spark(e_pos + Vector2(0.0, -140.0), true)
 			var enemy_hurtbox: Hurtbox = enemy.get_node_or_null("Hurtbox") as Hurtbox
 			if enemy_hurtbox != null:
 				enemy_hurtbox.invulnerable = false
@@ -804,6 +905,92 @@ func _execute_smoke_monster_impact() -> void:
 				var fb: FighterBase = enemy as FighterBase
 				if fb.health != null:
 					fb.health.take_damage(ult_data.damage)
+				fb.trigger_hit_flash()
+
+	if _cinematic_vfx != null:
+		_cinematic_vfx.play_smoke_monster_sweep(_get_viewport_center(), facing, enemy_positions)
+
+	status_popup.emit("ABYSSAL ECLIPSE!!", Color(0.84, 0.45, 1.0))
+
+
+func _get_viewport_center() -> Vector2:
+	var cam: Camera2D = get_viewport().get_camera_2d() if get_viewport() != null else null
+	if cam != null:
+		return cam.get_screen_center_position()
+	return Vector2(clampf(global_position.x, 960.0, 2880.0), 540.0)
+
+
+func _process_cinematic(delta: float) -> void:
+	_cinematic_timer += delta
+	invuln_timer = maxf(invuln_timer, 0.35)
+	velocity = Vector2.ZERO
+	if _cinematic_kind == &"special":
+		if _cinematic_timer >= 0.24 and _cinematic_stage < 1:
+			trigger_color_bomb_impact()
+		if _cinematic_timer >= 0.38 and _cinematic_stage < 2:
+			_cinematic_stage = 2
+			_clear_enemy_hit_flashes()
+		if _cinematic_timer >= 2.00:
+			_finish_cinematic()
+	elif _cinematic_kind == &"ultimate":
+		if _cinematic_timer >= 0.28 and _cinematic_stage < 1:
+			trigger_smoke_monster_flash()
+		if _cinematic_timer >= 0.50 and _cinematic_stage < 2:
+			trigger_smoke_monster_arrival()
+		if _cinematic_timer >= 1.65 and _cinematic_stage < 3:
+			_execute_smoke_monster_impact()
+		if _cinematic_timer >= 1.78 and _cinematic_stage < 4:
+			_cinematic_stage = 4
+			_clear_enemy_hit_flashes()
+		if _cinematic_timer >= 3.00:
+			_finish_cinematic()
+
+
+func _clear_enemy_hit_flashes() -> void:
+	if get_tree() == null:
+		return
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy) or not (enemy is FighterBase):
+			continue
+		var fb: FighterBase = enemy as FighterBase
+		fb.set("_flash_frames", 0)
+		var mat_variant: Variant = fb.get("_hit_flash_material")
+		if mat_variant is ShaderMaterial:
+			(mat_variant as ShaderMaterial).set_shader_parameter("flash_amount", 0.0)
+
+
+func _clear_enemy_time_stop() -> void:
+	if get_tree() == null:
+		return
+	for enemy: Node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(enemy):
+			continue
+		if enemy.has_method("unfreeze_from_time"):
+			enemy.call("unfreeze_from_time")
+		elif enemy.get("_time_stop_timer") != null:
+			enemy.set("_time_stop_timer", 0.0)
+		if enemy is FighterBase:
+			var fb: FighterBase = enemy as FighterBase
+			fb.hitstop_timer = 0.0
+			if fb.visual_pivot != null:
+				fb.visual_pivot.modulate = Color.WHITE
+
+
+func _finish_cinematic() -> void:
+	_clear_enemy_time_stop()
+	_clear_enemy_hit_flashes()
+	_cinematic_active = false
+	_cinematic_kind = &""
+	_cinematic_timer = 0.0
+	_cinematic_stage = 0
+	process_mode = Node.PROCESS_MODE_INHERIT
+	_end_active_hitbox()
+	if sprite != null:
+		sprite.modulate.a = 1.0
+	if _super_cutin != null:
+		_super_cutin.clear_cutin()
+	state = State.IDLE
+	_play_anim("idle")
 
 	status_popup.emit("ABYSSAL ECLIPSE!!", Color(0.84, 0.45, 1.0))
 
@@ -1005,11 +1192,12 @@ func _create_pixel_particle_texture(col: Color, px_size: int) -> ImageTexture:
 func _setup_eclipse_overlay() -> void:
 	_eclipse_overlay = CanvasLayer.new()
 	_eclipse_overlay.name = "AbyssalEclipseOverlay"
-	_eclipse_overlay.layer = 84
+	_eclipse_overlay.layer = 5
+	_eclipse_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	_eclipse_rect = ColorRect.new()
 	_eclipse_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_eclipse_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_eclipse_rect.color = Color(0.05, 0.02, 0.09, 0.0)
+	_eclipse_rect.color = Color(0.04, 0.02, 0.08, 0.0)
 	_eclipse_rect.visible = false
 	_eclipse_overlay.add_child(_eclipse_rect)
 	add_child(_eclipse_overlay)
@@ -1019,8 +1207,9 @@ func _tick_eclipse_overlay(delta: float) -> void:
 	if _eclipse_overlay_timer <= 0.0 or _eclipse_rect == null:
 		return
 	_eclipse_overlay_timer = maxf(0.0, _eclipse_overlay_timer - delta)
-	var alpha: float = clampf((_eclipse_overlay_timer / 0.72) * 0.78, 0.0, 0.78)
-	_eclipse_rect.color = Color(0.05, 0.02, 0.09, alpha)
+	var denom: float = maxf(0.1, _eclipse_overlay_max)
+	var alpha: float = clampf((_eclipse_overlay_timer / denom) * 0.80, 0.0, 0.80)
+	_eclipse_rect.color = Color(0.04, 0.02, 0.08, alpha)
 	if _eclipse_overlay_timer <= 0.0:
 		_eclipse_rect.visible = false
 
@@ -1287,11 +1476,11 @@ func _on_health_died() -> void:
 	if GameManager.handle_hero_ko(player_index):
 		if health != null:
 			health.reset()
-		invuln_timer = 2.0
 		is_knocked_down = false
 		state = State.IDLE
 		_play_anim("idle")
 		status_popup.emit("KO! -1 LIFE (LV.0)", Color(1.0, 0.45, 0.30))
+		start_angel_respawn()
 	else:
 		enter_ko_down()
 
@@ -1324,12 +1513,12 @@ func revive_from_ko() -> void:
 		hurtbox.set_deferred("monitorable", true)
 		hurtbox.invulnerable = true
 	is_knocked_down = false
-	invuln_timer = 2.4
 	modulate = Color.WHITE
 	state = State.IDLE
 	_play_anim("idle")
 	set_physics_process(true)
 	status_popup.emit("BACK IN ACTION!", Color(0.45, 1.0, 0.55))
+	start_angel_respawn(0.35)
 
 
 func on_landed() -> void:
@@ -1453,7 +1642,7 @@ func _apply_squash(target: Vector2) -> void:
 func _play_anim(anim_name: StringName) -> void:
 	_apply_sprite_sheet_for_anim(anim_name)
 	if anim_player != null and anim_player.has_animation(anim_name):
-		if anim_player.current_animation != anim_name:
+		if anim_player.current_animation != anim_name or not anim_player.is_playing():
 			anim_player.play(anim_name)
 
 
@@ -1464,6 +1653,9 @@ func _sync_vfx(delta: float) -> void:
 			sprite.position = Vector2(0.0, roundf(-8.0 + sin(_victory_time * 4.2) * 5.0))
 		elif state == State.DUO_CALLOUT:
 			sprite.position = Vector2(0.0, roundf(-10.0 + sin(Time.get_ticks_msec() * 0.005) * 4.0))
+		elif state == State.IDLE:
+			var t_sec: float = float(Time.get_ticks_msec()) * 0.001
+			sprite.position = Vector2(0.0, roundf(sin(t_sec * 3.1) * 2.5))
 		elif state != State.CHARGING and sprite.position != Vector2.ZERO:
 			sprite.position = Vector2.ZERO
 
