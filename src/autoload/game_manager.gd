@@ -15,6 +15,11 @@ const MAX_PLAYERS: int = 4
 const MAX_CREDITS: int = 99
 const DEFAULT_LIVES: int = 3
 const CONTINUE_SECONDS: float = 10.0
+const AUDIO_SETTINGS_PATH: String = "user://audio_settings.cfg"
+const BGM_BASE_DB: float = -5.0
+const SFX_BASE_DB: float = -1.0
+const VOICE_BASE_DB: float = 0.0
+const AMBIENCE_BASE_DB: float = -6.0
 
 const TITLE_SCENE_PATH: String = "res://src/ui/title_screen.tscn"
 const CHAR_SELECT_SCENE_PATH: String = "res://src/ui/character_select.tscn"
@@ -113,6 +118,8 @@ var selected_stage_id: StringName = &"stage_1"
 var session_gold: int = 0
 var launched_from_menu: bool = false
 var is_paused: bool = false
+var bgm_volume: float = 1.0
+var sfx_volume: float = 1.0
 var slots: Array[Dictionary] = []
 
 var _scene_cache: Dictionary = {}
@@ -123,6 +130,8 @@ var _texture_cache: Dictionary = {}
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_init_slots()
+	load_audio_settings()
+	apply_audio_volumes()
 
 
 func _init_slots() -> void:
@@ -491,3 +500,58 @@ func goto_stage(stage_id: StringName = &"stage_1") -> Error:
 	selected_stage_id = stage_id
 	start_stage_run()
 	return get_tree().change_scene_to_file(get_stage_scene_path(stage_id))
+
+
+func set_bgm_volume(val: float) -> void:
+	bgm_volume = clampf(val, 0.0, 1.0)
+	apply_audio_volumes()
+	save_audio_settings()
+
+
+func set_sfx_volume(val: float) -> void:
+	sfx_volume = clampf(val, 0.0, 1.0)
+	apply_audio_volumes()
+	save_audio_settings()
+
+
+func get_bgm_bus_db(extra_offset_db: float = 0.0) -> float:
+	if bgm_volume <= 0.005:
+		return -80.0
+	return BGM_BASE_DB + linear_to_db(bgm_volume) + extra_offset_db
+
+
+func apply_audio_volumes() -> void:
+	var bgm_idx: int = AudioServer.get_bus_index(&"BGM")
+	if bgm_idx != -1:
+		var bgm_muted: bool = bgm_volume <= 0.005
+		AudioServer.set_bus_mute(bgm_idx, bgm_muted)
+		if not bgm_muted:
+			AudioServer.set_bus_volume_db(bgm_idx, get_bgm_bus_db(0.0))
+
+	var sfx_muted: bool = sfx_volume <= 0.005
+	var sfx_offset: float = 0.0 if sfx_muted else linear_to_db(sfx_volume)
+	var bus_bases: Dictionary = {
+		&"SFX": SFX_BASE_DB,
+		&"Voice": VOICE_BASE_DB,
+		&"Ambience": AMBIENCE_BASE_DB,
+	}
+	for bus_name: StringName in bus_bases.keys():
+		var idx: int = AudioServer.get_bus_index(bus_name)
+		if idx != -1:
+			AudioServer.set_bus_mute(idx, sfx_muted)
+			if not sfx_muted:
+				AudioServer.set_bus_volume_db(idx, float(bus_bases[bus_name]) + sfx_offset)
+
+
+func save_audio_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("audio", "bgm_volume", bgm_volume)
+	cfg.set_value("audio", "sfx_volume", sfx_volume)
+	cfg.save(AUDIO_SETTINGS_PATH)
+
+
+func load_audio_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(AUDIO_SETTINGS_PATH) == OK:
+		bgm_volume = clampf(float(cfg.get_value("audio", "bgm_volume", 1.0)), 0.0, 1.0)
+		sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", 1.0)), 0.0, 1.0)

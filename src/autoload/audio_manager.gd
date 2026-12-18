@@ -310,7 +310,11 @@ func _on_pause_state_changed(paused: bool) -> void:
 	_is_paused_ducked = paused
 	var bgm_idx: int = AudioServer.get_bus_index(&"BGM")
 	if bgm_idx != -1:
-		AudioServer.set_bus_volume_db(bgm_idx, -5.0)
+		var gm: Node = get_tree().root.get_node_or_null("GameManager") if get_tree() != null else null
+		if gm != null and gm.has_method("apply_audio_volumes"):
+			gm.call("apply_audio_volumes")
+		else:
+			AudioServer.set_bus_volume_db(bgm_idx, -5.0)
 	if paused:
 		if _current_bgm_id != &"" and _current_bgm_id != &"menu_theme" and _bgm_players.size() >= 2:
 			_paused_bgm_id = _current_bgm_id
@@ -497,7 +501,10 @@ func apply_bgm_duck(duration_sec: float = 0.9, drop_db: float = -9.0) -> void:
 		return
 	if _duck_tween != null and _duck_tween.is_valid():
 		_duck_tween.kill()
+	var gm: Node = get_tree().root.get_node_or_null("GameManager") if get_tree() != null else null
 	var base_db: float = -11.0 if _is_paused_ducked else -5.0
+	if gm != null and gm.has_method("get_bgm_bus_db"):
+		base_db = float(gm.call("get_bgm_bus_db", -6.0 if _is_paused_ducked else 0.0))
 	AudioServer.set_bus_volume_db(bgm_idx, base_db + drop_db)
 	_duck_tween = create_tween()
 	_duck_tween.tween_interval(maxf(0.1, duration_sec * 0.45))

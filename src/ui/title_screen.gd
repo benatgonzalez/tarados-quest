@@ -329,15 +329,6 @@ func _poll_inputs() -> void:
 		_coin_warn_timer = 0.0
 
 	if _controls_panel != null and _controls_panel.visible:
-		if InputRouter.is_pause_just_pressed() or InputRouter.get_any_start_just_pressed() >= 0:
-			GameAudio.play_sfx(&"menu_back", 0.0, 0.02, 60)
-			_controls_panel.call("close")
-			return
-		for p: int in range(InputRouter.MAX_PLAYERS):
-			if InputRouter.is_action_just_pressed(p, "attack") or InputRouter.is_action_just_pressed(p, "jump"):
-				GameAudio.play_sfx(&"menu_back", 0.0, 0.02, 60)
-				_controls_panel.call("close")
-				return
 		return
 
 	if InputRouter.is_pause_just_pressed():
