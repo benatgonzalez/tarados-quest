@@ -493,7 +493,7 @@ func _on_hurtbox_hit_received(attacker_hitbox: Hitbox, data: AttackData) -> void
 	if health != null and health.is_dead():
 		return
 
-	GameAudio.play_voice(&"enemy_hurt", -1.5, 0.08, 140)
+	GameAudio.play_voice(&"enemy_hurt", -2.0, 0.08, _rng.randi_range(3000, 5000))
 
 	if data.causes_knockdown:
 		state = BaseState.KNOCKDOWN
